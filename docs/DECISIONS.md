@@ -160,3 +160,51 @@ Its platform binary (`@esbuild/linux-x64`) installs as an optional dependency
 regardless, so esbuild resolved correctly even before approval; the approval
 keeps the toolchain consistent with a fresh `npm ci`.
 
+## D-11 — Every write transaction must declare `meta`
+
+**Symptom.** Tapping "Begin workout" failed with:
+
+```
+Failed to execute 'objectStore' on 'IDBTransaction': The specified object store
+was not found. NotFoundError
+```
+
+**Cause.** `lib/repo.ts` opened its write transactions scoped to
+`[table, outbox]`, then called `enqueueOutbox`, which reads `meta` to decide
+whether syncing is enabled:
+
+```ts
+await table.db.transaction("rw", table, table.db.table("outbox"), async () => {
+  await table.put(next);
+  await enqueueOutbox(tableName, next.id, "put", next);  // reads db.meta!
+});
+```
+
+IndexedDB forbids touching a store outside the transaction's declared scope, so
+that `meta` read threw `NotFoundError`. **This broke every write in the app** —
+Settings CRUD, starting a workout, logging a set — not just the button that was
+reported. It was invisible until a write was actually attempted.
+
+**Fix.** `meta` is now declared in every write transaction:
+
+- `lib/repo.ts` has a single `writeTransaction()` helper covering
+  `[table, outbox, meta]`, so `putRow`, `softDeleteRowById` and `reorder` cannot
+  forget it.
+- The seven feature repos that open their own multi-table transactions
+  (`workout`, `workout/sets`, `gyms`, `muscle-groups`, `set-types`, `splits`)
+  each declare `db.meta` explicitly.
+
+`prs/repo.ts` is deliberately unchanged: its transaction touches only
+`pr_records` and never enqueues.
+
+**Prevention.** `lib/repo.test.ts` and `features/workout/repo.test.ts` add 12
+regression tests. Reverting the fix makes **all 12 fail** with the identical
+`NotFoundError`, so the tests are proven to catch this class of bug rather than
+merely passing alongside it.
+
+**Lesson.** An optimisation inside a transaction (here, gating the outbox on the
+storage mode) silently widened the transaction's required scope. Any function
+called from inside a transaction must only touch tables that transaction
+declares — and `fake-indexeddb` enforces this exactly like a real browser, which
+is why these tests are meaningful.
+
