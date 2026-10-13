@@ -12,6 +12,7 @@ import type {
   Exercise,
   MuscleGroup,
   PlateConfig,
+  PrRecord,
   SetType,
   WeightUnit,
   WorkoutExercise,
@@ -47,6 +48,8 @@ export function ExerciseCard({
   onOpenPlateCalculator,
   plateConfigFor,
   prSummary,
+  prBySetId,
+  scopeLabels,
 }: {
   link: WorkoutExercise;
   exercise: Exercise;
@@ -65,6 +68,10 @@ export function ExerciseCard({
   onOpenPlateCalculator: (setId: string) => void;
   plateConfigFor: (set: WorkoutSet) => PlateConfigLike;
   prSummary?: React.ReactNode;
+  /** PR records keyed by the set that created them (PR-12). */
+  prBySetId?: Map<string, PrRecord[]>;
+  /** scope value -> display name, for PR badges. */
+  scopeLabels?: Record<string, string>;
 }) {
   const complete = isExerciseComplete(sets);
   const completedCount = sets.filter((set) => set.completed).length;
@@ -134,6 +141,8 @@ export function ExerciseCard({
                 onToggleComplete={(completed) => onToggleComplete(set.id, completed)}
                 onDelete={() => onDeleteSet(set.id)}
                 onOpenPlateCalculator={() => onOpenPlateCalculator(set.id)}
+                prRecords={prBySetId?.get(set.id) ?? []}
+                scopeLabels={scopeLabels}
               />
             ))}
           </ul>

@@ -4,8 +4,9 @@ import { Calculator, Check, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { NumberStepper } from "@/components/ui/NumberStepper";
-import type { PlateConfig, SetType, WeightUnit, WorkoutSet } from "@/lib/db-types";
+import type { PlateConfig, PrRecord, SetType, WeightUnit, WorkoutSet } from "@/lib/db-types";
 import { smallestPlateStep, type PlateConfigLike } from "@/features/plates";
+import { PrBadge } from "@/features/prs";
 
 /**
  * §7.3 set row for a weight exercise:
@@ -26,6 +27,8 @@ export function SetRow({
   onToggleComplete,
   onDelete,
   onOpenPlateCalculator,
+  prRecords = [],
+  scopeLabels = {},
   disabled = false,
 }: {
   index: number;
@@ -39,6 +42,10 @@ export function SetRow({
   onToggleComplete: (completed: boolean) => void;
   onDelete: () => void;
   onOpenPlateCalculator: () => void;
+  /** PR records this set created (PR-12: looked up, never stored on the set). */
+  prRecords?: PrRecord[];
+  /** scope value -> display name, for the badge's scope qualifier. */
+  scopeLabels?: Record<string, string>;
   disabled?: boolean;
 }) {
   const setType = setTypes.find((type) => type.id === set.set_type_id);
@@ -146,6 +153,13 @@ export function SetRow({
         <p className="tnum mt-1 pl-8 font-mono text-xs text-muted">
           {describePlateConfig(set.plate_config, unit)}
         </p>
+      )}
+
+      {/* PR-14: the badge appears on the row as soon as the set is complete. */}
+      {prRecords.length > 0 && (
+        <div className="mt-1 pl-8">
+          <PrBadge records={prRecords} scopeLabels={scopeLabels} />
+        </div>
       )}
     </li>
   );

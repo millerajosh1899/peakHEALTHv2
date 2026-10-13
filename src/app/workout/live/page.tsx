@@ -7,8 +7,17 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { useToast } from "@/components/ui/Toast";
 import { ExercisePicker } from "@/features/exercises/components/ExercisePicker";
 import { emptyPlateConfig, PlateCalculatorSheet } from "@/features/plates";
+import {
+  PrSummary,
+  prAlertText,
+  rebuildBoardsForExercise,
+  rebuildBoardsForExercises,
+  recordsForSet,
+  usePrRecordsBySetId,
+} from "@/features/prs";
 import { useProfile } from "@/features/profile";
 import { db } from "@/lib/db";
 import type { PlateConfig, SplitDay, WorkoutSet } from "@/lib/db-types";
@@ -39,6 +48,7 @@ const DEFAULT_BAR = 45;
 
 export default function LiveWorkoutPage() {
   const router = useRouter();
+  const { show } = useToast();
   const profile = useProfile();
   const workout = useActiveWorkout();
 
@@ -82,6 +92,15 @@ export default function LiveWorkoutPage() {
   }, [workout?.split_day_id]);
 
   const unit = profile?.weight_unit ?? "lbs";
+
+  // PR-12: labels live in `pr_records`, keyed by the set that created them.
+  const prBySetId = usePrRecordsBySetId();
+
+  const scopeLabels = useMemo(() => {
+    const labels: Record<string, string> = { overall: "Overall" };
+    for (const gym of gyms ?? []) labels[gym.id] = gym.name;
+    return labels;
+  }, [gyms]);
 
   const plateWeights = useMemo(
     () => (plates ?? []).map((plate) => plate.weight).sort((a, b) => b - a),
@@ -205,8 +224,10 @@ export default function LiveWorkoutPage() {
   };
 
   const handleFinish = async () => {
-    // PR rebuilds (PR-11) are triggered here in Phase 4.
     await finishWorkout(workout.id);
+    // PR-11: finishing a workout rebuilds the boards of every exercise it touched,
+    // because the workout is only now "completed" (AD-11 ranks completed workouts).
+    await rebuildBoardsForExercises(links.map((link) => link.exercise_id));
     setPauseOpen(false);
     router.push(`/workout/summary/?id=${workout.id}`);
   };
@@ -214,6 +235,33 @@ export default function LiveWorkoutPage() {
   const plateSet = plateSetId
     ? (sets ?? []).find((set) => set.id === plateSetId)
     : undefined;
+
+  /**
+   * §7.3 + PR-11 + PR-14: marking a set complete rebuilds that exercise's boards
+   * and raises a live alert when the set set a PR.
+   *
+   * Unchecking also rebuilds, so the badge and the boards always reflect current
+   * truth — a removed PR re-activates the record it replaced.
+   */
+  const handleToggleComplete = async (
+    setId: string,
+    completed: boolean,
+    exerciseId: string,
+  ) => {
+    await setSetCompleted(setId, completed);
+
+    const records = await rebuildBoardsForExercise(exerciseId);
+    if (!completed) return;
+
+    const created = recordsForSet(records, setId);
+    if (created.length === 0) return;
+
+    show({
+      title: "New PR",
+      description: prAlertText(created, scopeLabels),
+      tone: "pr",
+    });
+  };
 
   return (
     <div className="pb-32">
@@ -260,13 +308,28 @@ export default function LiveWorkoutPage() {
                 onAddSet={() => void handleAddSet(link.id, exercise.id)}
                 onUpdateSet={(setId, patch) => void updateSet(setId, patch)}
                 onToggleComplete={(setId, completed) => {
-                  // §7.3: the PR alert is raised here in Phase 4.
-                  void setSetCompleted(setId, completed);
+                  void handleToggleComplete(setId, completed, exercise.id);
                 }}
                 onDeleteSet={(setId) => void deleteSet(setId)}
                 onRemove={() => void removeWorkoutExercise(link.id)}
                 onOpenPlateCalculator={(setId) => setPlateSetId(setId)}
                 plateConfigFor={plateConfigFor}
+                prBySetId={prBySetId}
+                scopeLabels={scopeLabels}
+                prSummary={
+                  <PrSummary
+                    records={(prBySetId ? [...prBySetId.values()].flat() : []).filter(
+                      (record) => record.exercise_id === exercise.id,
+                    )}
+                    // §7.3: the summary is for THIS gym; Overall when there is none.
+                    scope={workout.gym_id}
+                    scopeLabel={
+                      workout.gym_id
+                        ? (scopeLabels[workout.gym_id] ?? "this gym")
+                        : "Overall"
+                    }
+                  />
+                }
               />
             );
           })
