@@ -15,3 +15,7 @@ export { HistoryFiltersSheet } from "./components/HistoryFiltersSheet";
 export { HistoryMonthList, type HistoryMonth } from "./components/HistoryMonthList";
 export { ActiveFilterChips, type ActiveFilterChip } from "./components/ActiveFilterChips";
 export { WorkoutCompare } from "./components/WorkoutCompare";
+export { WorkoutDetailExercise } from "./components/WorkoutDetailExercise";
+export { WorkoutStatsCard } from "./components/WorkoutStatsCard";
+export { WorkoutEditPanel, type EditOption } from "./components/WorkoutEditPanel";
+export * from "./edit-repo";
