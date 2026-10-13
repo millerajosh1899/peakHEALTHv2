@@ -36,6 +36,9 @@ export function importV1Json(
 ): ImportPlan {
   const plan = emptyPlan("v1-json");
   const collector = createCollector(existing, "v1-json");
+  // Share one report object, so counts and warnings raised by the mappers land on
+  // the plan the caller actually reads.
+  collector.report = plan.report;
 
   const settings = document.settings ?? {};
   const mappedSettings = mapV1Settings(collector, existing, settings);

@@ -67,6 +67,43 @@ function isSameMovement(
 }
 
 /**
+ * Find the `"name (n)"` slot for a movement whose name is already taken.
+ *
+ * Deterministic and **idempotent**: for n = 2, 3, 4… it returns the first slot
+ * that either already holds this exact movement (so a re-import maps onto it) or
+ * is free. Without this, re-importing would create a fresh `"name (2)"` every
+ * time, which the real sample data exposes: it contains three such collisions.
+ */
+function findSuffixedSlot(
+  collector: ImportCollector,
+  existing: ExistingRows,
+  baseName: string,
+  movement: { type: ExerciseType; equipmentId: string | null; muscleIds: string[] },
+): { name: string; existing: Exercise | null } {
+  for (let n = 2; n < 100; n += 1) {
+    const candidateName = `${baseName} (${n})`;
+    const match =
+      collector.exercises.find((row) => row.name === candidateName) ??
+      existing.exercises.find((row) => row.name === candidateName);
+
+    if (!match) return { name: candidateName, existing: null };
+
+    if (
+      isSameMovement(movement, {
+        type: match.type,
+        equipmentId: match.equipment_id,
+        muscleIds: match.muscle_group_ids,
+      })
+    ) {
+      return { name: candidateName, existing: match };
+    }
+  }
+
+  // Practically unreachable: 98 collisions on one name.
+  return { name: `${baseName} (${Date.now()})`, existing: null };
+}
+
+/**
  * Map legacy exercises.
  *
  * Duplicate names (case-insensitive) are handled per §10.1: an identical movement
@@ -116,12 +153,31 @@ export function mapV1Exercises(
         continue;
       }
 
-      const suffixed = `${name} (2)`;
+      // A different movement sharing the name. Pick the first `"name (n)"` slot
+      // that either already holds this same movement or is free — which makes the
+      // choice deterministic and the import idempotent on a re-run.
+      const suffixed = findSuffixedSlot(collector, existing, name, {
+        type,
+        equipmentId: equipment?.id ?? null,
+        muscleIds,
+      });
+
       collector.report.duplicateExercises.push(
-        `"${name}" kept separately as "${suffixed}" (different type, equipment or muscles)`,
+        `"${name}" kept separately as "${suffixed.name}" (different type, equipment or muscles)`,
       );
 
-      const exercise = buildExercise(suffixed, type, equipment?.id ?? null, muscleIds, setup);
+      if (suffixed.existing) {
+        collector.exerciseIdMap.set(legacy.id, suffixed.existing.id);
+        continue;
+      }
+
+      const exercise = buildExercise(
+        suffixed.name,
+        type,
+        equipment?.id ?? null,
+        muscleIds,
+        setup,
+      );
       collector.exercises.push(exercise);
       collector.exerciseIdMap.set(legacy.id, exercise.id);
       continue;

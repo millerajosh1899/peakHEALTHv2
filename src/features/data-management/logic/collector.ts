@@ -117,10 +117,22 @@ export function ensureEquipment(
 }
 
 /**
+ * Set types the seed creates. A legacy value that resolves to one of these is
+ * **not** reported as invented, even when the row is created during this import —
+ * otherwise a first import would flag "Working Set" as needing review.
+ */
+const CANONICAL_SET_TYPES = new Set([
+  "Working Set",
+  "Warm-up",
+  "Drop Set",
+  "Cool-down",
+]);
+
+/**
  * Resolve a set type by name.
  *
- * §10.1: an unknown legacy value creates a set type. Those are reported, because
- * the new type's `counts_for_prs` is a guess.
+ * §10.1: an unknown legacy value creates a set type. Genuinely new names are
+ * reported, because the new type's `counts_for_prs` is a guess.
  */
 export function ensureSetType(
   collector: ImportCollector,
@@ -140,7 +152,9 @@ export function ensureSetType(
   } as SetType;
 
   collector.setTypes.push(type);
-  collector.createdSetTypes.push(trimmed);
+  if (!CANONICAL_SET_TYPES.has(trimmed)) {
+    collector.createdSetTypes.push(trimmed);
+  }
   return type;
 }
 

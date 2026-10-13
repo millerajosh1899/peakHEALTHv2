@@ -6,7 +6,13 @@
  */
 import type { AccentName, NavOrientation, Profile, Split, SplitDay, ThemeMode, WeightUnit } from "@/lib/db-types";
 import { newRow } from "@/lib/row";
-import { ensureGym, ensureMuscleGroup, ensurePlate, type ImportCollector } from "./collector";
+import {
+  ensureEquipment,
+  ensureGym,
+  ensureMuscleGroup,
+  ensurePlate,
+  type ImportCollector,
+} from "./collector";
 import type { ExistingRows } from "./types";
 
 export interface V1Settings {
@@ -111,10 +117,9 @@ export function mapV1Settings(
 
   for (const equipment of settings.equipmentTypes ?? []) {
     // Availability defaults to all gyms; the plate settings move to exercises.
-    const item = { ...newRow(), name: equipment.name.trim(), gym_ids: [] };
-    if (!collector.equipment.some((row) => row.name.toLowerCase() === item.name.toLowerCase())) {
-      collector.equipment.push(item);
-    }
+    // `ensureEquipment` matches against what is already stored, so a re-import
+    // does not duplicate the list.
+    ensureEquipment(collector, existing, equipment.name);
   }
 
   const unit = mapWeightUnit(settings.unit);
