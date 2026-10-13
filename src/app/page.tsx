@@ -1,71 +1,177 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { Dumbbell } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, MetricLabel, MetricValue } from "@/components/ui/Card";
+import { Dumbbell, Play, Trophy } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Skeleton } from "@/components/ui/Skeleton";
+import {
+  buildBodyWeightSeries,
+  changeFromSevenDaysAgo,
+  latestPoint,
+} from "@/features/analytics/logic/body-weight";
+import { LogWeightSheet, listBodyWeights } from "@/features/bodyweight";
+import { MetricTiles } from "@/features/dashboard/components/MetricTiles";
+import { computeStreak } from "@/features/dashboard/logic/streak";
+import { HistoryCard, listHistoryEntries } from "@/features/history";
+import { useProfile } from "@/features/profile";
+import { getNextDayForActiveSplit } from "@/features/splits";
 import { db } from "@/lib/db";
+import { localDayKey, localMonthKey, nowIso } from "@/lib/dates";
 
-/**
- * Dashboard — Phase 1 placeholder.
- *
- * The real metric tiles, "Next up" split day and recent-workout cards arrive in
- * Phase 6. This screen exists now to prove the foundation end to end: the Dexie
- * seed ran, live queries update the UI, and the token layer themes everything.
- */
+/** §7.1 Dashboard: metric tiles, Start Workout, and the 3 most recent workouts. */
 export default function DashboardPage() {
-  const counts = useLiveQuery(async () => {
-    const [gyms, equipment, muscleGroups, setTypes, plates] = await Promise.all([
-      db.gyms.filter((row) => row.deleted_at === null).count(),
-      db.equipment.filter((row) => row.deleted_at === null).count(),
-      db.muscle_groups.filter((row) => row.deleted_at === null).count(),
-      db.set_types.filter((row) => row.deleted_at === null).count(),
-      db.plates.filter((row) => row.deleted_at === null).count(),
-    ]);
-    return { gyms, equipment, muscleGroups, setTypes, plates };
-  }, []);
+  const router = useRouter();
+  const profile = useProfile();
+  const unit = profile?.weight_unit ?? "lbs";
+  const [weightSheetOpen, setWeightSheetOpen] = useState(false);
 
-  const tiles = [
-    { label: "Set types", value: counts?.setTypes },
-    { label: "Muscle groups", value: counts?.muscleGroups },
-    { label: "Equipment", value: counts?.equipment },
-    { label: "Plates", value: counts?.plates },
-    { label: "Gyms", value: counts?.gyms },
-  ];
+  const workouts = useLiveQuery(
+    () => db.workouts.filter((row) => row.deleted_at === null).toArray(),
+    [],
+  );
+  const weights = useLiveQuery(() => listBodyWeights(), []);
+  const nextDay = useLiveQuery(() => getNextDayForActiveSplit(), []);
+  const recent = useLiveQuery(() => listHistoryEntries(), []);
+  const muscleGroups = useLiveQuery(
+    () => db.muscle_groups.filter((row) => row.deleted_at === null).toArray(),
+    [],
+  );
+
+  const today = localDayKey(nowIso());
+
+  const completed = useMemo(
+    () => (workouts ?? []).filter((workout) => workout.status === "completed"),
+    [workouts],
+  );
+
+  const streak = useMemo(
+    () => computeStreak(completed.map((workout) => localDayKey(workout.started_at)), today),
+    [completed, today],
+  );
+
+  const thisMonth = useMemo(
+    () =>
+      completed.filter(
+        (workout) => localMonthKey(workout.started_at) === localMonthKey(today),
+      ).length,
+    [completed, today],
+  );
+
+  const series = useMemo(
+    () =>
+      buildBodyWeightSeries(
+        (weights ?? []).map((entry) => ({
+          measuredAt: entry.measured_at,
+          weight: entry.weight,
+        })),
+      ),
+    [weights],
+  );
+  const latest = latestPoint(series);
+  const change = changeFromSevenDaysAgo(series);
+
+  if (!workouts || !weights || !recent || !muscleGroups) {
+    return <Skeleton className="m-4 h-64" />;
+  }
+
+  const muscleGroupNames = Object.fromEntries(
+    muscleGroups.map((group) => [group.id, group.name]),
+  );
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
-      <header className="mb-6 flex items-center gap-3">
+      <header className="flex items-center gap-3">
         <span className="flex h-11 w-11 items-center justify-center rounded-card bg-accent-soft">
           <Dumbbell aria-hidden className="h-6 w-6 text-accent" />
         </span>
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">PeakHealth</h1>
-          <p className="text-sm text-muted">Local-first workout ledger</p>
+          <h1 className="text-xl font-semibold tracking-tight">
+            {profile?.username ? `Hey, ${profile.username}` : "PeakHealth"}
+          </h1>
+          <p className="text-sm text-muted">Your training ledger</p>
         </div>
       </header>
 
-      <Card>
+      <div className="mt-6">
+        <MetricTiles
+          streak={streak}
+          workoutsThisMonth={thisMonth}
+          latestWeightLbs={latest?.weight}
+          changeFromSevenDaysAgo={change}
+          sparklineValues={series.slice(-14).map((point) => point.weight)}
+          unit={unit}
+          onLogWeight={() => setWeightSheetOpen(true)}
+        />
+      </div>
+
+      <Card className="mt-3">
         <CardHeader>
-          <CardTitle>Local library seeded</CardTitle>
+          <CardTitle>Start a workout</CardTitle>
         </CardHeader>
-        <CardContent>
-          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {tiles.map((tile) => (
-              <div key={tile.label}>
-                <MetricLabel>{tile.label}</MetricLabel>
-                <MetricValue className="mt-1">
-                  {tile.value === undefined ? "—" : tile.value}
-                </MetricValue>
-              </div>
-            ))}
-          </dl>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-muted">
+            Next up:{" "}
+            <span className="font-medium text-fg">
+              {nextDay?.name ?? "Custom workout"}
+            </span>
+            {!nextDay && " — no split is active"}
+          </p>
+          <Button size="lg" className="w-full" onClick={() => router.push("/workout/start/")}>
+            <Play aria-hidden className="h-5 w-5" />
+            Start workout
+          </Button>
         </CardContent>
       </Card>
 
-      <p className="mt-4 text-sm text-muted">
-        Dashboard tiles, workout logging and analytics are built in later phases.
-      </p>
+      <section className="mt-6">
+        <h2 className="text-sm font-semibold">Recent workouts</h2>
+        {recent.length === 0 ? (
+          <div className="mt-3">
+            <EmptyState
+              icon={Trophy}
+              title="No workouts yet"
+              description="Finish a workout and it will appear here with its volume and muscle split."
+              action={
+                <Button onClick={() => router.push("/workout/start/")}>
+                  Start your first
+                </Button>
+              }
+            />
+          </div>
+        ) : (
+          <div className="mt-3 space-y-2">
+            {recent.slice(0, 3).map((entry) => (
+              <HistoryCard
+                key={entry.workout.id}
+                entry={entry}
+                unit={unit}
+                muscleGroupNames={muscleGroupNames}
+              />
+            ))}
+            {recent.length > 3 && (
+              <Button
+                variant="ghost"
+                className="w-full"
+                onClick={() => router.push("/history/")}
+              >
+                View all {recent.length} workouts
+              </Button>
+            )}
+          </div>
+        )}
+      </section>
+
+      <LogWeightSheet
+        open={weightSheetOpen}
+        onOpenChange={setWeightSheetOpen}
+        latestWeightLbs={latest?.weight}
+      />
     </div>
   );
 }
+
 
