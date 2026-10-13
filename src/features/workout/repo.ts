@@ -149,7 +149,7 @@ export async function deleteWorkout(id: string): Promise<void> {
     db.workouts,
     db.workout_exercises,
     db.sets,
-    db.outbox,
+    db.outbox, db.meta,
     async () => {
       for (const set of sets) await softDeleteRowById(db.sets, "sets", set.id);
       for (const link of links) {

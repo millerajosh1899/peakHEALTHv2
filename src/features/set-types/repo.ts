@@ -111,7 +111,7 @@ export async function deleteSetType(
     }
   }
 
-  await db.transaction("rw", db.sets, db.set_types, db.outbox, async () => {
+  await db.transaction("rw", db.sets, db.set_types, db.outbox, db.meta, async () => {
     for (const set of affected) {
       await db.sets.put({ ...set, set_type_id: replacementId as string });
     }

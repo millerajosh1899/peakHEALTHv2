@@ -50,7 +50,7 @@ export async function addExerciseToWorkout(
 export async function removeWorkoutExercise(workoutExerciseId: string): Promise<void> {
   const sets = await listSets(workoutExerciseId);
 
-  await db.transaction("rw", db.workout_exercises, db.sets, db.outbox, async () => {
+  await db.transaction("rw", db.workout_exercises, db.sets, db.outbox, db.meta, async () => {
     for (const set of sets) await softDeleteRowById(db.sets, SETS, set.id);
     await softDeleteRowById(db.workout_exercises, LINKS, workoutExerciseId);
   });

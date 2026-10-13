@@ -58,7 +58,7 @@ export async function deleteGym(gymId: string): Promise<number> {
     .filter((workout) => workout.deleted_at === null && workout.gym_id === gymId)
     .toArray();
 
-  await db.transaction("rw", db.workouts, db.gyms, db.outbox, async () => {
+  await db.transaction("rw", db.workouts, db.gyms, db.outbox, db.meta, async () => {
     for (const workout of affected) {
       await db.workouts.put({ ...workout, gym_id: null });
     }

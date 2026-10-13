@@ -32,6 +32,27 @@ export async function getLive<T extends BaseRow>(
 }
 
 /**
+ * Open a write transaction that also covers `outbox` and `meta`.
+ *
+ * `meta` is **required**: `enqueueOutbox` reads the storage mode before deciding
+ * whether to queue, and reading a table that is outside the transaction's scope
+ * throws `NotFoundError: The specified object store was not found`. Declaring
+ * both auxiliary tables here means callers cannot forget them.
+ */
+async function writeTransaction<T extends BaseRow>(
+  table: Table<T, string>,
+  fn: () => Promise<void>,
+): Promise<void> {
+  await table.db.transaction(
+    "rw",
+    table,
+    table.db.table("outbox"),
+    table.db.table("meta"),
+    fn,
+  );
+}
+
+/**
  * Insert or replace a row, bumping `updated_at` and queuing it for sync.
  * The write and the outbox entry share one transaction so a crash cannot leave
  * a row saved but unsynced (or vice versa).
@@ -42,7 +63,7 @@ export async function putRow<T extends BaseRow>(
   row: T,
 ): Promise<T> {
   const next = touch(row);
-  await table.db.transaction("rw", table, table.db.table("outbox"), async () => {
+  await writeTransaction(table, async () => {
     await table.put(next);
     await enqueueOutbox(tableName, next.id, "put", next);
   });
@@ -58,7 +79,7 @@ export async function softDeleteRowById<T extends BaseRow>(
   const current = await table.get(id);
   if (!current || current.deleted_at !== null) return;
   const next = softDeleteRow(current);
-  await table.db.transaction("rw", table, table.db.table("outbox"), async () => {
+  await writeTransaction(table, async () => {
     await table.put(next);
     await enqueueOutbox(tableName, next.id, "put", next);
   });
@@ -83,7 +104,7 @@ export async function reorder<T extends BaseRow>(
   apply: (row: T, index: number) => T,
 ): Promise<void> {
   const next = ordered.map((row, index) => touch(apply(row, index)));
-  await table.db.transaction("rw", table, table.db.table("outbox"), async () => {
+  await writeTransaction(table, async () => {
     await table.bulkPut(next);
     for (const row of next) {
       await enqueueOutbox(tableName, row.id, "put", row);

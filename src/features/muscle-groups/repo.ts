@@ -96,7 +96,7 @@ export async function deleteMuscleGroup(muscleGroupId: string): Promise<void> {
     db.exercises,
     db.split_days,
     db.muscle_groups,
-    db.outbox,
+    db.outbox, db.meta,
     async () => {
       for (const exercise of exercises) {
         await db.exercises.put({

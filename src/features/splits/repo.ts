@@ -59,7 +59,7 @@ export async function createSplit(name: string, days: SplitDayInput[]): Promise<
 
   const split = { ...newRow(), name: trimmed, is_active: false } as Split;
 
-  await db.transaction("rw", db.splits, db.split_days, db.outbox, async () => {
+  await db.transaction("rw", db.splits, db.split_days, db.outbox, db.meta, async () => {
     await db.splits.put(split);
     for (const [index, day] of days.entries()) {
       await db.split_days.put({
@@ -95,7 +95,7 @@ export async function updateSplit(
   const currentDays = await listSplitDays(id);
   const keptIds = new Set(days.map((day) => day.id).filter(Boolean) as string[]);
 
-  await db.transaction("rw", db.splits, db.split_days, db.outbox, async () => {
+  await db.transaction("rw", db.splits, db.split_days, db.outbox, db.meta, async () => {
     await db.splits.put(touch({ ...split, name: trimmed }));
 
     for (const [index, day] of days.entries()) {
@@ -119,7 +119,7 @@ export async function updateSplit(
 /** §7.9: activating one split deactivates the others in a single transaction. */
 export async function activateSplit(id: string): Promise<void> {
   const splits = await listLive(db.splits);
-  await db.transaction("rw", db.splits, db.outbox, async () => {
+  await db.transaction("rw", db.splits, db.outbox, db.meta, async () => {
     for (const split of splits) {
       const shouldBeActive = split.id === id;
       if (split.is_active !== shouldBeActive) {
@@ -132,7 +132,7 @@ export async function activateSplit(id: string): Promise<void> {
 /** Delete a split and its days. Workouts keep their `split_day_id` history. */
 export async function deleteSplit(id: string): Promise<void> {
   const days = await listSplitDays(id);
-  await db.transaction("rw", db.splits, db.split_days, db.outbox, async () => {
+  await db.transaction("rw", db.splits, db.split_days, db.outbox, db.meta, async () => {
     for (const day of days) await softDeleteRowById(db.split_days, DAYS, day.id);
     await softDeleteRowById(db.splits, SPLITS, id);
   });
