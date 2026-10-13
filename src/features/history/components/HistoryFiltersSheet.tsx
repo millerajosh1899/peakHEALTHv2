@@ -6,7 +6,7 @@ import { Field, Input } from "@/components/ui/Input";
 import { Sheet, SheetContent } from "@/components/ui/Sheet";
 import { Switch } from "@/components/ui/Switch";
 import { EMPTY_FILTERS, type HistoryFilters } from "../logic/filters";
-import { FilterSelect, type FilterOption } from "./FilterSelect";
+import { FilterSelect, type FilterOption } from "@/components/ui/FilterSelect";
 
 export type { FilterOption };
 

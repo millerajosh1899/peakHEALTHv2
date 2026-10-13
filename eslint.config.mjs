@@ -57,6 +57,9 @@ export default tseslint.config(
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
       "no-console": ["warn", { allow: ["warn", "error"] }],
+      // TypeScript already checks props at compile time, so the JS-oriented
+      // prop-types rule only produces false positives on typed components.
+      "react/prop-types": "off",
     },
   },
 );

@@ -9,7 +9,7 @@ export interface FilterOption {
 }
 
 /**
- * A labelled `<select>` for the history filter sheet (§7.7).
+ * A labelled `<select>` used by the history and analytics filter bars.
  *
  * Options are sorted alphabetically (AD-11), and an empty value clears the
  * filter rather than selecting a sentinel row.
