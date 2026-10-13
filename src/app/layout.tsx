@@ -6,6 +6,7 @@ import { AppBootstrap } from "@/components/layout/AppBootstrap";
 import { AppShell } from "@/components/layout/AppShell";
 import { AppSplash } from "@/components/layout/AppSplash";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
+import { ToastProvider } from "@/components/ui/Toast";
 import "@/styles/globals.css";
 
 /**
@@ -67,14 +68,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="min-h-dvh bg-bg text-fg antialiased">
         <AppBootstrap fallback={<AppSplash />}>
           <ThemeProvider>
-            <SerwistProvider
-              swUrl="/sw.js"
-              // There is no service worker in `next dev`; it is only built by
-              // `serwist build` as part of `npm run build`.
-              disable={process.env.NODE_ENV === "development"}
-            >
-              <AppShell>{children}</AppShell>
-            </SerwistProvider>
+            <ToastProvider>
+              <SerwistProvider
+                swUrl="/sw.js"
+                // There is no service worker in `next dev`; it is only built by
+                // `serwist build` as part of `npm run build`.
+                disable={process.env.NODE_ENV === "development"}
+              >
+                <AppShell>{children}</AppShell>
+              </SerwistProvider>
+            </ToastProvider>
           </ThemeProvider>
         </AppBootstrap>
       </body>
