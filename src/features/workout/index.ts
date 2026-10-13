@@ -1,4 +1,15 @@
-export type { Workout, WorkoutStatus } from "@/lib/db-types";
+export type { Workout, WorkoutExercise, WorkoutSet, WorkoutStatus } from "@/lib/db-types";
 export * from "./repo";
+export * from "./sets-repo";
+export { loadPrefillCandidates, type PrefillCandidate } from "./prefill-loader";
 export { useActiveWorkout } from "./useActiveWorkout";
 export { elapsedSeconds, isRunning, type TimerInput } from "./logic/timer";
+export { buildWorkoutTitle, focusLabelFromTitle } from "./logic/title";
+export { computeSetTotals, isExerciseComplete, type SetTotals } from "./logic/totals";
+export {
+  defaultSetTypeId,
+  pickPrefillSet,
+  resolvePrefill,
+  type PrefillResult,
+  type PriorSetCandidate,
+} from "./logic/prefill";
