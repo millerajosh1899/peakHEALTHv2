@@ -1,0 +1,242 @@
+"use client";
+
+import { useLiveQuery } from "dexie-react-hooks";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { Button } from "@/components/ui/Button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  MetricLabel,
+  MetricValue,
+} from "@/components/ui/Card";
+import { Chip } from "@/components/ui/Chip";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { useProfile } from "@/features/profile";
+import { computeSetTotals } from "@/features/workout/logic/totals";
+import { db } from "@/lib/db";
+import { formatDateMedium, formatDuration } from "@/lib/dates";
+import { formatWeight } from "@/lib/units";
+
+/**
+ * §7.6 Workout Summary.
+ *
+ * AD-6: dynamic pages use query params because the build is a static export, so
+ * this reads `?id=…` rather than using an `[id]` route segment.
+ *
+ * "PRs set this session" and the comparison against the previous workout with
+ * the same focus are filled in by Phase 4 and Phase 5; the layout slots already
+ * exist so nothing needs restructuring later.
+ */
+function SummaryContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const workoutId = searchParams.get("id");
+  const profile = useProfile();
+  const unit = profile?.weight_unit ?? "lbs";
+
+  const data = useLiveQuery(async () => {
+    if (!workoutId) return null;
+    const workout = await db.workouts.get(workoutId);
+    if (!workout) return null;
+
+    const links = (
+      await db.workout_exercises
+        .filter((row) => row.deleted_at === null && row.workout_id === workoutId)
+        .toArray()
+    ).sort((a, b) => a.position - b.position);
+
+    const linkIds = new Set(links.map((link) => link.id));
+    const sets = (await db.sets.filter((row) => row.deleted_at === null).toArray()).filter(
+      (set) => linkIds.has(set.workout_exercise_id),
+    );
+
+    const exercises = await db.exercises.toArray();
+    const muscleGroups = await db.muscle_groups
+      .filter((row) => row.deleted_at === null)
+      .toArray();
+    const gym = workout.gym_id ? await db.gyms.get(workout.gym_id) : undefined;
+
+    return { workout, links, sets, exercises, muscleGroups, gym };
+  }, [workoutId]);
+
+  if (!workoutId) {
+    return (
+      <div className="mx-auto w-full max-w-2xl px-4 py-6">
+        <EmptyState
+          title="No workout selected"
+          description="Open a workout from your history to see its summary."
+          action={<Button onClick={() => router.push("/history/")}>Go to history</Button>}
+        />
+      </div>
+    );
+  }
+
+  if (!data) return <Skeleton className="m-4 h-64" />;
+
+  const { workout, links, sets, exercises, muscleGroups, gym } = data;
+  const totals = computeSetTotals(sets);
+
+  /**
+   * §10: a set's volume is split **evenly** across the exercise's muscle groups,
+   * so the distribution always adds up to 100%.
+   */
+  const distribution = new Map<string, number>();
+  for (const set of sets) {
+    if (!set.completed) continue;
+    const link = links.find((item) => item.id === set.workout_exercise_id);
+    const exercise = exercises.find((item) => item.id === link?.exercise_id);
+    const groupIds = exercise?.muscle_group_ids ?? [];
+    if (groupIds.length === 0) continue;
+    const share = (set.weight * set.reps) / groupIds.length;
+    for (const groupId of groupIds) {
+      distribution.set(groupId, (distribution.get(groupId) ?? 0) + share);
+    }
+  }
+
+  const distributionRows = [...distribution.entries()]
+    .map(([groupId, volume]) => ({
+      name: muscleGroups.find((group) => group.id === groupId)?.name ?? "Unknown",
+      volume,
+    }))
+    .sort((a, b) => b.volume - a.volume);
+
+  const distributionTotal = distributionRows.reduce((sum, row) => sum + row.volume, 0);
+
+  return (
+    <div className="mx-auto w-full max-w-3xl px-4 pb-6 pt-6">
+      <header>
+        <p className="text-xs font-medium uppercase tracking-wider text-muted">
+          Workout complete
+        </p>
+        <h1 className="mt-1 text-xl font-semibold tracking-tight">{workout.title}</h1>
+        <p className="mt-1 text-sm text-muted">
+          {formatDateMedium(workout.started_at)}
+          {gym ? ` · ${gym.name}` : workout.gym_other ? ` · ${workout.gym_other}` : ""}
+        </p>
+      </header>
+
+      <Card className="mt-5">
+        <CardHeader>
+          <CardTitle>Totals</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div>
+              <MetricLabel>Duration</MetricLabel>
+              <MetricValue className="mt-1">
+                {formatDuration(workout.duration_seconds)}
+              </MetricValue>
+            </div>
+            <div>
+              <MetricLabel>Volume ({unit})</MetricLabel>
+              <MetricValue className="mt-1">{formatWeight(totals.volume, unit)}</MetricValue>
+            </div>
+            <div>
+              <MetricLabel>Sets</MetricLabel>
+              <MetricValue className="mt-1">{totals.completedSets}</MetricValue>
+            </div>
+            <div>
+              <MetricLabel>Reps</MetricLabel>
+              <MetricValue className="mt-1">{totals.reps}</MetricValue>
+            </div>
+          </dl>
+        </CardContent>
+      </Card>
+
+      <Card className="mt-3">
+        <CardHeader>
+          <CardTitle>Muscle distribution</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {distributionRows.length === 0 ? (
+            <p className="text-sm text-muted">
+              No muscle groups are set on these exercises yet.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {distributionRows.map((row) => {
+                const percent =
+                  distributionTotal > 0 ? (row.volume / distributionTotal) * 100 : 0;
+                return (
+                  <li key={row.name}>
+                    <div className="flex items-center justify-between text-xs">
+                      <span>{row.name}</span>
+                      <span className="tnum font-mono text-muted">
+                        {percent.toFixed(1)}%
+                      </span>
+                    </div>
+                    {/* §11: the "ledger bar" segmented distribution. */}
+                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-raised">
+                      <div
+                        className="h-full rounded-full bg-accent"
+                        style={{ width: `${percent}%` }}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="mt-3">
+        <CardHeader>
+          <CardTitle>Exercises</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ul className="space-y-2">
+            {links.map((link) => {
+              const exercise = exercises.find((item) => item.id === link.exercise_id);
+              const exerciseSets = sets
+                .filter((set) => set.workout_exercise_id === link.id)
+                .sort((a, b) => a.position - b.position);
+              const labels = exerciseSets
+                .filter((set) => set.completed)
+                .map((set) => `${formatWeight(set.weight, unit)}×${set.reps}`);
+
+              return (
+                <li key={link.id} className="rounded-card border border-hairline p-2">
+                  <p className="text-sm font-medium">
+                    {exercise?.name ?? "Unknown exercise"}
+                    {exercise?.deleted_at ? " (archived)" : ""}
+                  </p>
+                  <p className="tnum mt-1 font-mono text-xs text-muted">
+                    {labels.length > 0 ? labels.join("  ·  ") : "No completed sets"}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </CardContent>
+      </Card>
+
+      <p className="mt-3 flex flex-wrap items-center gap-1 text-xs text-muted">
+        <Chip>PRs this session</Chip>
+        <span>arrives with the PR engine in Phase 4.</span>
+      </p>
+
+      <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+        <Button className="sm:flex-1" onClick={() => router.push("/")}>
+          Done
+        </Button>
+        <Button variant="outline" className="sm:flex-1" asChild>
+          <Link href={`/history/view/?id=${workout.id}`}>Edit this workout</Link>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export default function WorkoutSummaryPage() {
+  return (
+    <Suspense fallback={<Skeleton className="m-4 h-64" />}>
+      <SummaryContent />
+    </Suspense>
+  );
+}

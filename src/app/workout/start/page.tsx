@@ -1,0 +1,168 @@
+"use client";
+
+import { useLiveQuery } from "dexie-react-hooks";
+import { Play } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Field, Input } from "@/components/ui/Input";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { useToast } from "@/components/ui/Toast";
+import { useProfile } from "@/features/profile";
+import { getNextDayForActiveSplit, listActiveSplitDays } from "@/features/splits";
+import { ActiveWorkoutPrompt } from "@/features/workout/components/ActiveWorkoutPrompt";
+import { startWorkout, useActiveWorkout, type StartWorkoutInput } from "@/features/workout";
+import { db } from "@/lib/db";
+import { compareAlphabetical } from "@/lib/sort";
+
+const OTHER = "__other__";
+const CUSTOM = "__custom__";
+
+/**
+ * §7.2 Start Workout.
+ *
+ * Gym defaults to `profiles.last_gym_id`; focus defaults to the next day of the
+ * active split (§8.4). §8.3: an already-active workout offers Resume or Discard
+ * instead of starting a second one.
+ */
+export default function StartWorkoutPage() {
+  const router = useRouter();
+  const { show } = useToast();
+  const profile = useProfile();
+  const activeWorkout = useActiveWorkout();
+
+  const gyms = useLiveQuery(
+    () => db.gyms.filter((row) => row.deleted_at === null).toArray(),
+    [],
+  );
+  const splitDays = useLiveQuery(() => listActiveSplitDays(), []);
+  const nextDay = useLiveQuery(() => getNextDayForActiveSplit(), []);
+
+  const [gymChoice, setGymChoice] = useState<string | null>(null);
+  const [gymOther, setGymOther] = useState("");
+  const [focusChoice, setFocusChoice] = useState<string | null>(null);
+  const [focusCustom, setFocusCustom] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  if (activeWorkout) return <ActiveWorkoutPrompt workout={activeWorkout} />;
+  if (!gyms || !splitDays || !profile) return <Skeleton className="m-4 h-64" />;
+
+  const sortedGyms = [...gyms].sort((a, b) => compareAlphabetical(a.name, b.name));
+  const resolvedGymId = gymChoice ?? profile.last_gym_id ?? "";
+  const resolvedFocusDayId = focusChoice ?? nextDay?.id ?? "";
+
+  const focusLabel =
+    resolvedFocusDayId === CUSTOM
+      ? focusCustom.trim()
+      : (splitDays.find((day) => day.id === resolvedFocusDayId)?.name ?? "Custom");
+
+  const begin = async () => {
+    const input: StartWorkoutInput = {
+      focusLabel: focusLabel || "Custom",
+      gymId: resolvedGymId && resolvedGymId !== OTHER ? resolvedGymId : null,
+      gymOther: resolvedGymId === OTHER ? gymOther.trim() || null : null,
+      splitDayId:
+        resolvedFocusDayId && resolvedFocusDayId !== CUSTOM ? resolvedFocusDayId : null,
+    };
+
+    setBusy(true);
+    try {
+      await startWorkout(input);
+      router.push("/workout/live/");
+    } catch (error) {
+      show({
+        title: "Could not start the workout",
+        description: error instanceof Error ? error.message : "Unknown error",
+        tone: "error",
+      });
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-2xl px-4 pb-6 pt-6">
+      <h1 className="text-xl font-semibold tracking-tight">Start workout</h1>
+      <p className="mt-1 text-sm text-muted">
+        Pick where you are and what you are training.
+      </p>
+
+      <form
+        className="mt-6 space-y-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void begin();
+        }}
+      >
+        <Field label="Gym" htmlFor="start-gym">
+          <select
+            id="start-gym"
+            value={resolvedGymId}
+            onChange={(event) => setGymChoice(event.target.value)}
+            className="min-h-11 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
+          >
+            <option value="">No gym</option>
+            {sortedGyms.map((gym) => (
+              <option key={gym.id} value={gym.id}>
+                {gym.name}
+              </option>
+            ))}
+            <option value={OTHER}>Other…</option>
+          </select>
+        </Field>
+
+        {resolvedGymId === OTHER && (
+          <Field label="Gym name" htmlFor="start-gym-other">
+            <Input
+              id="start-gym-other"
+              value={gymOther}
+              placeholder="e.g. Hotel gym"
+              onChange={(event) => setGymOther(event.target.value)}
+            />
+          </Field>
+        )}
+
+        <Field
+          label="Focus"
+          htmlFor="start-focus"
+          hint={
+            nextDay
+              ? `Next up in your split: ${nextDay.name}`
+              : "No split is active, so this will be a custom workout."
+          }
+        >
+          <select
+            id="start-focus"
+            value={resolvedFocusDayId}
+            onChange={(event) => setFocusChoice(event.target.value)}
+            className="min-h-11 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
+          >
+            {splitDays.length === 0 && <option value="">Custom workout</option>}
+            {splitDays.map((day) => (
+              <option key={day.id} value={day.id}>
+                {day.name}
+                {day.id === nextDay?.id ? " (next up)" : ""}
+              </option>
+            ))}
+            <option value={CUSTOM}>Custom…</option>
+          </select>
+        </Field>
+
+        {resolvedFocusDayId === CUSTOM && (
+          <Field label="Focus name" htmlFor="start-focus-custom">
+            <Input
+              id="start-focus-custom"
+              value={focusCustom}
+              placeholder="e.g. Arms"
+              onChange={(event) => setFocusCustom(event.target.value)}
+            />
+          </Field>
+        )}
+
+        <Button type="submit" size="lg" disabled={busy} className="w-full">
+          <Play aria-hidden className="h-5 w-5" />
+          Begin workout
+        </Button>
+      </form>
+    </div>
+  );
+}
