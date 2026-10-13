@@ -1,0 +1,137 @@
+/**
+ * Iron Ledger — design tokens.
+ *
+ * §11: "No hard-coded colors in components." Every color a component uses comes
+ * from one of these variables, which is what lets the accent setting re-theme
+ * the entire app (including charts) with a single attribute change.
+ */
+
+/* ------------------------------------------------------------------ *
+ * Accent presets. Each provides the base accent and a foreground that
+ * meets WCAG AA against it (amber/amber-adjacent hues are light, so they
+ * take a dark foreground).
+ * ------------------------------------------------------------------ */
+[data-accent="indigo"] {
+  --accent: #4f46e5;
+  --accent-fg: #ffffff;
+  --chart-1: #4f46e5;
+  --chart-2: #7c3aed;
+  --chart-3: #0ea5e9;
+  --chart-4: #14b8a6;
+  --chart-5: #f59e0b;
+  --chart-6: #e11d48;
+}
+
+[data-accent="violet"] {
+  --accent: #7c3aed;
+  --accent-fg: #ffffff;
+  --chart-1: #7c3aed;
+  --chart-2: #a855f7;
+  --chart-3: #6366f1;
+  --chart-4: #0ea5e9;
+  --chart-5: #f59e0b;
+  --chart-6: #10b981;
+}
+
+[data-accent="emerald"] {
+  --accent: #047857;
+  --accent-fg: #ffffff;
+  --chart-1: #047857;
+  --chart-2: #10b981;
+  --chart-3: #14b8a6;
+  --chart-4: #84cc16;
+  --chart-5: #0ea5e9;
+  --chart-6: #f59e0b;
+}
+
+[data-accent="teal"] {
+  --accent: #0f766e;
+  --accent-fg: #ffffff;
+  --chart-1: #0f766e;
+  --chart-2: #14b8a6;
+  --chart-3: #06b6d4;
+  --chart-4: #0ea5e9;
+  --chart-5: #84cc16;
+  --chart-6: #f59e0b;
+}
+
+[data-accent="amber"] {
+  --accent: #f59e0b;
+  --accent-fg: #1c1207;
+  --chart-1: #f59e0b;
+  --chart-2: #d97706;
+  --chart-3: #fbbf24;
+  --chart-4: #ea580c;
+  --chart-5: #84cc16;
+  --chart-6: #0ea5e9;
+}
+
+[data-accent="orange"] {
+  --accent: #c2410c;
+  --accent-fg: #ffffff;
+  --chart-1: #c2410c;
+  --chart-2: #ea580c;
+  --chart-3: #f97316;
+  --chart-4: #f59e0b;
+  --chart-5: #e11d48;
+  --chart-6: #0ea5e9;
+}
+
+[data-accent="rose"] {
+  --accent: #e11d48;
+  --accent-fg: #ffffff;
+  --chart-1: #e11d48;
+  --chart-2: #f43f5e;
+  --chart-3: #ec4899;
+  --chart-4: #a855f7;
+  --chart-5: #f59e0b;
+  --chart-6: #0ea5e9;
+}
+
+[data-accent="sky"] {
+  --accent: #0284c7;
+  --accent-fg: #ffffff;
+  --chart-1: #0284c7;
+  --chart-2: #0ea5e9;
+  --chart-3: #38bdf8;
+  --chart-4: #06b6d4;
+  --chart-5: #14b8a6;
+  --chart-6: #f59e0b;
+}
+
+/* Derived accent shades. `color-mix()` is supported by every browser this app
+ * targets (Chrome 111+, Firefox 113+, Safari 16.2+). */
+:root {
+  --accent-soft: color-mix(in oklab, var(--accent) 14%, transparent);
+  --accent-ring: color-mix(in oklab, var(--accent) 45%, transparent);
+  --accent-glow: color-mix(in oklab, var(--accent) 28%, transparent);
+}
+
+/* ------------------------------------------------------------------ *
+ * Mode surfaces. Dark is the default and is what the HTML is
+ * prerendered with, so a cold load never flashes a light frame (D-7).
+ * ------------------------------------------------------------------ */
+:root,
+[data-mode="dark"] {
+  --bg: #0b0d10;
+  --card: #12151a;
+  --raised: #1a1f26;
+  --hairline: #232a33;
+  --fg: #e8eaed;
+  --muted: #9aa3ae;
+  --danger: #f87171;
+  --success: #34d399;
+  color-scheme: dark;
+}
+
+[data-mode="light"] {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --raised: #eef1f4;
+  --hairline: #e2e6eb;
+  --fg: #14171c;
+  --muted: #5a6470;
+  --danger: #b91c1c;
+  --success: #047857;
+  color-scheme: light;
+}

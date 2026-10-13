@@ -1,0 +1,162 @@
+# Decisions
+
+Every decision that was not fully specified by the build brief, or that
+deliberately deviates from it, is recorded here.
+
+---
+
+## D-0 — Toolchain is installed in userspace (no sudo)
+
+**Context.** The build machine had no `node`, `npm`, `git`, `docker`, `gcc` or
+`make`, and `sudo` required an interactive password, so `apt` was unavailable.
+
+**Decision.** Node **24.21.0 LTS ("Krypton")** was installed from the official
+`nodejs.org` tarball into `~/.local/node-v24.21.0`, with `node`/`npm`/`npx`
+symlinked into `~/.local/bin` (already on `PATH` via Ubuntu's default
+`~/.profile`). `git` was installed by the user via `apt`.
+
+**Why 24 LTS and not the newest release.** Vitest 5 requires
+`node ^22.12 || ^24 || >=26`; Next 16 requires `>=20.9`; the Supabase client
+declares `engines.node >= 22`. Node 24 LTS satisfies all three.
+
+**Consequence.** Nothing may require `node-gyp` (there is no compiler). Every
+dependency is either pure JS or ships a prebuilt `linux-x64-gnu` binary.
+
+---
+
+## D-1 — `/docs/SYSTEM_DESIGN.md` is authored here, derived from the brief
+
+**Context.** The brief cites `/docs/SYSTEM_DESIGN.md §6` (full DDL),
+`§9` (import field mappings) and `§8.2` (PR test 5) as authoritative, but the
+file did not exist in the repository or anywhere on the machine.
+
+**Decision.** `SYSTEM_DESIGN.md` is written here, derived **only** from the
+brief's own content (§5 data model, §9 PR algorithm, §10 import/export rules,
+§12 security requirements). It is explicitly marked as derived so it is never
+mistaken for an external source of truth. No new product scope was invented.
+
+---
+
+## D-3 — Legacy v1 sample files are synthesized from the spec
+
+**Context.** Phase 7's acceptance criterion is "both sample files import
+cleanly", and §10 says to write Vitest fixtures from `/docs/samples/`. That
+directory was empty.
+
+**Decision.** Two spec-faithful v1 fixtures are generated from §10.1 and §10.2
+and stored in `/docs/samples/`. They exercise every documented edge case
+(legacy short ids like `c1`/`l1`, `date !== startTime` back-filled workouts,
+gym ids that don't resolve, duplicate exercise names, cardio `time` strings,
+literal `\n` in notes, RFC 4180 multiline quoted fields).
+
+**Limitation.** These prove the mappers handle every documented shape, but they
+are not the user's real export. Dropping the real files in later and re-running
+the importer tests is a drop-in replacement.
+
+---
+
+## D-5 — Tailwind v4 (CSS-first), TypeScript pinned to 5.9.3, ESLint 9
+
+**Tailwind v4.3.3.** §11 describes tokens as `theme.extend.colors`, which is
+Tailwind v3 syntax. Tailwind v4 is CSS-first (`@theme`) and has no
+`tailwind.config.js` by default. v4 is used because it satisfies §11's real
+requirement better: tokens become genuine CSS custom properties, so switching
+the accent is a single attribute change rather than a rebuild of the utility
+set. The installed integration is `@tailwindcss/turbopack` (the loader
+`create-next-app` selected for Next 16's Turbopack builds), not PostCSS.
+
+**TypeScript 5.9.3, not 7.0.2.** TypeScript 7 (the native-port rewrite) is the
+current `latest` tag, but Next 16, `eslint-config-next` and `@serwist/next` all
+declare `typescript >= 5.1`, and `typescript-eslint@8` peers
+`typescript >=4.8.4 <6.1.0`. 5.9.3 is the newest version all three accept.
+
+---
+
+## D-6 — `eslint-config-next` is replaced by a hand-rolled flat config
+
+**Context.** §12.9 requires `npm audit` to report **no high or critical**
+issues. The scaffold's `eslint-config-next@16.4.0` pulls in:
+
+```
+eslint-config-next -> @next/eslint-plugin-next -> fast-glob -> micromatch -> braces@3.0.3
+```
+
+and `braces` carries an unpatched high-severity advisory
+(`GHSA-vfj7-8cjw-p6xm` — stack-exhaustion DoS; vulnerable `<= 3.0.3`,
+**`first_patched_version: None`**). `braces@3.0.3` is the newest published
+version, so no `overrides` entry can fix it, and `npm audit fix` only proposes
+downgrading `eslint-config-next` to 14.2.35, which is not acceptable.
+
+**Decision.** `eslint-config-next` is removed and `eslint.config.mjs` is
+composed directly from the same primitives it wraps:
+`@eslint/js`, `typescript-eslint@8`, `eslint-plugin-react`,
+`eslint-plugin-react-hooks` and `eslint-plugin-jsx-a11y`.
+
+**Why this is not a scope change.** The brief requires `npm run lint` to pass;
+it never mandates `eslint-config-next`. Result: `npm audit` reports
+**0 vulnerabilities**.
+
+**Trade-off.** The `@next/next/*` rules (`no-img-element`,
+`no-html-link-for-pages`, …) are lost. `no-img-element` is largely moot here
+because the static export sets `images.unoptimized`, so `next/image` provides no
+optimization benefit. Re-add `eslint-config-next` once `braces` ships a patch.
+
+---
+
+## D-7 — Theme is applied without an inline script
+
+**Context.** Applying the stored theme before first paint normally uses a
+blocking inline `<script>` in `<head>`. §12.6 forbids
+`dangerouslySetInnerHTML`, and §12.5 wants a strict `script-src 'self'` CSP, so
+an inline script would need a hash in the CSP.
+
+**Decision.** `<html>` is prerendered with the default look
+(`data-mode="dark" data-accent="indigo"`), and `ThemeProvider` applies the
+stored preference in `useLayoutEffect`, which React runs **before the browser
+paints** after hydration. The app also gates content behind the Dexie profile
+load, so the preference is applied before any content is visible.
+
+**Trade-off.** A user who has chosen light mode may see one dark frame on a cold
+load. This is preferred over weakening the CSP or using a banned API. If it
+proves visible on device, the fix is a hashed inline script added to the CSP in
+`netlify.toml`.
+
+---
+
+## D-8 — Static export uses `trailingSlash: true`
+
+**Context.** AD-6 requires query-param routes (`/history/view?id=…`) because
+`[id]` segments are impossible under static export. But §12.5's headers and
+redirects cannot be served by a static export, so `/history/view/` must resolve
+without server help.
+
+**Decision.** `trailingSlash: true` makes Next emit `history/view/index.html`,
+which Netlify serves for a direct hit on `/history/view/`. A Netlify fallback
+covers deep links.
+
+---
+
+## D-9 — PR engine ambiguities resolved
+
+The §9 pseudocode was hand-traced against required tests 1, 4 and 5 and
+produces exactly the specified outcomes. Two boundaries were undefined:
+
+1. **The first-ever set on a bodyweight exercise.** PR-8 says the first
+   qualifying set is *both* a Weight PR and a Rep PR; PR-10 says bodyweight uses
+   added weight (0 if none), acting as reps-only. **Resolution:** follow PR-8 —
+   the first qualifying set gets both labels; every later set at 0 added weight
+   is reps-only, because `0 > max(active.weight) = 0` is false. Unit test #10
+   asserts precisely this boundary.
+2. **§8.2's narrative.** It was cited by test 5 but did not exist.
+   **Resolution:** authored to match the verified pseudocode, not the reverse.
+
+---
+
+## D-10 — `npm install-scripts` approval for `esbuild`
+
+npm 11.19 blocks lifecycle scripts by default. `esbuild@0.28.2`'s postinstall
+was not run and had to be approved via `npm install-scripts approve esbuild`.
+Its platform binary (`@esbuild/linux-x64`) installs as an optional dependency
+regardless, so esbuild resolved correctly even before approval; the approval
+keeps the toolchain consistent with a fresh `npm ci`.
+

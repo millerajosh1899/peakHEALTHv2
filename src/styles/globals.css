@@ -1,0 +1,104 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/**
+ * Expose the CSS variables to Tailwind so utilities like `bg-card`,
+ * `text-muted`, `border-hairline`, `text-accent` and `rounded-card` exist.
+ *
+ * `inline` is required: without it Tailwind would bake the variable's value
+ * into each utility at build time, and the accent/mode switch would stop
+ * working at runtime.
+ */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-raised: var(--raised);
+  --color-hairline: var(--hairline);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ring: var(--accent-ring);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+
+  /* §11: corner radius is 14px. */
+  --radius-card: 14px;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  /* §11: big metrics are 32-40px condensed. */
+  --text-metric: 2.25rem;
+  --text-metric--line-height: 2.5rem;
+}
+
+@layer base {
+  html {
+    /* No horizontal scrolling on mobile (§6, §13). */
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    /* Respect device safe areas (§6). */
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* §11: visible focus rings everywhere, driven by the accent. */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* §11: numbers use tabular figures so columns of weights line up. */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  /* §11: respect prefers-reduced-motion for the PR confetti and pulses. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  /* The card's top-edge accent highlight (§11), used by the Card component. */
+  .card-edge {
+    background-image: linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--accent) 12%, transparent),
+      transparent 1px
+    );
+  }
+
+  /* Bottom-sheet / side-rail safe areas (§6). */
+  .pb-safe {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .pt-safe {
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+  }
+}
