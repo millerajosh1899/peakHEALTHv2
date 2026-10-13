@@ -2,7 +2,13 @@
  * Single-workout detail for the overview and edit screens (§7.7).
  * Split from `repo.ts` so each file stays small.
  */
-import type { PrRecord, Workout, WorkoutSet } from "@/lib/db-types";
+import type {
+  ExerciseType,
+  PlateMode,
+  PrRecord,
+  Workout,
+  WorkoutSet,
+} from "@/lib/db-types";
 import { db } from "@/lib/db";
 
 export interface WorkoutDetailExercise {
@@ -19,6 +25,12 @@ export interface WorkoutDetailExercise {
   sets: WorkoutSet[];
   /** PR records keyed by the set that created them (PR-12). */
   recordsBySetId: Map<string, PrRecord[]>;
+  /** Plate-calculator settings, needed to edit sets on this screen. */
+  plateCalcEnabled: boolean;
+  barWeight: number;
+  plateMode: PlateMode;
+  /** Cardio exercises get the duration/distance row instead of weight/reps. */
+  exerciseType: ExerciseType;
 }
 
 export interface WorkoutDetail {
@@ -80,6 +92,10 @@ export async function loadWorkoutDetail(workoutId: string): Promise<WorkoutDetai
           .filter((set) => set.workout_exercise_id === link.id)
           .sort((a, b) => a.position - b.position),
         recordsBySetId,
+        plateCalcEnabled: exercise?.plate_calc_enabled ?? false,
+        barWeight: exercise?.bar_weight ?? 45,
+        plateMode: exercise?.plate_mode ?? "per_side",
+        exerciseType: exercise?.type ?? "weight",
       };
     }),
   };

@@ -57,8 +57,13 @@ export async function rebuildBoardsForExercise(exerciseId: string): Promise<PrRe
       setId: set.id,
       weight: set.weight,
       reps: set.reps,
-      // Imported sets have no `completed_at`, so fall back to the workout start.
-      achievedAt: set.completed_at ?? workout.started_at,
+      // The workout's start, not `completed_at`.
+      //
+      // A set completed after midnight would otherwise be dated a day later than
+      // the workout every other screen shows, and a PR's date must agree with the
+      // `day` the analytics dashboards bucket on. Imported sets have no
+      // `completed_at` at all, so this also removes a branch.
+      achievedAt: workout.started_at,
       workoutStartedAt: workout.started_at,
       workoutExercisePosition: link.position,
       setPosition: set.position,

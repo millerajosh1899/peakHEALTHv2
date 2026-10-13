@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { WorkoutDetailExercise } from "@/features/history/components/WorkoutDetailExercise";
+import { WorkoutEditExercise } from "@/features/history/components/WorkoutEditExercise";
 import { WorkoutEditPanel } from "@/features/history/components/WorkoutEditPanel";
 import { WorkoutStatsCard } from "@/features/history/components/WorkoutStatsCard";
 import { loadWorkoutDetail } from "@/features/history/detail-repo";
@@ -38,10 +39,11 @@ function WorkoutViewContent() {
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const detail = useLiveQuery(
     async () => (workoutId ? loadWorkoutDetail(workoutId) : null),
-    [workoutId],
+    [workoutId, refreshKey],
   );
   const setTypes = useLiveQuery(
     () => db.set_types.filter((row) => row.deleted_at === null).toArray(),
@@ -59,6 +61,10 @@ function WorkoutViewContent() {
     () => db.split_days.filter((row) => row.deleted_at === null).toArray(),
     [],
   );
+  const plates = useLiveQuery(
+    () => db.plates.filter((row) => row.deleted_at === null).toArray(),
+    [],
+  );
 
   if (!workoutId) {
     return (
@@ -72,7 +78,7 @@ function WorkoutViewContent() {
     );
   }
 
-  if (!detail || !setTypes || !muscleGroups || !gyms || !splitDays) {
+  if (!detail || !setTypes || !muscleGroups || !gyms || !splitDays || !plates) {
     return <Skeleton className="m-4 h-64" />;
   }
 
@@ -192,6 +198,22 @@ function WorkoutViewContent() {
             title="No exercises"
             description="This workout has no exercises recorded."
           />
+        ) : editing ? (
+          exercises.map((exercise) => (
+            <WorkoutEditExercise
+              key={exercise.linkId}
+              exercise={exercise}
+              workoutId={workout.id}
+              gymId={workout.gym_id}
+              setTypes={setTypes}
+              unit={unit}
+              plateWeights={[...new Set(plates.map((plate) => plate.weight))].sort(
+                (a, b) => b - a,
+              )}
+              scopeLabels={scopeLabels}
+              onChanged={() => setRefreshKey((value) => value + 1)}
+            />
+          ))
         ) : (
           exercises.map((exercise) => (
             <WorkoutDetailExercise
