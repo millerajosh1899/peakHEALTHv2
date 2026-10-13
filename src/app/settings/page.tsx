@@ -2,20 +2,24 @@
 
 import { SettingsSection } from "@/components/ui/SettingsSection";
 import { AppearanceSettings } from "@/features/appearance";
+import { EquipmentSettings } from "@/features/equipment";
+import { ExerciseLibrarySettings } from "@/features/exercises";
 import { GymLocationsSettings } from "@/features/gyms";
 import { MuscleGroupsSettings } from "@/features/muscle-groups";
 import { PlatesSettings } from "@/features/plates";
+import { ProfileSettings } from "@/features/profile";
 import { SetTypesSettings } from "@/features/set-types";
+import { SplitsSettings } from "@/features/splits";
 
 /**
  * §7.9 Settings.
  *
  * Each subsection is a collapsible card, all collapsed by default, with the last
- * one opened remembered (see `SettingsSection`).
+ * one opened remembered (see `SettingsSection`). Sections follow the order in
+ * the brief.
  *
- * Built so far: Appearance, Gym Locations, Muscle Groups, Weight Plates, Rep
- * Types. User Profile, Exercise Library, Workout Splits, Equipment and Data
- * Management follow in the next increment.
+ * Data Management (§7.9 item 10) arrives with the import/export and sync work in
+ * Phases 7 and 8.
  */
 export default function SettingsPage() {
   return (
@@ -27,11 +31,35 @@ export default function SettingsPage() {
 
       <div className="mt-6 space-y-3">
         <SettingsSection
+          id="profile"
+          title="User Profile"
+          description="Name, avatar, date of birth and gender"
+        >
+          <ProfileSettings />
+        </SettingsSection>
+
+        <SettingsSection
           id="appearance"
           title="Appearance"
           description="Theme, accent color, menu orientation and weight unit"
         >
           <AppearanceSettings />
+        </SettingsSection>
+
+        <SettingsSection
+          id="exercises"
+          title="Exercise Library"
+          description="The movements you train, with equipment and muscle groups"
+        >
+          <ExerciseLibrarySettings />
+        </SettingsSection>
+
+        <SettingsSection
+          id="splits"
+          title="Workout Splits"
+          description="Ordered training days and which split is active"
+        >
+          <SplitsSettings />
         </SettingsSection>
 
         <SettingsSection
@@ -43,11 +71,11 @@ export default function SettingsPage() {
         </SettingsSection>
 
         <SettingsSection
-          id="muscle-groups"
-          title="Muscle Groups"
-          description="Used by exercises, split days and the distribution bars"
+          id="equipment"
+          title="Equipment"
+          description="What each gym has available"
         >
-          <MuscleGroupsSettings />
+          <EquipmentSettings />
         </SettingsSection>
 
         <SettingsSection
@@ -56,6 +84,14 @@ export default function SettingsPage() {
           description="The plates available for the plate calculator"
         >
           <PlatesSettings />
+        </SettingsSection>
+
+        <SettingsSection
+          id="muscle-groups"
+          title="Muscle Groups"
+          description="Used by exercises, split days and the distribution bars"
+        >
+          <MuscleGroupsSettings />
         </SettingsSection>
 
         <SettingsSection
@@ -68,9 +104,10 @@ export default function SettingsPage() {
       </div>
 
       <p className="mt-6 text-sm text-muted">
-        Exercise Library, Workout Splits, Equipment, User Profile and Data Management
-        arrive in the next increment.
+        Data Management — storage mode, Supabase sync, export, import and reset —
+        arrives with Phases 7 and 8.
       </p>
     </div>
   );
 }
+
