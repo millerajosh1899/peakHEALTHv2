@@ -324,5 +324,77 @@ and quadratic for all of them. When a function is named `…All`, it must read
 shared data once. The pure tests could not catch either bug: one needed a real
 v1 file, the other needed enough rows for the complexity to show.
 
+## D-15 — A plan must be self-contained, and a merge must not rebuild history
+
+Two more bugs, both reported by the user as "Replace didn't replace — it merged",
+and both only reproducible with a real file against a real, non-empty database.
+
+### A replace plan referenced rows it did not contain
+
+**Cause.** The v1 mappers resolve entities by **name** and adopt a stored row's id
+when one matches, omitting that row from the plan. `applyPlan` then clears the
+tables before writing, deleting the very rows the plan depended on.
+
+Measured with the real 2.5 MB backup, applying it twice with `replace`:
+
+| | gyms | muscle groups | equipment | rep types | exercises |
+|---|---|---|---|---|---|
+| before | 3 | 14 | 11 | **0** | 228 |
+| after 2nd replace | **0** | 11 | 8 | 1 | 220 |
+
+Zero rep types while 8,296 sets referenced them; zero gyms while 182 workouts
+referenced them. The result was a mixture of surviving and deleted rows, which
+reads exactly like "it merged instead of replacing".
+
+**Fix.** `planImport` passes `emptyExisting()` to the mapper when the strategy is
+`replace`:
+
+```ts
+const reusePool = strategy === "replace" ? emptyExisting() : existing;
+```
+
+Nothing on disk can be reused when the disk is about to be emptied, so the plan
+becomes self-contained **by construction** rather than by remembering to include
+reused rows at each of the six `ensureX` call sites. `merge` keeps its pool, so
+its name-based dedupe is unchanged.
+
+**Prevention.** `replace.test.ts` asserts the invariant directly — every
+`gym_id`, `equipment_id`, `muscle_group_id`, `set_type_id`, `exercise_id`,
+`split_id`, `workout_id` and `workout_exercise_id` in a plan resolves to a row the
+same plan writes — plus that two consecutive replaces of the real file produce
+identical table counts and leave no dangling reference.
+
+### A merge import doubled the entire history
+
+**Cause.** A v1 workout keeps its legacy id (so a re-import overwrites it), but its
+exercise links and sets are built with `newRow()` and therefore get **fresh UUIDs
+every import**. The second merge import re-created all 1,993 links and 8,296 sets
+under new ids while the old ones stayed put, silently doubling the history. It also
+made the PR rebuild crawl, since the board builder's cost is superlinear in the
+number of sets for an exercise — the test went from a 120 s timeout to **2.2 s**
+once the duplication stopped.
+
+**Fix.** `importV1Json` now takes the strategy and, in `merge`, skips history whose
+`(local day, title)` is already stored — the same rule `v1-csv-workouts.ts` already
+applied (§10.2), and the one `mapV1History` can compute for free because it has
+already derived `started_at`. Links and sets belonging to a skipped workout go with
+it, and the counts are recomputed.
+
+**Lesson.** The two importers disagreed about merge idempotency: CSV matched on
+(day, title), JSON relied on id overwrite — which only works when the child rows
+also have stable ids, and they don't. When two code paths implement the same rule,
+the rule needs one home. A merge that *overwrites* is not the same as a merge that
+*skips*, and only one of them survives a re-import.
+
+### Also: the plan and the strategy must travel together
+
+The UI built the plan when the file was chosen but applied it with whatever the
+strategy dropdown said at confirm time. A `merge` plan has already had duplicates
+filtered out, so applying it as `replace` would clear the database and write only
+the remainder. `Pending` now carries its own `strategy`, the confirm button uses
+that, and changing the dropdown rebuilds the preview so the counts shown are always
+the counts that will be written.
+
+
 
 

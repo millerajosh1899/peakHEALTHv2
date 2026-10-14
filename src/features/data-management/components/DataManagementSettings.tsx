@@ -27,7 +27,17 @@ function download(filename: string, text: string, mime: string) {
 
 interface Pending {
   fileName: string;
+  /** Kept so the plan can be rebuilt if the strategy changes after picking. */
+  text: string;
   plan: ImportPlan;
+  /**
+   * The strategy this plan was built with.
+   *
+   * The plan and the strategy must travel together: a `merge` plan has already
+   * had rows it deemed duplicates filtered out, so applying it as a `replace`
+   * would clear the database and then write only the remainder.
+   */
+  strategy: ImportStrategy;
 }
 
 /**
@@ -98,7 +108,7 @@ export function DataManagementSettings() {
         return;
       }
 
-      setPending({ fileName: file.name, plan: result.plan });
+      setPending({ fileName: file.name, text, plan: result.plan, strategy });
     } catch (error) {
       fail("Could not read that file", error);
     } finally {
@@ -108,11 +118,41 @@ export function DataManagementSettings() {
     }
   };
 
+  /**
+   * Changing the strategy after picking a file must rebuild the preview.
+   *
+   * Otherwise the shown counts describe a plan that will never be applied, and the
+   * apply would use a strategy the plan was not built for.
+   */
+  const changeStrategy = async (next: ImportStrategy) => {
+    setStrategy(next);
+    if (!pending) return;
+
+    setBusy(true);
+    try {
+      const existing = await readExistingRows();
+      const result = planImport(pending.text, existing, next);
+
+      if (!result.ok) {
+        setPending(null);
+        show({ title: "Could not read that file", description: result.error, tone: "error" });
+        return;
+      }
+
+      setPending({ ...pending, plan: result.plan, strategy: next });
+    } catch (error) {
+      fail("Could not rebuild the preview", error);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const confirmImport = async () => {
     if (!pending) return;
     setBusy(true);
     try {
-      const result = await applyPlan(pending.plan, strategy);
+      // Use the plan's own strategy, never the dropdown's current value.
+      const result = await applyPlan(pending.plan, pending.strategy);
       show({
         title: "Import complete",
         description: `${result.written.toLocaleString()} rows written, ${result.prRecords.toLocaleString()} PR records rebuilt.`,
@@ -177,7 +217,7 @@ export function DataManagementSettings() {
             <select
               id="import-strategy"
               value={strategy}
-              onChange={(event) => setStrategy(event.target.value as ImportStrategy)}
+              onChange={(event) => void changeStrategy(event.target.value as ImportStrategy)}
               className="min-h-11 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
             >
               <option value="merge">Keep mine (merge)</option>
@@ -213,6 +253,7 @@ export function DataManagementSettings() {
           <div className="space-y-3 pt-1">
             <p className="text-xs text-muted">
               {pending.fileName} — {formatLabel(pending.plan.format)},{" "}
+              {pending.strategy === "replace" ? "replacing everything" : "merging"},{" "}
               <span className="tnum font-mono">
                 {planRowCount(pending.plan).toLocaleString()}
               </span>{" "}
@@ -221,7 +262,7 @@ export function DataManagementSettings() {
             <ImportReportView report={pending.plan.report} />
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => void confirmImport()} disabled={busy}>
-                {strategy === "replace" ? "Replace my data" : "Import"}
+                {pending.strategy === "replace" ? "Replace my data" : "Import"}
               </Button>
               <Button variant="ghost" onClick={() => setPending(null)} disabled={busy}>
                 Cancel

@@ -5,7 +5,7 @@
  * caller gets either a plan to preview or a message to show.
  */
 import { detectFormat } from "./detect";
-import type { ExistingRows, ImportPlan, ImportStrategy } from "./types";
+import { emptyExisting, type ExistingRows, type ImportPlan, type ImportStrategy } from "./types";
 import { importV1Csv } from "./v1-csv";
 import { splitV1Csv } from "./v1-csv-parse";
 import { importV1Json } from "./v1-json";
@@ -56,11 +56,27 @@ export function planImport(
     };
   }
 
+  /**
+   * §10.3 — what a mapper is allowed to reuse.
+   *
+   * `merge` reuses what is stored, so a re-import matches instead of duplicating.
+   * `replace` empties the database first, so **nothing** on disk can be reused:
+   * passing an empty snapshot makes the plan self-contained by construction, with
+   * every row it references being a row it will write.
+   *
+   * This matters because the v1 mappers resolve entities by *name* and adopt the
+   * stored row's id when one matches. Against a non-empty snapshot in replace mode
+   * that produced a plan referencing rows it did not contain, and the subsequent
+   * clear deleted them: after a second replace import of the real backup, `gyms`
+   * was empty while 182 workouts still pointed at it.
+   */
+  const reusePool = strategy === "replace" ? emptyExisting() : existing;
+
   if (format === "v1-csv") {
-    return { ok: true, plan: importV1Csv(splitV1Csv(text), existing, strategy) };
+    return { ok: true, plan: importV1Csv(splitV1Csv(text), reusePool, strategy) };
   }
   if (format === "v2-csv") {
-    return { ok: true, plan: importV2Csv(text, existing, strategy) };
+    return { ok: true, plan: importV2Csv(text, reusePool, strategy) };
   }
 
   let parsed: unknown;
@@ -71,7 +87,7 @@ export function planImport(
   }
 
   if (format === "v1-json") {
-    return { ok: true, plan: importV1Json(parsed as never, existing) };
+    return { ok: true, plan: importV1Json(parsed as never, reusePool, strategy) };
   }
-  return { ok: true, plan: importV2Json(parsed, existing, strategy) };
+  return { ok: true, plan: importV2Json(parsed, reusePool, strategy) };
 }
