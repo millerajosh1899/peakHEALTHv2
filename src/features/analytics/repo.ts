@@ -49,18 +49,18 @@ export async function loadAnalyticsData(): Promise<AnalyticsData> {
     prRecords,
     bodyWeightRows,
   ] = await Promise.all([
-    db.workouts.filter((row) => row.deleted_at === null).toArray(),
-    db.workout_exercises.filter((row) => row.deleted_at === null).toArray(),
-    db.sets.filter((row) => row.deleted_at === null).toArray(),
+    db.workouts.where("deleted").equals(0).toArray(),
+    db.workout_exercises.where("deleted").equals(0).toArray(),
+    db.sets.where("deleted").equals(0).toArray(),
     // Archived exercises are included on purpose: history must keep rendering.
     db.exercises.toArray(),
-    db.gyms.filter((row) => row.deleted_at === null).toArray(),
-    db.muscle_groups.filter((row) => row.deleted_at === null).toArray(),
-    db.equipment.filter((row) => row.deleted_at === null).toArray(),
-    db.split_days.filter((row) => row.deleted_at === null).toArray(),
-    db.set_types.filter((row) => row.deleted_at === null).toArray(),
+    db.gyms.where("deleted").equals(0).toArray(),
+    db.muscle_groups.where("deleted").equals(0).toArray(),
+    db.equipment.where("deleted").equals(0).toArray(),
+    db.split_days.where("deleted").equals(0).toArray(),
+    db.set_types.where("deleted").equals(0).toArray(),
     db.pr_records.toArray(),
-    db.body_weights.filter((row) => row.deleted_at === null).toArray(),
+    db.body_weights.where("deleted").equals(0).toArray(),
   ]);
 
   const toOptions = <T extends { id: string; name: string }>(rows: T[]) =>

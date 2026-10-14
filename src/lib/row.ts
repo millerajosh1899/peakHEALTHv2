@@ -15,6 +15,7 @@ export function newRow(userId: string = LOCAL_USER_ID): BaseRow {
     created_at: timestamp,
     updated_at: timestamp,
     deleted_at: null,
+    deleted: 0,
   };
 }
 
@@ -26,12 +27,12 @@ export function touch<T extends BaseRow>(row: T): T {
 /** AD-2: deletes are soft. The row stays and is filtered out of every query. */
 export function softDeleteRow<T extends BaseRow>(row: T): T {
   const timestamp = nowIso();
-  return { ...row, deleted_at: timestamp, updated_at: timestamp };
+  return { ...row, deleted_at: timestamp, updated_at: timestamp, deleted: 1 };
 }
 
 /** Undo a soft delete (used by the import "replace" strategy preview). */
 export function restoreRow<T extends BaseRow>(row: T): T {
-  return { ...row, deleted_at: null, updated_at: nowIso() };
+  return { ...row, deleted_at: null, updated_at: nowIso(), deleted: 0 };
 }
 
 /** True when a row is not soft-deleted. */

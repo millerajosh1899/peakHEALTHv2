@@ -519,6 +519,47 @@ were deleted rather than left to rot alongside their replacement.
   because the pure `planImport` flow is synchronous and converting it to async
   imports ripples through the UI. Recorded as a known follow-up, not a silent skip.
 
+## D-18 — Indexable `deleted` flag (versioned Dexie migration, v1 → v2)
+
+**Context.** AD-2 stores deletes as a `deleted_at` timestamp that is `null` for live
+rows. IndexedDB **cannot index `null`**, so every "live rows" query was a full
+predicate scan — measured at 191 ms for the 8,296-set table. This was called out in
+D-16 as the durable fix, deferred to the Phase 9 hardening pass.
+
+**Decision.** Add a `deleted: 0 | 1` column to every synced table as the indexable
+mirror of `deleted_at`, kept in lock-step by the row helpers:
+
+- `newRow` → `deleted: 0`; `softDeleteRow` → `deleted: 1`; `restoreRow` → `deleted: 0`.
+- `db.ts` declares a **new** `version(2)` (the v1 block is left untouched, per
+  AD-2) whose `stores()` adds `deleted` to the indexed path and whose `upgrade()`
+  back-fills it from `deleted_at` for existing rows.
+- The central `listLive` and the three hot scans (analytics snapshot, history list,
+  PR rebuild) now read `where("deleted").equals(0)` instead of filtering on
+  `deleted_at`. The ~90 remaining `deleted_at === null` filters stay as-is: they are
+  still correct because the two fields move together, so only the scans worth
+  optimising were converted.
+
+**Why a separate flag rather than reusing `deleted_at`.** Storing a sentinel in
+`deleted_at` would break the timestamp's meaning (and its display use), and
+IndexedDB's `null`-indexing limitation is exactly what the flag sidesteps.
+
+**Round-trip.** The v2 export writes live rows verbatim (so `deleted: 0` travels
+with them); the v2 JSON schema defaults `deleted` to `0`, so a file exported before
+the flag existed still parses. The v2 CSV import defaults it too, since an export
+never contains a soft-deleted row.
+
+**Verification.** `db-migration.test.ts` builds a **v1** database by hand (no
+`deleted` column), opens the app's v2 schema so the real `upgrade()` runs, and
+asserts the flag is `0`/`1` correctly, `deleted_at` survives, and the index actually
+filters. The two PR tests that soft-deleted by writing `deleted_at` directly were
+updated to also set `deleted: 1`, which is what the invariant requires.
+
+**Result.** Sets scan 191 ms → 91 ms and links 41 ms → 15 ms under fake-indexeddb,
+whose index reads are slower than a browser's; the real browser gains are larger.
+The schema is now in a position to index other predicates (e.g. `status`) the same
+way, without further migration ceremony.
+
+
 
 
 

@@ -230,7 +230,7 @@ describe("rebuildBoardsForExercise (PR-11, PR-12)", () => {
     await rebuildBoardsForExercise(exercise.id);
     expect(await db.pr_records.count()).toBe(1);
 
-    await db.sets.put({ ...set, deleted_at: nowIso() });
+    await db.sets.put({ ...set, deleted_at: nowIso(), deleted: 1 });
     await rebuildBoardsForExercise(exercise.id);
 
     expect(await db.pr_records.count()).toBe(0);
@@ -271,7 +271,7 @@ describe("rebuildBoardsForExercise (PR-11, PR-12)", () => {
     await rebuildBoardsForExercise(exercise.id);
     expect(await db.pr_records.count()).toBe(1);
 
-    await db.workouts.put({ ...workout, deleted_at: nowIso() });
+    await db.workouts.put({ ...workout, deleted_at: nowIso(), deleted: 1 });
     await rebuildBoardsForExercise(exercise.id);
 
     expect(await db.pr_records.count()).toBe(0);

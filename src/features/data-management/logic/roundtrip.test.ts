@@ -24,6 +24,7 @@ const base = (id: string) => ({
   created_at: TS,
   updated_at: LATER,
   deleted_at: null,
+  deleted: 0 as const,
 });
 
 /** A note with a comma, a real newline and a quote — the CSV worst case. */
@@ -49,7 +50,7 @@ function referenceTables() {
       { ...base("gym-1"), name: "Lifestyles (Green)" },
       { ...base("gym-2"), name: "Home Garage" },
       // Soft-deleted: must not appear in an export.
-      { ...base("gym-dead"), name: "Closed Gym", deleted_at: LATER },
+      { ...base("gym-dead"), name: "Closed Gym", deleted_at: LATER, deleted: 1 as const },
     ],
     muscleGroups: [
       { ...base("mg-1"), name: "Quads" },

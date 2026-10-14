@@ -75,9 +75,9 @@ function toFacts(
 /** Read the shared lookups once. */
 async function loadContext(): Promise<BoardContext> {
   const [links, workouts, setTypes] = await Promise.all([
-    db.workout_exercises.filter((row) => row.deleted_at === null).toArray(),
-    db.workouts.filter((row) => row.deleted_at === null).toArray(),
-    db.set_types.filter((row) => row.deleted_at === null).toArray(),
+    db.workout_exercises.where("deleted").equals(0).toArray(),
+    db.workouts.where("deleted").equals(0).toArray(),
+    db.set_types.where("deleted").equals(0).toArray(),
   ]);
 
   return {
@@ -106,7 +106,8 @@ export async function rebuildBoardsForExercise(exerciseId: string): Promise<PrRe
     linkIds.size === 0
       ? []
       : await db.sets
-          .filter((row) => row.deleted_at === null && linkIds.has(row.workout_exercise_id))
+          .where("deleted").equals(0)
+          .filter((row) => linkIds.has(row.workout_exercise_id))
           .toArray();
 
   const records = buildBoardsForExercise({
@@ -142,8 +143,8 @@ export async function rebuildAllBoards(): Promise<number> {
   const context = await loadContext();
 
   const [exercises, sets] = await Promise.all([
-    db.exercises.filter((row) => row.deleted_at === null).toArray(),
-    db.sets.filter((row) => row.deleted_at === null).toArray(),
+    db.exercises.where("deleted").equals(0).toArray(),
+    db.sets.where("deleted").equals(0).toArray(),
   ]);
 
   const exerciseById = new Map(exercises.map((exercise) => [exercise.id, exercise]));

@@ -26,6 +26,29 @@ import type {
   WorkoutSet,
 } from "./db-types";
 
+/**
+ * The tables that carry the `BaseRow` envelope (and therefore the `deleted` flag).
+ *
+ * Shared by the import apply layer (which clears and bulk-writes them) and the v2
+ * migration (which back-fills `deleted` from `deleted_at`). `pr_records`, `outbox`
+ * and `meta` are not synced user data and are deliberately absent.
+ */
+export const SYNCED_TABLE_NAMES = [
+  "profiles",
+  "gyms",
+  "equipment",
+  "muscle_groups",
+  "set_types",
+  "plates",
+  "exercises",
+  "splits",
+  "split_days",
+  "workouts",
+  "workout_exercises",
+  "sets",
+  "body_weights",
+] as const;
+
 export class PeakHealthDB extends Dexie {
   profiles!: Table<Profile, string>;
   gyms!: Table<Gym, string>;
@@ -69,6 +92,49 @@ export class PeakHealthDB extends Dexie {
       outbox: "id, table, row_id, queued_at",
       meta: "key",
     });
+
+    /**
+     * D-18: add an indexable `deleted` flag to every synced table.
+     *
+     * `deleted_at` is `null` for live rows, and IndexedDB cannot index `null`, so
+     * "every live row" was a full predicate scan. `deleted` is `0` for live and `1`
+     * for soft-deleted, kept in lock-step with `deleted_at`, and indexed.
+     *
+     * `stores()` must re-declare every table (an omitted store is dropped), and
+     * `upgrade()` back-fills the flag from the existing `deleted_at`.
+     */
+    this.version(2)
+      .stores({
+        profiles: "id, user_id, deleted, deleted_at",
+        gyms: "id, user_id, name, deleted, deleted_at",
+        equipment: "id, user_id, name, *gym_ids, deleted, deleted_at",
+        muscle_groups: "id, user_id, name, deleted, deleted_at",
+        set_types: "id, user_id, name, sort_order, deleted, deleted_at",
+        plates: "id, user_id, weight, deleted, deleted_at",
+        exercises:
+          "id, user_id, name, type, equipment_id, *muscle_group_ids, deleted, deleted_at",
+        splits: "id, user_id, name, is_active, deleted, deleted_at",
+        split_days: "id, user_id, split_id, position, deleted, deleted_at",
+        workouts:
+          "id, user_id, status, started_at, gym_id, split_day_id, deleted, deleted_at",
+        workout_exercises:
+          "id, user_id, workout_id, exercise_id, position, deleted, deleted_at",
+        sets: "id, user_id, workout_exercise_id, position, set_type_id, deleted, deleted_at",
+        body_weights: "id, user_id, measured_at, deleted, deleted_at",
+        pr_records: "id, exercise_id, scope, set_id, last_matched_set_id, retired_at",
+        outbox: "id, table, row_id, queued_at",
+        meta: "key",
+      })
+      .upgrade(async (tx) => {
+        for (const name of SYNCED_TABLE_NAMES) {
+          await tx
+            .table(name)
+            .toCollection()
+            .modify((row: { deleted_at: string | null; deleted: 0 | 1 }) => {
+              row.deleted = (row.deleted_at === null ? 0 : 1) as 0 | 1;
+            });
+        }
+      });
   }
 }
 

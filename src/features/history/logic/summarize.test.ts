@@ -13,7 +13,7 @@ function set(overrides: Partial<WorkoutSet> = {}): WorkoutSet {
     user_id: "local",
     created_at: localNoon(2026, 3, 4),
     updated_at: localNoon(2026, 3, 4),
-    deleted_at: null,
+    deleted_at: null, deleted: 0,
     workout_exercise_id: "we-1",
     position: 0,
     set_type_id: "working",

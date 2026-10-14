@@ -14,12 +14,11 @@ import { enqueueOutbox } from "./sync/outbox";
 /**
  * Every read in the app filters soft-deleted rows (AD-2, I-3).
  *
- * `deleted_at` cannot be indexed because IndexedDB cannot index `null`, so this
- * is a predicate rather than a `where()` clause. At this data size that is both
- * correct and fast.
+ * Uses the `deleted` index (D-18): IndexedDB cannot index `null`, so `deleted_at`
+ * was always a full predicate scan. `deleted` is `0` for live rows and indexed.
  */
 export async function listLive<T extends BaseRow>(table: Table<T, string>): Promise<T[]> {
-  return table.filter((row) => row.deleted_at === null).toArray();
+  return table.where("deleted").equals(0).toArray();
 }
 
 /** Read one live row by id, treating a soft-deleted row as absent. */

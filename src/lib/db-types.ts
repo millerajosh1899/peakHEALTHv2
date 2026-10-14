@@ -6,6 +6,16 @@
  * instance.
  */
 
+/**
+ * 0 = live, 1 = soft-deleted.
+ *
+ * AD-2 stores deletes as `deleted_at` timestamps, but IndexedDB **cannot index
+ * `null`**, so "all live rows" has always been a full predicate scan. This flag is
+ * the indexable mirror of `deleted_at`: both are kept in lock-step, and queries
+ * that want live rows use `where("deleted").equals(0)`.
+ */
+export type DeletedFlag = 0 | 1;
+
 /** Every synced table carries this envelope (§5). */
 export interface BaseRow {
   id: string;
@@ -15,6 +25,8 @@ export interface BaseRow {
   updated_at: string;
   /** Soft delete (AD-2). All queries filter `deleted_at IS NULL`. */
   deleted_at: string | null;
+  /** Indexable mirror of `deleted_at`; see `DeletedFlag`. */
+  deleted: DeletedFlag;
 }
 
 export type WeightUnit = "lbs" | "kg";

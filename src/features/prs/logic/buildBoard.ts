@@ -130,6 +130,8 @@ export function buildBoard({
       created_at: set.achievedAt,
       updated_at: set.achievedAt,
       deleted_at: null,
+      // D-18: PR records are derived and always live, but carry the flag anyway.
+      deleted: 0,
       exercise_id: exerciseId,
       scope,
       weight: set.weight,

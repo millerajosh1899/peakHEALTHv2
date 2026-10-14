@@ -42,10 +42,10 @@ describe("flattenSets (§7.8)", () => {
 
   it("excludes soft-deleted rows", () => {
     expect(
-      flattenSets(snapshot({ sets: [set({ deleted_at: localNoon(2026, 3, 5) })] })),
+      flattenSets(snapshot({ sets: [set({ deleted_at: localNoon(2026, 3, 5), deleted: 1 })] })),
     ).toEqual([]);
     expect(
-      flattenSets(snapshot({ workouts: [workout({ deleted_at: localNoon(2026, 3, 5) })] })),
+      flattenSets(snapshot({ workouts: [workout({ deleted_at: localNoon(2026, 3, 5), deleted: 1 })] })),
     ).toEqual([]);
   });
 
@@ -119,7 +119,7 @@ describe("flattenSets (§7.8)", () => {
 
   it("resolves an archived exercise so history keeps rendering", () => {
     const facts = flattenSets(
-      snapshot({ exercises: [exercise({ deleted_at: localNoon(2026, 4, 1) })] }),
+      snapshot({ exercises: [exercise({ deleted_at: localNoon(2026, 4, 1), deleted: 1 })] }),
     );
     expect(facts).toHaveLength(1);
     expect(facts[0].exerciseId).toBe("ex-bench");

@@ -33,13 +33,14 @@ export async function listHistoryEntries(
 ): Promise<HistoryEntry[]> {
   const [workouts, links, sets, exercises, muscleGroups, gyms, records] = await Promise.all([
     db.workouts
-      .filter((row) => row.deleted_at === null && row.status === "completed")
+      .where("deleted").equals(0)
+      .filter((row) => row.status === "completed")
       .toArray(),
-    db.workout_exercises.filter((row) => row.deleted_at === null).toArray(),
-    db.sets.filter((row) => row.deleted_at === null).toArray(),
+    db.workout_exercises.where("deleted").equals(0).toArray(),
+    db.sets.where("deleted").equals(0).toArray(),
     db.exercises.toArray(),
-    db.muscle_groups.filter((row) => row.deleted_at === null).toArray(),
-    db.gyms.filter((row) => row.deleted_at === null).toArray(),
+    db.muscle_groups.where("deleted").equals(0).toArray(),
+    db.gyms.where("deleted").equals(0).toArray(),
     db.pr_records.toArray(),
   ]);
 

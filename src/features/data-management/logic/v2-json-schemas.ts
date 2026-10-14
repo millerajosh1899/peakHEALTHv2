@@ -14,6 +14,9 @@ export const baseRowSchema = {
   created_at: z.string().min(1),
   updated_at: z.string().min(1),
   deleted_at: z.string().nullable(),
+  // D-18: indexable mirror of `deleted_at`. Defaulted so a file exported before
+  // the flag existed still parses, and every exported row is live anyway.
+  deleted: z.union([z.literal(0), z.literal(1)]).default(0),
 };
 
 export const gymSchema = z.object({

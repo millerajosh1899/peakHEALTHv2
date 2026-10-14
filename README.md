@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PeakHealth
 
-## Getting Started
+A local-first workout tracker for progressive overload: plan, log, review and
+analyze your training. Everything is stored in IndexedDB on your device, exported
+as a static PWA, and works fully offline.
 
-First, run the development server:
+## Stack
+
+- **Next.js 16** (App Router, `output: "export"`) — static site, no server
+- **Dexie 4** — IndexedDB, with a versioned schema (`src/lib/db.ts`)
+- **Tailwind CSS 4**, **Radix UI**, **recharts** (analytics only, route-split)
+- **Serwist** — service worker + PWA manifest
+- **Vitest** + **fake-indexeddb** + **jsdom** — unit and integration tests
+
+## Requirements
+
+- Node 24 LTS (userspace install works — no sudo needed)
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Scripts
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Command | What it does |
+|---|---|
+| `npm run dev` | dev server (no service worker in dev) |
+| `npm run build` | static export + service worker build |
+| `npm test` | run the Vitest suite once |
+| `npm run test:watch` | Vitest in watch mode |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run verify` | lint + typecheck + test + build — the full gate |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Architecture
 
-## Learn More
+- **Single database handle** (`src/lib/db.ts`). Components never import Dexie
+  directly — each feature exposes a `repo.ts` (AD-4).
+- **Soft deletes** (`deleted_at` timestamp) with an indexable `deleted` flag so
+  "live rows" is an index seek, not a scan.
+- **Pure logic** (`src/features/*/logic`) — PR engine, plate math, analytics
+  aggregations, import mappers — takes plain data and returns plain data.
+- **Import/export** — v1 and v2 JSON + CSV, with a dry-run preview and a
+  merge/replace choice (`src/features/data-management`).
 
-To learn more about Next.js, take a look at the following resources:
+## Data
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Your training lives in IndexedDB and never leaves the device unless you export it.
+Settings → **Data Management** downloads a JSON backup or a CSV history, imports
+legacy or current files, and can erase everything.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Testing
 
-## Deploy on Vercel
+- **Pure logic** is unit-tested (PR engine, plate math, dates/streaks, analytics,
+  import mappers).
+- **Data layer** runs against `fake-indexeddb` in jsdom, exercising the real
+  transaction behaviour — including the versioned schema migration
+  (`src/lib/db-migration.test.ts`).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Documentation
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `docs/SYSTEM_DESIGN.md` — the full product spec.
+- `docs/DECISIONS.md` — a running log of every non-obvious decision (D-1 … D-18).
+
+## Deployment
+
+`npm run build` emits a self-contained `out/` directory. `netlify.toml` configures
+the security headers (CSP, HSTS, `nosniff`) for Netlify, but any static host works —
+there is no server runtime and no API routes.
+

@@ -14,7 +14,7 @@ const BASE = {
   user_id: "local",
   created_at: localNoon(2026, 3, 1),
   updated_at: localNoon(2026, 3, 1),
-  deleted_at: null,
+  deleted_at: null, deleted: 0,
 };
 
 export function workout(overrides: Partial<Workout> = {}): Workout {

@@ -9,7 +9,7 @@ function day(id: string, position: number): SplitDay {
     user_id: "local",
     created_at: "2026-01-01T00:00:00.000Z",
     updated_at: "2026-01-01T00:00:00.000Z",
-    deleted_at: null,
+    deleted_at: null, deleted: 0,
     split_id: "split-1",
     name: `Day ${id}`,
     position,
