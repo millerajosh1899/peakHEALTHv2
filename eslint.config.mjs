@@ -28,6 +28,21 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    // Node CLI scripts (`scripts/*.mjs`) are ESM run by Node, not the browser.
+    // They are the one place `console` is the point, so the rule is off here.
+    files: ["**/*.mjs"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "module",
+      globals: {
+        ...globals.node,
+      },
+    },
+    rules: {
+      "no-console": "off",
+    },
+  },
+  {
     files: ["**/*.{ts,tsx,mts}"],
     languageOptions: {
       ecmaVersion: 2022,

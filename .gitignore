@@ -42,3 +42,8 @@ next-env.d.ts
 
 # Serwist generated service worker (built by `serwist build`)
 public/sw*
+
+# Playwright
+/test-results
+/playwright-report
+/blob-report

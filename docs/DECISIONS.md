@@ -559,6 +559,53 @@ whose index reads are slower than a browser's; the real browser gains are larger
 The schema is now in a position to index other predicates (e.g. `status`) the same
 way, without further migration ceremony.
 
+## D-19 — End-to-end tests run against the built static export
+
+**Context.** §12 asks for a Playwright pass over `start → log → finish → history →
+analytics` at a 390×844 viewport. The obvious wiring is to point Playwright at
+`next dev`, which needs no extra machinery.
+
+**Decision.** The suite runs against **`out/`** — the actual shipped artifact —
+served by `scripts/serve-out.mjs`, a ~60-line dependency-free `node:http` static
+server. Three reasons the dev server was rejected:
+
+1. The app ships as a static export with `trailingSlash: true`, so routing is a
+   host-level contract (`/history/` → `out/history/index.html`). Testing against
+   `next dev` would not exercise it, and D-8 exists precisely because that contract
+   is easy to break.
+2. `next dev` compiles routes on demand, so the first assertion in a test races the
+   compiler rather than testing the app.
+3. The dev build has **no service worker** (`disable` in development), so the
+   production shell would be untested.
+
+`playwright.config.ts` sets `webServer.command` to the static server, so
+`npm run test:e2e` builds then serves then tests. `out/` is git-ignored, which is
+why the npm script builds first rather than assuming it exists.
+
+**Locators are accessible roles and labels throughout** (`getByRole`,
+`getByLabel`, `getByPlaceholder`), so the same assertions double as a smoke test for
+the a11y wiring. Three things this surfaced, all real product behaviour worth
+knowing rather than test bugs:
+
+- The **seed creates no exercises**, only gyms, equipment, muscle groups, rep types
+  and plates, so the flow creates one through the Exercise Library — which also
+  covers the Settings CRUD path.
+- An exercise card is **collapsed when added** (`openCards[link.id] ?? false`), so
+  the test expands it before logging a set.
+- The summary route carries the workout id as a **query parameter**
+  (`/workout/summary/?id=…`), so the URL assertion cannot be anchored at the end.
+
+**Coverage.** Two tests: the full flow above, and a reload check that a live workout
+survives a page reload — the "local-first" promise, which is otherwise only asserted
+at the repo layer.
+
+**Still open in Phase 9.** CSP `script-src` is still `'unsafe-inline'` in
+`netlify.toml`; replacing it with build-time `sha256` hashes is a build-script change
+that needs a browser to validate (a wrong hash bricks the app). And the a11y work so
+far is the locator-level wiring plus the `jsx-a11y` lint rules — a screen-reader pass
+and a contrast audit remain.
+
+
 
 
 

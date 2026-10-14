@@ -11,6 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "npm run build && playwright test",
+    "test:e2e:only": "playwright test",
     "verify": "npm run lint && npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
