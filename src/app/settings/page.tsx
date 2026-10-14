@@ -2,6 +2,7 @@
 
 import { SettingsSection } from "@/components/ui/SettingsSection";
 import { AppearanceSettings } from "@/features/appearance";
+import { DataManagementSettings } from "@/features/data-management";
 import { EquipmentSettings } from "@/features/equipment";
 import { ExerciseLibrarySettings } from "@/features/exercises";
 import { GymLocationsSettings } from "@/features/gyms";
@@ -17,9 +18,6 @@ import { SplitsSettings } from "@/features/splits";
  * Each subsection is a collapsible card, all collapsed by default, with the last
  * one opened remembered (see `SettingsSection`). Sections follow the order in
  * the brief.
- *
- * Data Management (§7.9 item 10) arrives with the import/export and sync work in
- * Phases 7 and 8.
  */
 export default function SettingsPage() {
   return (
@@ -101,12 +99,15 @@ export default function SettingsPage() {
         >
           <SetTypesSettings />
         </SettingsSection>
-      </div>
 
-      <p className="mt-6 text-sm text-muted">
-        Data Management — storage mode, Supabase sync, export, import and reset —
-        arrives with Phases 7 and 8.
-      </p>
+        <SettingsSection
+          id="data-management"
+          title="Data Management"
+          description="Export a backup, import a history, or erase everything"
+        >
+          <DataManagementSettings />
+        </SettingsSection>
+      </div>
     </div>
   );
 }

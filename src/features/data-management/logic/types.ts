@@ -147,3 +147,17 @@ export function emptyPlan(format: ImportFormat): ImportPlan {
 export function planRowCount(plan: ImportPlan): number {
   return Object.values(plan.report.counts).reduce((total, value) => total + value, 0);
 }
+
+/** An empty database snapshot, for a first import or for tests. */
+export function emptyExisting(): ExistingRows {
+  return {
+    gyms: [],
+    muscleGroups: [],
+    equipment: [],
+    setTypes: [],
+    plates: [],
+    exercises: [],
+    workouts: [],
+    bodyWeights: [],
+  };
+}

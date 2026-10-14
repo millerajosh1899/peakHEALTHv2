@@ -14,6 +14,18 @@ export interface V1CsvSections {
   workoutLog: Array<Record<string, string>>;
 }
 
+/**
+ * Drop a section's human-readable title line (e.g. `BODY WEIGHT HISTORY`) so the
+ * real header row is the one Papa Parse reads. Without this, `Date` would not be
+ * a column at all and the whole section would map to nothing.
+ */
+function stripSectionTitle(input: string): string {
+  const lines = input.split(/\r?\n/);
+  // A header row always contains a comma; a title line never does.
+  while (lines.length > 0 && !lines[0].includes(",")) lines.shift();
+  return lines.join("\n");
+}
+
 /** Split the raw CSV text on the `WORKOUT LOG` marker and parse both halves. */
 export function splitV1Csv(text: string): V1CsvSections {
   const cleaned = text.replace(/^\uFEFF/, "");
@@ -23,10 +35,9 @@ export function splitV1Csv(text: string): V1CsvSections {
   const workoutText = markerIndex === -1 ? "" : cleaned.slice(markerIndex + CSV_SECTION_MARKER.length);
 
   const parse = (input: string) =>
-    Papa.parse<Record<string, string>>(input.trim(), {
+    Papa.parse<Record<string, string>>(stripSectionTitle(input).trim(), {
       header: true,
       skipEmptyLines: true,
-      // The header line follows the section marker, so the first row is the header.
       transformHeader: (header) => header.trim(),
     }).data;
 

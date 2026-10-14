@@ -208,3 +208,62 @@ called from inside a transaction must only touch tables that transaction
 declares — and `fake-indexeddb` enforces this exactly like a real browser, which
 is why these tests are meaningful.
 
+## D-12 — Import/export is a pure plan plus a thin apply layer
+
+**Context.** §10 asks for v1 and v2 importers and exporters, a dry-run preview, a
+merge-vs-replace choice, and a round-trip guarantee. Doing that with functions
+that read and write Dexie directly would make the preview either a lie (it would
+have to guess) or a second implementation that could drift from the real one.
+
+**Decision.** Every mapper is **pure**: it takes raw parsed input plus a snapshot
+of what is already stored, and returns an `ImportPlan` — the exact rows to write,
+plus a report. Nothing in `features/data-management/logic/` imports Dexie. A
+single `applyPlan(plan, strategy)` in `repo.ts` is the only writer.
+
+Three consequences worth recording:
+
+1. **The dry-run preview is free and cannot lie.** It renders `plan.report`, which
+   is the same object the apply step consumes. There is no second code path.
+2. **Merge vs replace is decided at apply time, not map time.** The mappers filter
+   what they can (merge mode drops rows whose id is already stored, and drops
+   child rows whose parent workout was not re-imported), and `applyPlan` performs
+   the wipe for `replace`. `replace` means "this file becomes the database"; it is
+   a restore, not an addition.
+3. **"Both sample files import with zero errors" is a unit test**, not a manual
+   check.
+
+**Round-trip.** `roundtrip.test.ts` builds a snapshot, exports it, re-imports it
+and deep-compares every table. `repo.test.ts` does the same thing through real
+Dexie (`export → resetDatabase → import`), which is what proves the transaction
+scope, the verbatim timestamps and the PR rebuild actually work.
+
+## D-13 — v2 CSV is section-based, and PR records are never exported
+
+**Context.** The brief asks for a v2 CSV that round-trips. A flat set-level table
+cannot represent the exercise library, gyms or the profile, so a naive CSV would
+silently lose data the user cannot tell is missing.
+
+**Decision.** A v2 CSV is one file with `SECTION` marker lines, a header row per
+section, and one section per table. Every section repeats `ID`, `User ID`,
+`Created At` and `Updated At`, so timestamps survive. Reference columns carry the
+human-readable name *and* the id (`Gym` and `Gym ID`), so the file is readable in
+a spreadsheet while the importer resolves by id.
+
+Two details that only real data exposed:
+
+- **`Exercise Position` is its own column.** It cannot be derived from `Set`,
+  because `Set` is the position *within* an exercise — two exercises in one
+  workout would both look like position 0.
+- **`Gym Other` is its own column.** A free-text gym name has no row to point at,
+  and folding it into the `Gym` display column lost it on import.
+
+**PR records are deliberately not exported.** They are derived from sets (AD-3),
+so a backup carrying them risks importing a stale board over a correct one.
+`applyPlan` calls `rebuildAllBoards()` after every import (PR-11) and the preview
+says so explicitly.
+
+**Rows are written verbatim.** `applyPlan` uses `bulkPut` on the row as given, not
+the `putRow` helper, because `putRow` bumps `updated_at`. A restore must reproduce
+the original rows, and that is precisely what the round-trip test asserts.
+
+

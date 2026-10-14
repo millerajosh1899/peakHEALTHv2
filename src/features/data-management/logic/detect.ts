@@ -9,6 +9,7 @@
  * | Export CSV (v2) | the workout section header contains a `Workout ID` column |
  */
 import type { ImportFormat } from "./types";
+import { V2_CSV_FIRST_LINE } from "./v2-csv-sections";
 
 export const V1_CSV_FIRST_LINE = "BODY WEIGHT HISTORY";
 export const CSV_SECTION_MARKER = "WORKOUT LOG";
@@ -38,6 +39,9 @@ export function detectJsonFormat(value: unknown): ImportFormat | null {
 export function detectCsvFormat(text: string): ImportFormat | null {
   const trimmed = text.replace(/^\uFEFF/, "").trimStart();
   const firstLine = trimmed.split(/\r?\n/, 1)[0]?.trim() ?? "";
+
+  // A v2 export announces itself, so it is unambiguous even if a section is empty.
+  if (firstLine === V2_CSV_FIRST_LINE) return "v2-csv";
 
   if (firstLine === V1_CSV_FIRST_LINE) {
     // A v1 file could still be a v2 export that kept the same opening line, so
