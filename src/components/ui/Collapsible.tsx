@@ -15,20 +15,30 @@ export const Collapsible = CollapsiblePrimitive.Root;
 export const CollapsibleTrigger = CollapsiblePrimitive.Trigger;
 export const CollapsibleContent = CollapsiblePrimitive.Content;
 
-/** A full-width card header that toggles the collapsible it lives inside. */
+/**
+ * A full-width card header that toggles the collapsible it lives inside.
+ *
+ * `trailing` sits **inside** the toggle (counters, badges). `action` sits beside it
+ * as a separate control, for buttons that must stay reachable while the section is
+ * collapsed — a button cannot be nested inside the trigger, which is itself one.
+ */
 export function CollapsibleHeader({
   children,
   className,
   trailing,
+  action,
 }: {
   children: ReactNode;
   className?: string;
   trailing?: ReactNode;
+  action?: ReactNode;
 }) {
-  return (
+  const trigger = (
     <CollapsibleTrigger
       className={cn(
         "group flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-left",
+        // Beside an action the trigger shares the row, so it has to be able to shrink.
+        action && "min-w-0 flex-1 pr-1",
         className,
       )}
     >
@@ -39,5 +49,14 @@ export function CollapsibleHeader({
         className="h-5 w-5 shrink-0 text-muted transition-transform group-data-[state=open]:rotate-180"
       />
     </CollapsibleTrigger>
+  );
+
+  if (!action) return trigger;
+
+  return (
+    <div className="flex items-center">
+      {trigger}
+      <span className="shrink-0 pr-2">{action}</span>
+    </div>
   );
 }

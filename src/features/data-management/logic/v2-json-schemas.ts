@@ -96,6 +96,7 @@ export const workoutExerciseSchema = z.object({
   workout_id: z.string(),
   exercise_id: z.string(),
   position: z.number(),
+  superset_id: z.string().nullable().default(null),
   notes: z.string(),
 });
 

@@ -169,6 +169,7 @@ export function ExerciseForm({
               <>
                 <Field label="Default bar weight" htmlFor="exercise-bar">
                   <Input
+                    selectOnFocus
                     id="exercise-bar"
                     type="number"
                     inputMode="decimal"

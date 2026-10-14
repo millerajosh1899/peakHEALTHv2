@@ -3,7 +3,9 @@ import {
   defaultSetTypeId,
   pickPrefillSet,
   resolvePrefill,
+  warmupSetTypeId,
   type PriorSetCandidate,
+  type SetTypeLike,
 } from "./prefill";
 
 const WORKING = "type-working";
@@ -131,12 +133,59 @@ describe("pickPrefillSet (AD-11)", () => {
 });
 
 describe("defaultSetTypeId (AD-11)", () => {
-  it("defaults the first set to Working Set", () => {
-    expect(defaultSetTypeId(undefined, WORKING)).toBe(WORKING);
+  it("uses the caller's default for the first set", () => {
+    expect(defaultSetTypeId(undefined, WARMUP)).toBe(WARMUP);
   });
 
   it("copies the previous set's type", () => {
-    expect(defaultSetTypeId({ setTypeId: WARMUP }, WORKING)).toBe(WARMUP);
+    expect(defaultSetTypeId({ setTypeId: WORKING }, WARMUP)).toBe(WORKING);
+  });
+});
+
+describe("warmupSetTypeId (§7.3)", () => {
+  function type(overrides: Partial<SetTypeLike> = {}): SetTypeLike {
+    return {
+      id: "st-1",
+      name: "Set",
+      counts_for_prs: true,
+      sort_order: 0,
+      ...overrides,
+    };
+  }
+
+  it("picks the type named for warm-ups", () => {
+    const types = [
+      type({ id: "working", name: "Working Set", sort_order: 1 }),
+      type({ id: "warmup", name: "Warm-up", counts_for_prs: false, sort_order: 0 }),
+      type({ id: "cooldown", name: "Cool-down", counts_for_prs: false, sort_order: 2 }),
+    ];
+    expect(warmupSetTypeId(types)).toBe("warmup");
+  });
+
+  it("accepts 'Warm Up' and 'Warmup' spellings", () => {
+    expect(warmupSetTypeId([type({ id: "w", name: "Warm Up" })])).toBe("w");
+    expect(warmupSetTypeId([type({ id: "w", name: "Warmup" })])).toBe("w");
+  });
+
+  it("falls back to the first type that does not count for PRs", () => {
+    const types = [
+      type({ id: "working", name: "Working Set", sort_order: 0 }),
+      type({ id: "backoff", name: "Back-off", counts_for_prs: false, sort_order: 1 }),
+      type({ id: "cooldown", name: "Cool-down", counts_for_prs: false, sort_order: 2 }),
+    ];
+    expect(warmupSetTypeId(types)).toBe("backoff");
+  });
+
+  it("falls back to the first configured type when every type counts for PRs", () => {
+    const types = [
+      type({ id: "second", name: "Second", sort_order: 1 }),
+      type({ id: "first", name: "First", sort_order: 0 }),
+    ];
+    expect(warmupSetTypeId(types)).toBe("first");
+  });
+
+  it("returns an empty string when there are no set types", () => {
+    expect(warmupSetTypeId([])).toBe("");
   });
 });
 

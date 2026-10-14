@@ -10,6 +10,8 @@ export {
   defaultSetTypeId,
   pickPrefillSet,
   resolvePrefill,
+  warmupSetTypeId,
   type PrefillResult,
   type PriorSetCandidate,
+  type SetTypeLike,
 } from "./logic/prefill";

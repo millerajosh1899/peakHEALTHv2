@@ -595,9 +595,11 @@ knowing rather than test bugs:
 - The summary route carries the workout id as a **query parameter**
   (`/workout/summary/?id=…`), so the URL assertion cannot be anchored at the end.
 
-**Coverage.** Two tests: the full flow above, and a reload check that a live workout
+**Coverage.** Four tests: the full flow above; a reload check that a live workout
 survives a page reload — the "local-first" promise, which is otherwise only asserted
-at the repo layer.
+at the repo layer; the Exercise Picker's searchable, gym-pre-filtered dropdowns
+(D-20); and the set row's set-type dropdown, plain weight/reps and calculator
+placement (D-21).
 
 **Still open in Phase 9.** CSP `script-src` is still `'unsafe-inline'` in
 `netlify.toml`; replacing it with build-time `sha256` hashes is a build-script change
@@ -611,4 +613,201 @@ and a contrast audit remain.
 
 
 
+
+## D-20 — Exercise Picker filters are searchable dropdowns, pre-filtered by focus and gym
+
+**Context.** §7.5 describes the Exercise Picker's defaults — muscle group from the
+selected split day (the focus), equipment from the selected gym — but the filter row
+rendered them as chip groups, and the live workout passed `defaultEquipmentIds={null}`,
+so the gym's equipment never pre-filtered the list.
+
+**Decision.** The type, muscle-group and equipment filters are now searchable
+dropdowns: type is a single-select `SearchableSelect` (new, `src/components/ui`),
+muscle group and equipment use the existing searchable `MultiSelect`. The equipment
+dropdown is always rendered; when the workout has a gym its available equipment is
+selected by default, while no gym (or an "Other" gym) starts with an empty selection,
+which means "no equipment filter" — the same rule as before, now visible.
+
+**Why.** Chips do not scale: the picker is the fast path for adding exercises
+mid-workout, and a searchable dropdown stays usable when the library holds hundreds of
+exercises and dozens of muscle groups. Keeping empty-selection-means-no-filter preserves
+§7.5 for the "Other/none" gym case without a second code path.
+
+**Consequence.** `FilterChipGroup` had no remaining callers and was removed. The
+filtering itself moved into the pure `filterExercises`
+(`features/exercises/logic/filter-exercises.ts`), which is unit-tested; the component
+now only owns state and rendering. An e2e test (`e2e/workout.spec.ts`) exercises the
+dropdowns and the gym pre-filter in the browser.
+
+
+## D-21 — Set row: set-type dropdown, plain weight/reps, one line
+
+**Context.** §7.3 rendered the set type as a chip that cycled on tap, and weight and
+reps as `NumberStepper`s (± buttons). The steppers ate the row's width — the reps
+input ended up ~24px wide — and the plate calculator button sat *after* reps, away
+from the weight it describes.
+
+**Decision.** The set type is a native `<select>`, like every other dropdown in the
+app, keeping the configured set-type order rather than A-Z (§7.9). Weight and reps are
+plain text boxes that keep the §7.3 "typing a weight clears `plate_config` unless the
+typed value equals the computed total" rule and the same numeric parsing the steppers
+used.
+
+Everything then sits on **one line** — set type · Reps · Weight · plate calculator ·
+complete · delete — with a caption above each field ("Set N", "Reps", "Weight"). The row
+is sized to the 390px reference phone: `px-1.5 py-2` on the row, one `gap-1` rhythm,
+44px icon buttons (§6, unchanged), and value boxes sized to their content (`w-10` reps,
+`w-12` weight) at `text-xs`, which leaves the set-type dropdown the ~100px it needs to
+show "Working Set" without clipping.
+
+**Consequence.** `NumberStepper` and `smallestPlateStep` existed only for these
+steppers and had no other callers, so both were removed (the latter with its three unit
+tests). `SetRow` no longer needs `plateWeights`, so that prop was dropped from
+`SetRow`, `ExerciseCard` and their call sites; the plate-calculator sheet still gets
+it. An e2e test covers the dropdown, the labels, the text boxes and the one-line order.
+
+
+## D-22 — Adding an exercise also adds its first set, defaulted to a warm-up
+
+**Context.** §7.3 left a newly added exercise with no sets, so logging meant tapping
+"Add set" first, and AD-11's set-type rule defaulted that first set to "Working Set".
+
+**Decision.** `addExerciseToWorkout` is now followed immediately by a set, created
+through the same prefill path as "Add set" (AD-11 weight/plate prefill, still keyed to
+the set type). The first set of an exercise defaults to a **warm-up**, not the working
+set: `warmupSetTypeId` prefers a set type the user named for warm-ups
+(`/warm[\s-]*up/i`), then the first type that does not count for PRs (the seed's
+"Warm-up"), then the first type in the configured order. Later sets still copy the
+previous set's type.
+
+**Why.** A first set that is already there — and is a warm-up — matches how the set is
+actually used: you warm up before your working sets, and the row is then one tap away
+from being logged. Naming beats ordering as the signal, because the set-type list is
+user-editable and reorderable, and ordering alone would pick "Working Set" in any list
+that happens to put it first.
+
+**Consequence.** The rule lives in one place, so the history editor's "Add set" on an
+exercise with no sets also starts at a warm-up (its `workingSetTypeId` option was
+renamed `firstSetTypeId`). Two e2e tests and the `defaultSetTypeId` unit tests were
+updated for the new first-set default.
+
+
+## D-23 — The Exercise Picker is one tap: pick an exercise, it is added
+
+**Context.** §7.5 described a multi-select picker: tap exercises to select them, then
+press "Add N exercises" to commit. The live workout only ever adds one exercise at a
+time, so the select-then-confirm step cost a tap and a scroll to the button for no
+benefit.
+
+**Decision.** Tapping an exercise in the picker adds it immediately and closes the
+sheet. The list rows are plain buttons with no selection state and the confirm button
+is gone, so the whole flow is: "Add exercise" → tap the exercise → type weight and
+reps (the card opens expanded with its warm-up set, D-22).
+
+**Consequence.** `onAdd` takes a single exercise id instead of an array. The per-open
+filter reset no longer has to run on add — the sheet closes and the caller already
+remounts the picker on open — so `resetFilters` is now only the explicit button.
+
+
+## D-24 — A picker filter narrows on the first tap
+
+**Context.** D-20 kept the §7.5 pre-filter as the picker's default selection: the split
+day's muscle groups and the selected gym's equipment start ticked. With the seeded
+"Home Gym" (every equipment type available) that meant all eight were ticked, so
+narrowing to the equipment one exercise actually needs took seven untaps.
+
+**Decision.** While a dropdown's selection still equals the baseline the picker
+pre-seeded, tapping an option **replaces** the selection with just that option; after
+that, taps toggle as before (add/remove, and removing the last returns to "all").
+`MultiSelect` takes the baseline as an optional prop, so its other callers — exercise
+muscle groups, gym availability — are unaffected. The pre-filter itself is unchanged:
+the list is still narrowed to the focus and the gym on open.
+
+**Why.** The pre-filter is what makes the picker useful at the gym, so it stays the
+default; it just no longer costs one tap per option to override. Comparing against the
+baseline rather than tracking a "has the user touched this" flag means the **Reset
+filters** button re-arms the narrowing for free, because resetting restores the
+baseline.
+
+
+## D-25 — Exercise history lives in a sheet, and the card no longer shows PRs
+
+**Context.** §7.3 put the PR summary in the exercise header, so every expanded card
+opened with it. There was no way to see how the exercise had gone in previous workouts
+— the question a lifter actually asks mid-session ("what did I do last time?").
+
+**Decision.** Each card header carries a **History** button — outside the collapse
+toggle, so it stays reachable while the card is collapsed — and the card body renders
+no PR summary at all. The sheet it opens leads with the PRs — the same §7.3 summary,
+for the workout's gym, Overall when there is none — and then lists the past completed
+sessions for that exercise, newest first, each with its sets (set type, weight × reps)
+and the PR labels those sets earned.
+
+**Why.** PRs are reference material, not part of logging, and showing them on every
+card pushed the sets down. Behind History they declutter the card and sit next to the
+history they belong with.
+
+**Consequence.** `PrSummary` became layout-neutral (it no longer draws its own border
+and padding) because the sheet frames it. The new query lives in
+`features/history/exercise-history-repo.ts`; the sheet renders the 20 most recent
+sessions and reports how many older ones it is not showing. An exercise logged twice in
+one workout is reported as one session, so a date never repeats.
+
+**Also removed.** `stepWeightInLbs` and `roundForDisplay` in `lib/units` had no caller
+left once the ± steppers went (D-21), so they and their tests were deleted.
+
+## D-26 — Numeric fields select their value on focus
+
+**Context.** Every numeric field opens holding the previous value — the weight and reps
+a set was prefilled with, the bar weight, the body weight. Tapping one put the caret
+wherever the finger landed, so typing appended: 225 became 2251, and getting to 185
+meant deleting first.
+
+**Decision.** `Input` takes an optional `selectOnFocus`, which selects the field's text
+on focus so the next keystroke replaces it. It is applied to the numeric fields — the
+set row's weight and reps, the body-weight sheet, the plate calculator (bar and target
+weight), plate settings, the exercise form's bar weight, and the workout editor's
+duration — and **not** to text fields, where appending is a legitimate thing to want.
+
+**Why opt-in rather than the default.** Selecting on focus is only right when the old
+value is meant to be replaced. For a name, a note or a search box it would turn
+"tap and add a word" into an accidental overwrite.
+
+**Note.** The DOM spec makes `select()` a no-op for `type="number"`, but Chromium —
+what the PWA actually ships to — selects the text, so those fields keep their
+`type="number"` (and its numeric keypad) rather than being downgraded to `type="text"`.
+The set row's boxes are already `type="text"` + `inputMode`, where selection is
+guaranteed by the spec.
+
+
+
+## D-27 — Supersets
+
+**Context.** A superset is a group of two or more exercises done back to back: you do one
+set of each, then start the next round. Nothing in the data model expressed that.
+
+**Decision.** A superset is "just a grouping" (the user's words), so there is no separate
+table: `workout_exercises` gains a nullable `superset_id` (v3 migration), and the members
+of a superset share one non-null id and stay **consecutive** by `position`. The order
+within a superset is the member order, edited with per-card up/down buttons that swap
+positions. Creating a superset asks for the number of **rounds**, then creates that many
+sets on every exercise, each typed a shared **"Super Set"** set type (ensured by name,
+PR-eligible, created lazily so existing installs get it without a re-seed). A superset has
+no warm-up set.
+
+**Why consecutive members, not a table.** Only within-superset ordering is required (not
+reordering supersets among themselves or against standalone exercises), so a shared id on
+consecutive rows is enough — less schema, no join. Completing a set auto-advances to the
+next exercise that still has work, wrapping from the last back to the first, and marks the
+superset complete once nothing is left; the "Complete superset" button remains for doing
+it by hand. Removing a member that drops the group below two dissolves it (clears the
+remaining member's `superset_id`).
+
+**Consequence.** `v2-json-schemas` defaults `superset_id` to `null` so old backups import
+and new backups round-trip the grouping; the history CSV does not carry it (grouping is a
+live-workout convenience). `completeSuperset` returns the member exercise ids so the
+caller rebuilds their PR boards (PR-11). The superset picker reuses the Exercise Picker's
+filters — search, type, muscle-group and equipment dropdowns with the same focus/gym
+pre-filter and narrow-on-tap — via a shared `useExerciseFilters` hook and an
+`ExerciseFilterControls` component, differing only in allowing more than one selection.
 

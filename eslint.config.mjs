@@ -65,6 +65,13 @@ export default tseslint.config(
       ...reactHooks.configs.flat.recommended.rules,
       ...jsxA11y.flatConfigs.recommended.rules,
 
+      // Our own `Input` renders an <input>, so a wrapping <label> does associate with
+      // it; tell the rule rather than making it guess from the element name.
+      "jsx-a11y/label-has-associated-control": [
+        "error",
+        { controlComponents: ["Input"] },
+      ],
+
       // Rule 6 of the build brief: no `any` unless the line is commented.
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-unused-vars": [

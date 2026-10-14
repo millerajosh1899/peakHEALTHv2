@@ -2,16 +2,18 @@
 
 import { Calculator, Check, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Chip } from "@/components/ui/Chip";
-import { NumberStepper } from "@/components/ui/NumberStepper";
+import { Input } from "@/components/ui/Input";
 import type { PlateConfig, PrRecord, SetType, WeightUnit, WorkoutSet } from "@/lib/db-types";
-import { smallestPlateStep, type PlateConfigLike } from "@/features/plates";
+import type { PlateConfigLike } from "@/features/plates";
 import { PrBadge } from "@/features/prs";
 
 /**
- * §7.3 set row for a weight exercise:
- * `#` · Set type chip (tap to change) · Weight (stepper) · Reps (stepper) ·
- * Complete checkbox, plus the plate button when the exercise enables it.
+ * §7.3 set row for a weight exercise, laid out on one line:
+ * `Set #` · set type · Reps · Weight · plate calculator · complete · delete.
+ *
+ * Weight and reps are narrow plain text boxes (no ± steppers) sized to the value
+ * they hold, with their captions above so the row still fits a phone without
+ * scrolling.
  *
  * §11: completed sets get a left accent rail.
  */
@@ -21,7 +23,6 @@ export function SetRow({
   setTypes,
   unit,
   plateCalcEnabled,
-  plateWeights,
   plateConfig,
   onUpdate,
   onToggleComplete,
@@ -36,7 +37,6 @@ export function SetRow({
   setTypes: SetType[];
   unit: WeightUnit;
   plateCalcEnabled: boolean;
-  plateWeights: number[];
   plateConfig: PlateConfigLike;
   onUpdate: (patch: Partial<WorkoutSet>) => void;
   onToggleComplete: (completed: boolean) => void;
@@ -48,70 +48,82 @@ export function SetRow({
   scopeLabels?: Record<string, string>;
   disabled?: boolean;
 }) {
+  // §7.9: set types keep their configured order, not A-Z.
   const setType = setTypes.find((type) => type.id === set.set_type_id);
-  // §7.3: the weight step is the smallest plate x 2 when per side.
-  const step = plateCalcEnabled
-    ? smallestPlateStep(plateWeights, plateConfig.mode) || 5
-    : 5;
-
-  const cycleSetType = () => {
-    if (setTypes.length === 0) return;
-    const currentIndex = setTypes.findIndex((type) => type.id === set.set_type_id);
-    const next = setTypes[(currentIndex + 1) % setTypes.length];
-    onUpdate({ set_type_id: next.id });
-  };
 
   return (
     <li
       className={
         set.completed
-          ? "border-l-2 border-accent bg-accent-soft/40 py-2 pl-2 pr-1"
-          : "border-l-2 border-transparent py-2 pl-2 pr-1"
+          ? "border-l-2 border-accent bg-accent-soft/40 px-1.5 py-2"
+          : "border-l-2 border-transparent px-1.5 py-2"
       }
     >
-      <div className="flex items-center gap-2">
-        <span className="tnum w-6 shrink-0 text-center font-mono text-xs text-muted">
-          {index + 1}
-        </span>
+      <div className="flex items-end gap-1">
+        <label className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="text-xs font-medium text-muted">Set {index + 1}</span>
+          <select
+            value={set.set_type_id}
+            disabled={disabled}
+            onChange={(event) => onUpdate({ set_type_id: event.target.value })}
+            aria-label={`Set type for set ${index + 1}`}
+            className="min-h-11 w-full min-w-0 rounded-card border border-hairline bg-raised px-1 text-xs text-fg disabled:opacity-50"
+          >
+            {setType === undefined && <option value={set.set_type_id}>—</option>}
+            {setTypes.map((type) => (
+              <option key={type.id} value={type.id}>
+                {type.name}
+              </option>
+            ))}
+          </select>
+        </label>
 
-        <button
-          type="button"
-          onClick={cycleSetType}
-          disabled={disabled}
-          aria-label={`Set type: ${setType?.name ?? "Unknown"}. Tap to change.`}
-          className="shrink-0"
-        >
-          <Chip tone={setType?.counts_for_prs ? "accent" : "neutral"}>
-            {setType?.name ?? "—"}
-          </Chip>
-        </button>
+        <label className="flex w-10 shrink-0 flex-col gap-1">
+          <span className="text-xs font-medium text-muted">Reps</span>
+          <Input
+            selectOnFocus
+            type="text"
+            inputMode="numeric"
+            disabled={disabled}
+            aria-label={`Reps for set ${index + 1}`}
+            value={String(set.reps)}
+            onChange={(event) => {
+              const raw = event.target.value.trim();
+              const parsed = Number.parseFloat(raw);
+              // Ignore transient non-numeric input rather than fighting the user.
+              if (raw !== "" && !Number.isFinite(parsed)) return;
+              onUpdate({ reps: raw === "" ? 0 : parsed });
+            }}
+            className="tnum px-1 text-center font-mono text-xs"
+          />
+        </label>
 
-        <NumberStepper
-          value={set.weight}
-          step={step}
-          min={0}
-          ariaLabel={`Weight for set ${index + 1}`}
-          onChange={(next) => {
-            // §7.3: "Typing a weight manually clears that set's plate_config
-            // unless the typed value equals the computed total."
-            const patch: Partial<WorkoutSet> = { weight: next === "" ? 0 : next };
-            if (typeof next === "number" && next !== plateConfigTotal(plateConfig)) {
-              patch.plate_config = null;
-            }
-            onUpdate(patch);
-          }}
-          className="min-w-0 flex-1"
-        />
-
-        <NumberStepper
-          value={set.reps}
-          step={1}
-          min={0}
-          inputMode="numeric"
-          ariaLabel={`Reps for set ${index + 1}`}
-          onChange={(next) => onUpdate({ reps: next === "" ? 0 : next })}
-          className="w-28 shrink-0"
-        />
+        <label className="flex w-12 shrink-0 flex-col gap-1">
+          <span className="text-xs font-medium text-muted">Weight</span>
+          <Input
+            selectOnFocus
+            type="text"
+            inputMode="decimal"
+            disabled={disabled}
+            aria-label={`Weight for set ${index + 1}`}
+            value={String(set.weight)}
+            onChange={(event) => {
+              const raw = event.target.value.trim();
+              const parsed = Number.parseFloat(raw);
+              // Ignore transient non-numeric input rather than fighting the user.
+              if (raw !== "" && !Number.isFinite(parsed)) return;
+              const next = raw === "" ? 0 : parsed;
+              const patch: Partial<WorkoutSet> = { weight: next };
+              // §7.3: "Typing a weight manually clears that set's plate_config
+              // unless the typed value equals the computed total."
+              if (raw !== "" && next !== plateConfigTotal(plateConfig)) {
+                patch.plate_config = null;
+              }
+              onUpdate(patch);
+            }}
+            className="tnum px-1 text-center font-mono text-xs"
+          />
+        </label>
 
         {plateCalcEnabled && (
           <Button
@@ -150,14 +162,14 @@ export function SetRow({
       </div>
 
       {set.plate_config && plateCalcEnabled && (
-        <p className="tnum mt-1 pl-8 font-mono text-xs text-muted">
+        <p className="tnum mt-2 font-mono text-xs text-muted">
           {describePlateConfig(set.plate_config, unit)}
         </p>
       )}
 
       {/* PR-14: the badge appears on the row as soon as the set is complete. */}
       {prRecords.length > 0 && (
-        <div className="mt-1 pl-8">
+        <div className="mt-2">
           <PrBadge records={prRecords} scopeLabels={scopeLabels} />
         </div>
       )}

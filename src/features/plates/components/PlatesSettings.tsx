@@ -64,6 +64,7 @@ export function PlatesSettings() {
             Plate weight
           </label>
           <Input
+            selectOnFocus
             id="plate-weight"
             type="number"
             inputMode="decimal"

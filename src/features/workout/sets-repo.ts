@@ -2,10 +2,14 @@
  * Workout exercises and sets (§7.3, §7.7). AD-4: the only place that writes
  * `workout_exercises` and `sets`.
  */
-import type { PlateConfig, WorkoutExercise, WorkoutSet } from "@/lib/db-types";
+import type { PlateConfig, SetType, WorkoutExercise, WorkoutSet } from "@/lib/db-types";
+import { createSetType, listSetTypes } from "@/features/set-types";
 import { db } from "@/lib/db";
+import { nowIso } from "@/lib/dates";
+import { newId } from "@/lib/ids";
 import { getLive, putRow, reorder, softDeleteRowById } from "@/lib/repo";
 import { newRow } from "@/lib/row";
+import { nameEquals } from "@/lib/sort";
 
 const LINKS = "workout_exercises";
 const SETS = "sets";
@@ -35,6 +39,7 @@ export async function addExerciseToWorkout(
     workout_id: workoutId,
     exercise_id: exerciseId,
     position: existing.length,
+    superset_id: null,
     notes: "",
   } as WorkoutExercise;
 
@@ -48,11 +53,25 @@ export async function addExerciseToWorkout(
  * repo just performs the delete.
  */
 export async function removeWorkoutExercise(workoutExerciseId: string): Promise<void> {
+  const link = await getLive(db.workout_exercises, workoutExerciseId);
+  if (!link) return;
   const sets = await listSets(workoutExerciseId);
 
   await db.transaction("rw", db.workout_exercises, db.sets, db.outbox, db.meta, async () => {
     for (const set of sets) await softDeleteRowById(db.sets, SETS, set.id);
     await softDeleteRowById(db.workout_exercises, LINKS, workoutExerciseId);
+
+    // §7.3: a superset needs at least two exercises; dropping below that dissolves it.
+    if (link.superset_id !== null) {
+      const remaining = await db.workout_exercises
+        .filter((row) => row.deleted_at === null && row.superset_id === link.superset_id)
+        .toArray();
+      if (remaining.length < 2) {
+        for (const row of remaining) {
+          await putRow(db.workout_exercises, LINKS, { ...row, superset_id: null });
+        }
+      }
+    }
   });
 }
 
@@ -172,4 +191,121 @@ export async function deleteSet(id: string): Promise<void> {
 /** Persist a new set order within one exercise. */
 export async function reorderSets(ordered: WorkoutSet[]): Promise<void> {
   await reorder(db.sets, SETS, ordered, (row, index) => ({ ...row, position: index }));
+}
+
+// ------------------------------------------------------------------- supersets
+
+/** The shared set type superset rounds use; found or created by name (§7.3). */
+async function ensureSuperSetType(): Promise<SetType> {
+  const existing = (await listSetTypes()).find((type) => nameEquals(type.name, "Super Set"));
+  return existing ?? (await createSetType("Super Set", true));
+}
+
+export interface CreateSupersetInput {
+  workoutId: string;
+  exerciseIds: string[];
+  /** Rounds: this many sets are created on every exercise in the superset. */
+  rounds: number;
+}
+
+/**
+ * §7.3 create a superset: group the exercises and seed each with `rounds` sets
+ * typed "Super Set". A superset deliberately gets **no** warm-up set.
+ */
+export async function createSuperset(input: CreateSupersetInput): Promise<WorkoutExercise[]> {
+  const exerciseIds = [...new Set(input.exerciseIds)];
+  if (exerciseIds.length < 2) throw new Error("A superset needs at least two exercises");
+  if (!Number.isInteger(input.rounds) || input.rounds < 1) {
+    throw new Error("A superset needs at least one set");
+  }
+
+  const superSetType = await ensureSuperSetType();
+  const existing = await listWorkoutExercises(input.workoutId);
+  const groupId = newId();
+  const base = existing.length;
+
+  const links = exerciseIds.map(
+    (exerciseId, index) =>
+      ({
+        ...newRow(),
+        workout_id: input.workoutId,
+        exercise_id: exerciseId,
+        position: base + index,
+        superset_id: groupId,
+        notes: "",
+      }) as WorkoutExercise,
+  );
+
+  const setRows: WorkoutSet[] = links.flatMap((link) =>
+    Array.from(
+      { length: input.rounds },
+      (_, round) =>
+        ({
+          ...newRow(),
+          workout_exercise_id: link.id,
+          position: round,
+          set_type_id: superSetType.id,
+          weight: 0,
+          reps: 0,
+          duration_seconds: null,
+          distance: null,
+          speed: null,
+          completed: false,
+          completed_at: null,
+          plate_config: null,
+        }) as WorkoutSet,
+    ),
+  );
+
+  await db.transaction("rw", db.workout_exercises, db.sets, db.outbox, db.meta, async () => {
+    for (const link of links) await putRow(db.workout_exercises, LINKS, link);
+    for (const set of setRows) await putRow(db.sets, SETS, set);
+  });
+
+  return links;
+}
+
+/**
+ * Move a superset member up (`direction` -1) or down (+1) by swapping its
+ * `position` with the neighbour, keeping the group consecutive.
+ */
+export async function moveSupersetMember(linkId: string, direction: -1 | 1): Promise<void> {
+  const link = await getLive(db.workout_exercises, linkId);
+  if (!link || link.superset_id === null) return;
+
+  const members = (await listWorkoutExercises(link.workout_id)).filter(
+    (row) => row.superset_id === link.superset_id,
+  );
+  const index = members.findIndex((row) => row.id === link.id);
+  const target = members[index + direction];
+  if (!target) return;
+
+  await db.transaction("rw", db.workout_exercises, db.outbox, db.meta, async () => {
+    await putRow(db.workout_exercises, LINKS, { ...link, position: target.position });
+    await putRow(db.workout_exercises, LINKS, { ...target, position: link.position });
+  });
+}
+
+/**
+ * §7.3 mark a superset complete: stamp every remaining incomplete set. Returns
+ * the exercise ids so the caller can rebuild their PR boards (PR-11).
+ */
+export async function completeSuperset(supersetId: string): Promise<string[]> {
+  const links = await db.workout_exercises
+    .filter((row) => row.deleted_at === null && row.superset_id === supersetId)
+    .toArray();
+  const linkIds = new Set(links.map((link) => link.id));
+  const sets = await db.sets
+    .filter((row) => row.deleted_at === null && linkIds.has(row.workout_exercise_id))
+    .toArray();
+
+  const timestamp = nowIso();
+  await db.transaction("rw", db.sets, db.outbox, db.meta, async () => {
+    for (const set of sets) {
+      if (set.completed) continue;
+      await putRow(db.sets, SETS, { ...set, completed: true, completed_at: timestamp });
+    }
+  });
+
+  return [...new Set(links.map((link) => link.exercise_id))];
 }

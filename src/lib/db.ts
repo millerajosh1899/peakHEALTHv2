@@ -135,6 +135,41 @@ export class PeakHealthDB extends Dexie {
             });
         }
       });
+
+    /**
+     * D-27: supersets — add `superset_id` to `workout_exercises` so the exercises
+     * of a superset share one non-null id. Existing rows get `null` (standalone).
+     */
+    this.version(3)
+      .stores({
+        profiles: "id, user_id, deleted, deleted_at",
+        gyms: "id, user_id, name, deleted, deleted_at",
+        equipment: "id, user_id, name, *gym_ids, deleted, deleted_at",
+        muscle_groups: "id, user_id, name, deleted, deleted_at",
+        set_types: "id, user_id, name, sort_order, deleted, deleted_at",
+        plates: "id, user_id, weight, deleted, deleted_at",
+        exercises:
+          "id, user_id, name, type, equipment_id, *muscle_group_ids, deleted, deleted_at",
+        splits: "id, user_id, name, is_active, deleted, deleted_at",
+        split_days: "id, user_id, split_id, position, deleted, deleted_at",
+        workouts:
+          "id, user_id, status, started_at, gym_id, split_day_id, deleted, deleted_at",
+        workout_exercises:
+          "id, user_id, workout_id, exercise_id, position, superset_id, deleted, deleted_at",
+        sets: "id, user_id, workout_exercise_id, position, set_type_id, deleted, deleted_at",
+        body_weights: "id, user_id, measured_at, deleted, deleted_at",
+        pr_records: "id, exercise_id, scope, set_id, last_matched_set_id, retired_at",
+        outbox: "id, table, row_id, queued_at",
+        meta: "key",
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table("workout_exercises")
+          .toCollection()
+          .modify((row: { superset_id: string | null }) => {
+            row.superset_id = null;
+          });
+      });
   }
 }
 

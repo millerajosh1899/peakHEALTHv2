@@ -24,6 +24,7 @@ export function MultiSelect({
   placeholder = "None",
   searchable = false,
   emptyLabel = "No options yet",
+  baseline,
   id,
 }: {
   options: MultiSelectOption[];
@@ -32,6 +33,12 @@ export function MultiSelect({
   placeholder?: string;
   searchable?: boolean;
   emptyLabel?: string;
+  /**
+   * The selection the caller pre-seeded. While `selected` still equals it, tapping
+   * an option **replaces** the selection with just that option, so a pre-filtered
+   * list narrows in one tap rather than one untap per option (§7.5).
+   */
+  baseline?: string[];
   id?: string;
 }) {
   const [query, setQuery] = useState("");
@@ -47,7 +54,17 @@ export function MultiSelect({
     .filter((option) => selected.includes(option.id))
     .map((option) => option.label);
 
+  // Still sitting on the caller's baseline? Then this tap means "narrow to this one".
+  const untouched =
+    baseline !== undefined &&
+    baseline.length === selected.length &&
+    baseline.every((optionId) => selected.includes(optionId));
+
   const toggle = (optionId: string) => {
+    if (untouched) {
+      onChange([optionId]);
+      return;
+    }
     onChange(
       selected.includes(optionId)
         ? selected.filter((value) => value !== optionId)

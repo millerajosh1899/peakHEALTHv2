@@ -41,18 +41,6 @@ export function countPlatesPerSide(config: PlateConfigLike): number {
   return Object.values(config.plates).reduce((sum, count) => sum + count, 0);
 }
 
-/**
- * §7.3: "the step is the smallest plate × 2 when per side".
- *
- * With no plates configured there is no meaningful step, so callers get 0 and
- * should fall back to a sensible default.
- */
-export function smallestPlateStep(plateWeights: number[], mode: PlateMode): number {
-  if (plateWeights.length === 0) return 0;
-  const smallest = Math.min(...plateWeights);
-  return round(mode === "per_side" ? smallest * 2 : smallest);
-}
-
 export interface PlateSolution {
   plates: Record<string, number>;
   /** True when the target is reachable exactly with the available plates. */

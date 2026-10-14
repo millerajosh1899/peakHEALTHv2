@@ -92,3 +92,34 @@ describe("v2 migration back-fills `deleted` (D-18)", () => {
     expect(gym?.deleted).toBe(1);
   });
 });
+
+describe("v3 migration back-fills superset_id (D-27)", () => {
+  beforeEach(async () => {
+    await db.delete();
+  });
+
+  it("sets superset_id to null on existing workout_exercises rows", async () => {
+    const v2 = new Dexie("peakhealth");
+    v2.version(2).stores({
+      workout_exercises: "id, user_id, workout_id, exercise_id, position, deleted, deleted_at",
+    });
+    await v2.open();
+    await v2.table("workout_exercises").bulkPut([
+      {
+        id: "we-1",
+        user_id: "local",
+        workout_id: "w-1",
+        exercise_id: "ex-1",
+        position: 0,
+        deleted: 0,
+        deleted_at: null,
+      },
+    ]);
+    v2.close();
+
+    await db.open();
+
+    const link = await db.workout_exercises.get("we-1");
+    expect(link?.superset_id).toBeNull();
+  });
+});

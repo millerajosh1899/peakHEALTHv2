@@ -141,6 +141,8 @@ export interface WorkoutExercise extends BaseRow {
   workout_id: string;
   exercise_id: string;
   position: number;
+  /** Non-null groups this exercise into a superset; members are consecutive. */
+  superset_id: string | null;
   notes: string;
 }
 

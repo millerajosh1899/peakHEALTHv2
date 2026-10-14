@@ -8,7 +8,7 @@
  * empty too, leave the field blank."
  *
  * Set type default: "a new set copies the type of the previous set in that
- * exercise. The first set defaults to 'Working Set'."
+ * exercise. The first set defaults to a warm-up" — see `warmupSetTypeId`.
  */
 import type { PlateConfig } from "@/lib/db-types";
 
@@ -74,17 +74,39 @@ export function pickPrefillSet({
   return [...matchingType].sort(compareCandidates)[0];
 }
 
+/** The fields the set-type defaulting rules need from a `SetType` row. */
+export interface SetTypeLike {
+  id: string;
+  name: string;
+  counts_for_prs: boolean;
+  sort_order: number;
+}
+
+/**
+ * The set type an exercise's **first** set starts on: a warm-up.
+ *
+ * Prefers a type the user named for warm-ups, then the first type that does not
+ * count for PRs (the seed's "Warm-up"), then whatever is configured first. An
+ * empty string means the user has no set types at all.
+ */
+export function warmupSetTypeId(setTypes: readonly SetTypeLike[]): string {
+  const ordered = [...setTypes].sort((a, b) => a.sort_order - b.sort_order);
+  const named = ordered.find((type) => /warm[\s-]*up/i.test(type.name));
+  const nonPr = ordered.find((type) => !type.counts_for_prs);
+  return (named ?? nonPr ?? ordered[0])?.id ?? "";
+}
+
 /**
  * Which set type a new set should use.
  *
- * Copies the previous set in this exercise, and defaults to "Working Set" when
- * there is no previous set.
+ * Copies the previous set in this exercise. A first set takes `firstSetTypeId`,
+ * which callers pass from `warmupSetTypeId`.
  */
 export function defaultSetTypeId(
   previousSetInExercise: { setTypeId: string } | undefined,
-  workingSetTypeId: string,
+  firstSetTypeId: string,
 ): string {
-  return previousSetInExercise?.setTypeId ?? workingSetTypeId;
+  return previousSetInExercise?.setTypeId ?? firstSetTypeId;
 }
 
 export interface PrefillResult {

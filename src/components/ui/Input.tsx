@@ -4,8 +4,17 @@ import { cn } from "@/lib/cn";
 /**
  * §11: labels on every input. Callers must pass an `id` plus a `<label htmlFor>`,
  * or an `aria-label`.
+ *
+ * `selectOnFocus` makes a field whose value is meant to be **replaced** editable in
+ * one go: focusing selects the text, so the next keystroke overwrites it instead of
+ * appending. Used by the numeric fields (D-26).
  */
-export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+export function Input({
+  className,
+  selectOnFocus = false,
+  onFocus,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & { selectOnFocus?: boolean }) {
   return (
     <input
       className={cn(
@@ -13,6 +22,10 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
         "placeholder:text-muted disabled:opacity-50",
         className,
       )}
+      onFocus={(event) => {
+        if (selectOnFocus) event.currentTarget.select();
+        onFocus?.(event);
+      }}
       {...props}
     />
   );

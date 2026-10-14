@@ -139,8 +139,8 @@ function logTables() {
       },
     ],
     workoutExercises: [
-      { ...base("link-1"), workout_id: "w-1", exercise_id: "ex-1", position: 0, notes: "" },
-      { ...base("link-2"), workout_id: "w-1", exercise_id: "ex-2", position: 1, notes: "" },
+      { ...base("link-1"), workout_id: "w-1", exercise_id: "ex-1", position: 0, superset_id: null, notes: "" },
+      { ...base("link-2"), workout_id: "w-1", exercise_id: "ex-2", position: 1, superset_id: null, notes: "" },
     ],
     sets: [
       {

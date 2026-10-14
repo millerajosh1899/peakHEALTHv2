@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, History, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import {
@@ -25,11 +25,11 @@ import { SetRow } from "./SetRow";
 /**
  * §7.3 exercise card.
  *
- * Collapsed: name, muscle group chips, `x/y sets`, and a tick badge when every
- * set is complete. Expanded: the exercise header plus the set rows.
+ * The header carries the History button, so it stays reachable whether or not the
+ * card is expanded; the body is the exercise notes and the set rows.
  *
- * The PR summary that §7.3 places in the exercise header is added in Phase 4 by
- * the `prSummary` slot, so this component does not need to know about PRs.
+ * PRs are deliberately **not** shown here. They live in the exercise history sheet
+ * (D-25), which `onOpenHistory` opens, so the card stays about logging.
  */
 export function ExerciseCard({
   exercise,
@@ -37,7 +37,6 @@ export function ExerciseCard({
   setTypes,
   muscleGroups,
   unit,
-  plateWeights,
   open,
   onOpenChange,
   onAddSet,
@@ -47,7 +46,8 @@ export function ExerciseCard({
   onRemove,
   onOpenPlateCalculator,
   plateConfigFor,
-  prSummary,
+  onOpenHistory,
+  superset,
   prBySetId,
   scopeLabels,
 }: {
@@ -57,7 +57,6 @@ export function ExerciseCard({
   setTypes: SetType[];
   muscleGroups: MuscleGroup[];
   unit: WeightUnit;
-  plateWeights: number[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAddSet: () => void;
@@ -67,7 +66,15 @@ export function ExerciseCard({
   onRemove: () => void;
   onOpenPlateCalculator: (setId: string) => void;
   plateConfigFor: (set: WorkoutSet) => PlateConfigLike;
-  prSummary?: React.ReactNode;
+  /** Opens the exercise history sheet: PRs and past sessions (§7.3, D-25). */
+  onOpenHistory: () => void;
+  /** Present when this card is a member of a superset, for reordering. */
+  superset?: {
+    index: number;
+    total: number;
+    onMoveUp: () => void;
+    onMoveDown: () => void;
+  };
   /** PR records keyed by the set that created them (PR-12). */
   prBySetId?: Map<string, PrRecord[]>;
   /** scope value -> display name, for PR badges. */
@@ -86,6 +93,40 @@ export function ExerciseCard({
       className="card-edge rounded-card border border-hairline bg-card"
     >
       <CollapsibleHeader
+        action={
+          <span className="flex items-center gap-1">
+            {superset && (
+              <>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`Move ${exercise.name} up in superset`}
+                  disabled={superset.index === 0}
+                  onClick={superset.onMoveUp}
+                >
+                  <ChevronUp aria-hidden className="h-5 w-5" />
+                </Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`Move ${exercise.name} down in superset`}
+                  disabled={superset.index === superset.total - 1}
+                  onClick={superset.onMoveDown}
+                >
+                  <ChevronDown aria-hidden className="h-5 w-5" />
+                </Button>
+              </>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onOpenHistory}
+              aria-label={`History for ${exercise.name}`}
+            >
+              <History aria-hidden className="h-5 w-5" />
+            </Button>
+          </span>
+        }
         trailing={
           <span className="flex shrink-0 items-center gap-2">
             <span className="tnum font-mono text-xs text-muted">
@@ -113,8 +154,6 @@ export function ExerciseCard({
       </CollapsibleHeader>
 
       <CollapsibleContent className="border-t border-hairline">
-        {prSummary}
-
         {exercise.notes.trim() && (
           <p className="whitespace-pre-wrap border-b border-hairline px-4 py-2 text-xs text-muted">
             {exercise.notes}
@@ -135,7 +174,6 @@ export function ExerciseCard({
                 setTypes={setTypes}
                 unit={unit}
                 plateCalcEnabled={exercise.plate_calc_enabled}
-                plateWeights={plateWeights}
                 plateConfig={plateConfigFor(set)}
                 onUpdate={(patch) => onUpdateSet(set.id, patch)}
                 onToggleComplete={(completed) => onToggleComplete(set.id, completed)}

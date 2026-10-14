@@ -7,7 +7,6 @@ export {
   computePlateWeight,
   countPlatesPerSide,
   emptyPlateConfig,
-  smallestPlateStep,
   solvePlates,
   withPlateCount,
   type PlateConfigLike,

@@ -84,6 +84,7 @@ async function addSampleWorkout() {
     workout_id: "w-1",
     exercise_id: "ex-1",
     position: 0,
+    superset_id: null,
     notes: "",
   });
 

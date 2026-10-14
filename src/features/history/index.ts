@@ -1,6 +1,7 @@
 export type { Workout, WorkoutSet } from "@/lib/db-types";
 export * from "./repo";
 export * from "./detail-repo";
+export * from "./exercise-history-repo";
 export * from "./logic/filters";
 export {
   groupByMonth,
@@ -16,6 +17,7 @@ export { HistoryMonthList, type HistoryMonth } from "./components/HistoryMonthLi
 export { ActiveFilterChips, type ActiveFilterChip } from "./components/ActiveFilterChips";
 export { WorkoutCompare } from "./components/WorkoutCompare";
 export { WorkoutDetailExercise } from "./components/WorkoutDetailExercise";
+export { ExerciseHistorySheet } from "./components/ExerciseHistorySheet";
 export { WorkoutEditExercise } from "./components/WorkoutEditExercise";
 export { WorkoutStatsCard } from "./components/WorkoutStatsCard";
 export { WorkoutEditPanel, type EditOption } from "./components/WorkoutEditPanel";

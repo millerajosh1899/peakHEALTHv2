@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { emptyPlateConfig, PlateCalculatorSheet } from "@/features/plates";
 import type { PlateConfig, SetType, WeightUnit } from "@/lib/db-types";
 import { SetRow } from "@/features/workout/components/SetRow";
+import { warmupSetTypeId } from "@/features/workout/logic/prefill";
 import type { WorkoutDetailExercise } from "../detail-repo";
 import {
   addSetAndRebuild,
@@ -45,8 +46,8 @@ export function WorkoutEditExercise({
   const [plateSetId, setPlateSetId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const workingSetTypeId =
-    setTypes.find((type) => type.counts_for_prs)?.id ?? setTypes[0]?.id ?? "";
+  // §7.3: an exercise's first set is a warm-up.
+  const firstSetTypeId = warmupSetTypeId(setTypes);
 
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
@@ -98,7 +99,6 @@ export function WorkoutEditExercise({
               setTypes={setTypes}
               unit={unit}
               plateCalcEnabled={exercise.plateCalcEnabled}
-              plateWeights={plateWeights}
               plateConfig={plateConfigFor(set.plate_config)}
               prRecords={exercise.recordsBySetId.get(set.id) ?? []}
               scopeLabels={scopeLabels}
@@ -132,7 +132,7 @@ export function WorkoutEditExercise({
                 exerciseId: exercise.exerciseId,
                 gymId,
                 previousSet: exercise.sets.at(-1),
-                workingSetTypeId,
+                firstSetTypeId,
               }),
             )
           }

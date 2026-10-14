@@ -76,18 +76,18 @@ export async function addSetAndRebuild({
   exerciseId,
   gymId,
   previousSet,
-  workingSetTypeId,
+  firstSetTypeId,
 }: {
   workoutId: string;
   workoutExerciseId: string;
   exerciseId: string;
   gymId: string | null;
   previousSet?: { set_type_id: string; weight: number; reps: number; plate_config: PlateConfig | null };
-  workingSetTypeId: string;
+  firstSetTypeId: string;
 }): Promise<void> {
   const setTypeId = defaultSetTypeId(
     previousSet ? { setTypeId: previousSet.set_type_id } : undefined,
-    workingSetTypeId,
+    firstSetTypeId,
   );
 
   const candidates = await loadPrefillCandidates(exerciseId, { excludeWorkoutId: workoutId });

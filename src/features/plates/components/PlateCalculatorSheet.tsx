@@ -74,6 +74,7 @@ export function PlateCalculatorSheet({
 
           <Field label={`Bar weight (${unit})`} htmlFor="plate-bar">
             <Input
+              selectOnFocus
               id="plate-bar"
               type="number"
               inputMode="decimal"
@@ -119,6 +120,7 @@ export function PlateCalculatorSheet({
               }
             >
               <Input
+                selectOnFocus
                 id="plate-target"
                 type="number"
                 inputMode="decimal"

@@ -6,11 +6,13 @@ import { OVERALL_SCOPE } from "../logic/buildBoard";
 import { activeRecords, prLabels } from "../logic/boards";
 
 /**
- * §7.3: the exercise header shows "the current PR summary for **this gym**: best
- * weight × reps and the top 3 records on the board".
+ * §7.3: the current PR summary for one board — best weight × reps and the top 3
+ * records. Falls back to the Overall board when the workout has no gym (or an
+ * "Other" gym), because those workouts only count toward Overall (AD-11).
  *
- * Falls back to the Overall board when the workout has no gym (or an "Other"
- * gym), because those workouts only count toward Overall (AD-11).
+ * Layout-neutral on purpose: the caller supplies the frame, so this renders both
+ * inside the exercise history sheet (where §7.3's summary now lives) and anywhere
+ * else a board summary is wanted.
  */
 export function PrSummary({
   records,
@@ -26,18 +28,14 @@ export function PrSummary({
   const board = activeRecords(records.filter((record) => record.scope === resolvedScope));
 
   if (board.length === 0) {
-    return (
-      <p className="border-b border-hairline px-4 py-2 text-xs text-muted">
-        No PRs yet for {scopeLabel}.
-      </p>
-    );
+    return <p className="text-xs text-muted">No PRs yet for {scopeLabel}.</p>;
   }
 
   const best = board[0];
   const top = board.slice(0, 3);
 
   return (
-    <div className="border-b border-hairline px-4 py-2">
+    <div>
       <p className="flex items-center gap-1 text-xs font-medium text-accent">
         <Trophy aria-hidden className="h-3 w-3" />
         Best at {scopeLabel}

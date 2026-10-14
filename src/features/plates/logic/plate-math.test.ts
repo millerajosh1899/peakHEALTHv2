@@ -4,7 +4,6 @@ import {
   computePlateWeight,
   countPlatesPerSide,
   emptyPlateConfig,
-  smallestPlateStep,
   solvePlates,
   withPlateCount,
 } from "./plate-math";
@@ -50,20 +49,6 @@ describe("computePlateTotal (AD-11)", () => {
     expect(
       countPlatesPerSide({ bar: 45, mode: "per_side", plates: { "45": 2, "10": 1 } }),
     ).toBe(3);
-  });
-});
-
-describe("smallestPlateStep (§7.3)", () => {
-  it("is the smallest plate doubled in per-side mode", () => {
-    expect(smallestPlateStep(STANDARD, "per_side")).toBe(5);
-  });
-
-  it("is the smallest plate in total mode", () => {
-    expect(smallestPlateStep(STANDARD, "total")).toBe(2.5);
-  });
-
-  it("is 0 when no plates are configured", () => {
-    expect(smallestPlateStep([], "per_side")).toBe(0);
   });
 });
 

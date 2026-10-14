@@ -110,6 +110,7 @@ export function WorkoutEditPanel({
         </Field>
         <Field label="Duration (mm:ss)" htmlFor="edit-duration" hint="Leave blank if unknown.">
           <Input
+            selectOnFocus
             id="edit-duration"
             value={duration}
             placeholder="45:00"

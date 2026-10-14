@@ -40,12 +40,6 @@ export function fromDisplayWeight(value: number, unit: WeightUnit): number {
   return unit === "kg" ? kgToLbs(value) : value;
 }
 
-/** Round a display-unit value to the precision the unit is shown at. */
-export function roundForDisplay(value: number, unit: WeightUnit): number {
-  const factor = 10 ** DISPLAY_DECIMALS[unit];
-  return Math.round(value * factor) / factor;
-}
-
 /**
  * Format a value that is already expressed in `unit`.
  *
@@ -68,19 +62,4 @@ export function formatWeight(lbs: number, unit: WeightUnit): string {
 /** Format a stored lbs value with its unit suffix, e.g. "225 lbs". */
 export function formatWeightWithUnit(lbs: number, unit: WeightUnit): string {
   return `${formatWeight(lbs, unit)} ${unit}`;
-}
-
-/**
- * Round a user-entered display value to the nearest step and return it in lbs.
- * Used by the ± steppers on the set row.
- */
-export function stepWeightInLbs(
-  currentLbs: number,
-  stepInDisplayUnits: number,
-  direction: 1 | -1,
-  unit: WeightUnit,
-): number {
-  const display = toDisplayWeight(currentLbs, unit);
-  const next = roundForDisplay(display + stepInDisplayUnits * direction, unit);
-  return Math.max(0, fromDisplayWeight(next, unit));
 }

@@ -1,17 +1,18 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { Plus } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
+import { listEquipmentForGym } from "@/features/equipment";
 import { ExercisePicker } from "@/features/exercises/components/ExercisePicker";
+import { ExerciseHistorySheet } from "@/features/history/components/ExerciseHistorySheet";
 import { emptyPlateConfig, PlateCalculatorSheet } from "@/features/plates";
 import {
-  PrSummary,
   prAlertText,
   rebuildBoardsForExercise,
   rebuildBoardsForExercises,
@@ -20,27 +21,32 @@ import {
 } from "@/features/prs";
 import { useProfile } from "@/features/profile";
 import { db } from "@/lib/db";
-import type { PlateConfig, SplitDay, WorkoutSet } from "@/lib/db-types";
+import type { PlateConfig, SplitDay, WorkoutExercise, WorkoutSet } from "@/lib/db-types";
 import { compareAlphabetical } from "@/lib/sort";
 import { ExerciseCard } from "@/features/workout/components/ExerciseCard";
 import { LiveWorkoutHeader } from "@/features/workout/components/LiveWorkoutHeader";
 import { PauseSheet } from "@/features/workout/components/PauseSheet";
+import { SupersetSheet } from "@/features/workout/components/SupersetSheet";
 import { defaultSetTypeId, resolvePrefill } from "@/features/workout/logic/prefill";
 import { computeSetTotals } from "@/features/workout/logic/totals";
 import {
   addExerciseToWorkout,
   addSet,
+  completeSuperset,
+  createSuperset,
   deleteSet,
   finishWorkout,
   listSetsForWorkout,
   listWorkoutExercises,
   loadPrefillCandidates,
+  moveSupersetMember,
   pauseWorkout,
   removeWorkoutExercise,
   resumeWorkout,
   setSetCompleted,
   updateSet,
   useActiveWorkout,
+  warmupSetTypeId,
 } from "@/features/workout";
 
 /** Fallback step and bar when nothing is configured. */
@@ -56,6 +62,8 @@ export default function LiveWorkoutPage() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pauseOpen, setPauseOpen] = useState(false);
   const [plateSetId, setPlateSetId] = useState<string | null>(null);
+  const [historyExerciseId, setHistoryExerciseId] = useState<string | null>(null);
+  const [supersetOpen, setSupersetOpen] = useState(false);
 
   const links = useLiveQuery(async () => {
     if (!workout) return [];
@@ -90,6 +98,13 @@ export default function LiveWorkoutPage() {
     if (!workout?.split_day_id) return undefined;
     return db.split_days.get(workout.split_day_id);
   }, [workout?.split_day_id]);
+  // §7.5: the picker's equipment default is what the selected gym has. No gym (or
+  // an "Other" gym) yields `null`, which means "no equipment pre-filter".
+  const defaultEquipmentIds = useLiveQuery<string[] | null>(async () => {
+    if (!workout?.gym_id) return null;
+    const available = await listEquipmentForGym(workout.gym_id);
+    return available.map((item) => item.id);
+  }, [workout?.gym_id]);
 
   const unit = profile?.weight_unit ?? "lbs";
 
@@ -120,6 +135,37 @@ export default function LiveWorkoutPage() {
 
   const totals = useMemo(() => computeSetTotals(sets ?? []), [sets]);
 
+  // §7.3: superset members grouped by their shared id, ordered by position.
+  const supersetGroups = useMemo(() => {
+    const groups = new Map<string, WorkoutExercise[]>();
+    for (const link of links ?? []) {
+      if (link.superset_id === null) continue;
+      const list = groups.get(link.superset_id) ?? [];
+      list.push(link);
+      groups.set(link.superset_id, list);
+    }
+    for (const list of groups.values()) list.sort((a, b) => a.position - b.position);
+    return groups;
+  }, [links]);
+
+  // §7.3: the workout is rendered as blocks — a standalone exercise or one superset.
+  const blocks = useMemo(() => {
+    const result: Array<{ id: string; links: WorkoutExercise[] }> = [];
+    for (const link of links ?? []) {
+      const last = result[result.length - 1];
+      if (
+        last &&
+        last.links[0].superset_id !== null &&
+        last.links[0].superset_id === link.superset_id
+      ) {
+        last.links.push(link);
+      } else {
+        result.push({ id: link.superset_id ?? link.id, links: [link] });
+      }
+    }
+    return result;
+  }, [links]);
+
   if (!workout) {
     return (
       <div className="mx-auto w-full max-w-2xl px-4 py-6">
@@ -134,13 +180,21 @@ export default function LiveWorkoutPage() {
     );
   }
 
-  if (!links || !sets || !exercises || !setTypes || !muscleGroups || !gyms) {
+  if (
+    !links ||
+    !sets ||
+    !exercises ||
+    !setTypes ||
+    !muscleGroups ||
+    !gyms ||
+    defaultEquipmentIds === undefined
+  ) {
     return <Skeleton className="m-4 h-64" />;
   }
 
   const sortedSetTypes = [...setTypes].sort((a, b) => a.sort_order - b.sort_order);
-  const workingSetType =
-    sortedSetTypes.find((type) => type.counts_for_prs) ?? sortedSetTypes[0];
+  // §7.3: an exercise's first set is a warm-up.
+  const firstSetTypeId = warmupSetTypeId(setTypes);
 
   const gymLabel =
     gyms.find((gym) => gym.id === workout.gym_id)?.name ??
@@ -169,23 +223,17 @@ export default function LiveWorkoutPage() {
     ) as PlateConfig;
   };
 
-  const handleAddExercises = async (exerciseIds: string[]) => {
-    for (const exerciseId of exerciseIds) {
-      await addExerciseToWorkout(workout.id, exerciseId);
-    }
-  };
-
   /**
    * §7.3 Add Set: copies the previous set's type and plate config, and prefills
-   * the weight using AD-11.
+   * the weight using AD-11. The first set of an exercise is a warm-up.
    */
-  const handleAddSet = async (workoutExerciseId: string, exerciseId: string) => {
+  const addSetForExercise = async (workoutExerciseId: string, exerciseId: string) => {
     const existing = setsByLink.get(workoutExerciseId) ?? [];
     const previous = existing.at(-1);
 
     const setTypeId = defaultSetTypeId(
       previous ? { setTypeId: previous.set_type_id } : undefined,
-      workingSetType.id,
+      firstSetTypeId,
     );
 
     const candidates = await loadPrefillCandidates(exerciseId, {
@@ -211,6 +259,33 @@ export default function LiveWorkoutPage() {
       reps: prefill.reps === "" ? 0 : prefill.reps,
       plateConfig: prefill.plateConfig,
     });
+  };
+
+  /**
+   * §7.3: a newly added exercise arrives ready to log — its first set is created
+   * straight away (a warm-up) and its card opens expanded.
+   */
+  const handleAddExercise = async (exerciseId: string) => {
+    const link = await addExerciseToWorkout(workout.id, exerciseId);
+    await addSetForExercise(link.id, exerciseId);
+    setOpenCards((current) => ({ ...current, [link.id]: true }));
+  };
+
+  /** §7.3: create a superset and open its first exercise. */
+  const handleCreateSuperset = async (exerciseIds: string[], rounds: number) => {
+    const created = await createSuperset({ workoutId: workout.id, exerciseIds, rounds });
+    const first = created[0];
+    if (first) setOpenCards((current) => ({ ...current, [first.id]: true }));
+  };
+
+  const handleMoveMember = async (linkId: string, direction: -1 | 1) => {
+    await moveSupersetMember(linkId, direction);
+  };
+
+  /** §7.3: complete every remaining set in a superset, then rebuild its PRs. */
+  const handleCompleteSuperset = async (supersetId: string) => {
+    const exerciseIds = await completeSuperset(supersetId);
+    for (const id of exerciseIds) await rebuildBoardsForExercise(id);
   };
 
   const handlePause = async () => {
@@ -247,11 +322,45 @@ export default function LiveWorkoutPage() {
     setId: string,
     completed: boolean,
     exerciseId: string,
+    linkId: string,
   ) => {
     await setSetCompleted(setId, completed);
 
     const records = await rebuildBoardsForExercise(exerciseId);
     if (!completed) return;
+
+    // §7.3: completing a set advances to the next superset exercise that still has
+    // work, wrapping from the last back to the first. When nothing is left, the
+    // superset completes itself.
+    const link = links.find((item) => item.id === linkId);
+    if (link?.superset_id) {
+      const group = supersetGroups.get(link.superset_id);
+      if (group) {
+        const index = group.findIndex((item) => item.id === linkId);
+        const hasIncomplete = (member: WorkoutExercise) =>
+          (setsByLink.get(member.id) ?? []).some(
+            (set) => set.id !== setId && !set.completed,
+          );
+
+        let next: WorkoutExercise | undefined;
+        for (let offset = 1; offset <= group.length; offset++) {
+          const candidate = group[(index + offset) % group.length];
+          if (hasIncomplete(candidate)) {
+            next = candidate;
+            break;
+          }
+        }
+
+        if (next) {
+          setOpenCards((current) => ({ ...current, [linkId]: false, [next.id]: true }));
+          document
+            .getElementById(`exercise-card-${next.id}`)
+            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+        } else {
+          await handleCompleteSuperset(link.superset_id);
+        }
+      }
+    }
 
     const created = recordsForSet(records, setId);
     if (created.length === 0) return;
@@ -279,67 +388,111 @@ export default function LiveWorkoutPage() {
         {links.length === 0 ? (
           <EmptyState
             title="No exercises yet"
-            description="Add the first exercise to start logging sets."
+            description="Add an exercise, or group a few into a superset."
             action={
-              <Button onClick={() => setPickerOpen(true)}>
-                <Plus aria-hidden className="h-4 w-4" />
-                Add exercise
-              </Button>
+              <div className="flex w-full gap-2">
+                <Button className="flex-1" onClick={() => setPickerOpen(true)}>
+                  <Plus aria-hidden className="h-4 w-4" />
+                  Add exercise
+                </Button>
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => setSupersetOpen(true)}
+                >
+                  New superset
+                </Button>
+              </div>
             }
           />
         ) : (
-          links.map((link) => {
-            const exercise = exercises.find((item) => item.id === link.exercise_id);
-            if (!exercise) return null;
-            return (
-              <ExerciseCard
-                key={link.id}
-                link={link}
-                exercise={exercise}
-                sets={setsByLink.get(link.id) ?? []}
-                setTypes={sortedSetTypes}
-                muscleGroups={muscleGroups}
-                unit={unit}
-                plateWeights={plateWeights}
-                open={openCards[link.id] ?? false}
-                onOpenChange={(open) =>
-                  setOpenCards((current) => ({ ...current, [link.id]: open }))
-                }
-                onAddSet={() => void handleAddSet(link.id, exercise.id)}
-                onUpdateSet={(setId, patch) => void updateSet(setId, patch)}
-                onToggleComplete={(setId, completed) => {
-                  void handleToggleComplete(setId, completed, exercise.id);
-                }}
-                onDeleteSet={(setId) => void deleteSet(setId)}
-                onRemove={() => void removeWorkoutExercise(link.id)}
-                onOpenPlateCalculator={(setId) => setPlateSetId(setId)}
-                plateConfigFor={plateConfigFor}
-                prBySetId={prBySetId}
-                scopeLabels={scopeLabels}
-                prSummary={
-                  <PrSummary
-                    records={(prBySetId ? [...prBySetId.values()].flat() : []).filter(
-                      (record) => record.exercise_id === exercise.id,
-                    )}
-                    // §7.3: the summary is for THIS gym; Overall when there is none.
-                    scope={workout.gym_id}
-                    scopeLabel={
-                      workout.gym_id
-                        ? (scopeLabels[workout.gym_id] ?? "this gym")
-                        : "Overall"
+          blocks.map((block) => {
+            const renderCard = (
+              link: WorkoutExercise,
+              superset?: { index: number; total: number },
+            ) => {
+              const exercise = exercises.find((item) => item.id === link.exercise_id);
+              if (!exercise) return null;
+              return (
+                <div key={link.id} id={`exercise-card-${link.id}`}>
+                  <ExerciseCard
+                    link={link}
+                    exercise={exercise}
+                    sets={setsByLink.get(link.id) ?? []}
+                    setTypes={sortedSetTypes}
+                    muscleGroups={muscleGroups}
+                    unit={unit}
+                    open={openCards[link.id] ?? false}
+                    onOpenChange={(open) =>
+                      setOpenCards((current) => ({ ...current, [link.id]: open }))
+                    }
+                    onAddSet={() => void addSetForExercise(link.id, exercise.id)}
+                    onUpdateSet={(setId, patch) => void updateSet(setId, patch)}
+                    onToggleComplete={(setId, completed) => {
+                      void handleToggleComplete(setId, completed, exercise.id, link.id);
+                    }}
+                    onDeleteSet={(setId) => void deleteSet(setId)}
+                    onRemove={() => void removeWorkoutExercise(link.id)}
+                    onOpenPlateCalculator={(setId) => setPlateSetId(setId)}
+                    plateConfigFor={plateConfigFor}
+                    prBySetId={prBySetId}
+                    scopeLabels={scopeLabels}
+                    onOpenHistory={() => setHistoryExerciseId(exercise.id)}
+                    superset={
+                      superset
+                        ? {
+                            index: superset.index,
+                            total: superset.total,
+                            onMoveUp: () => void handleMoveMember(link.id, -1),
+                            onMoveDown: () => void handleMoveMember(link.id, 1),
+                          }
+                        : undefined
                     }
                   />
-                }
-              />
+                </div>
+              );
+            };
+
+            if (block.links.length === 1) return renderCard(block.links[0]);
+
+            return (
+              <section
+                key={block.id}
+                className="space-y-2 rounded-card border border-hairline bg-card p-2"
+              >
+                <header className="flex items-center justify-between gap-2 px-1">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                    Superset
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleCompleteSuperset(block.id)}
+                  >
+                    <Check aria-hidden className="h-4 w-4" />
+                    Complete superset
+                  </Button>
+                </header>
+                <div className="space-y-2">
+                  {block.links.map((link, index) =>
+                    renderCard(link, { index, total: block.links.length }),
+                  )}
+                </div>
+              </section>
             );
           })
         )}
 
         {links.length > 0 && (
-          <Button variant="outline" className="w-full" onClick={() => setPickerOpen(true)}>
-            <Plus aria-hidden className="h-4 w-4" />
-            Add exercise
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" className="flex-1" onClick={() => setPickerOpen(true)}>
+              <Plus aria-hidden className="h-4 w-4" />
+              Add exercise
+            </Button>
+            <Button variant="outline" className="flex-1" onClick={() => setSupersetOpen(true)}>
+              New superset
+            </Button>
+          </div>
         )}
       </div>
 
@@ -349,8 +502,36 @@ export default function LiveWorkoutPage() {
         open={pickerOpen}
         onOpenChange={setPickerOpen}
         defaultMuscleGroupIds={splitDay?.muscle_group_ids ?? []}
-        defaultEquipmentIds={null}
-        onAdd={handleAddExercises}
+        defaultEquipmentIds={defaultEquipmentIds}
+        onAdd={handleAddExercise}
+      />
+
+      <SupersetSheet
+        // Remount per open so the filters and selection re-seed (§7.5).
+        key={supersetOpen ? "open" : "closed"}
+        open={supersetOpen}
+        onOpenChange={setSupersetOpen}
+        defaultMuscleGroupIds={splitDay?.muscle_group_ids ?? []}
+        defaultEquipmentIds={defaultEquipmentIds}
+        onCreate={handleCreateSuperset}
+      />
+
+      <ExerciseHistorySheet
+        open={historyExerciseId !== null}
+        onOpenChange={(open) => {
+          if (!open) setHistoryExerciseId(null);
+        }}
+        exerciseId={historyExerciseId ?? ""}
+        exerciseName={
+          exercises.find((item) => item.id === historyExerciseId)?.name ?? "Exercise"
+        }
+        setTypes={sortedSetTypes}
+        unit={unit}
+        // §7.3: the summary is for THIS gym; Overall when there is none.
+        scope={workout.gym_id}
+        scopeLabel={
+          workout.gym_id ? (scopeLabels[workout.gym_id] ?? "this gym") : "Overall"
+        }
       />
 
       {plateSet && (

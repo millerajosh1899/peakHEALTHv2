@@ -77,6 +77,7 @@ export function LogWeightSheet({
         >
           <Field label={`Weight (${unit})`} htmlFor="log-weight">
             <Input
+              selectOnFocus
               id="log-weight"
               type="number"
               inputMode="decimal"

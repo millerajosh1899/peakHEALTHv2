@@ -42,6 +42,7 @@ async function addWorkout(startedAt: string, weight: number) {
     workout_id: workout.id,
     exercise_id: exercise.id,
     position: 0,
+    superset_id: null,
     notes: "",
   };
   await db.workout_exercises.put(link);
