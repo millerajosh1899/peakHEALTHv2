@@ -62,7 +62,9 @@ export async function reorderSetTypes(ordered: SetType[]): Promise<void> {
 /** How many live sets use this type. Drives the delete warning (§7.9). */
 export async function countSetsUsingSetType(setTypeId: string): Promise<number> {
   return db.sets
-    .filter((set) => set.deleted_at === null && set.set_type_id === setTypeId)
+    .where("set_type_id")
+    .equals(setTypeId)
+    .and((set) => set.deleted === 0)
     .count();
 }
 
@@ -71,7 +73,7 @@ export async function countSetsUsingSetType(setTypeId: string): Promise<number> 
  * Components may not query `db` directly (AD-4).
  */
 export async function countSetsPerSetType(): Promise<Record<string, number>> {
-  const sets = await db.sets.filter((set) => set.deleted_at === null).toArray();
+  const sets = await listLive(db.sets);
   const counts: Record<string, number> = {};
   for (const set of sets) {
     counts[set.set_type_id] = (counts[set.set_type_id] ?? 0) + 1;
@@ -96,7 +98,9 @@ export async function deleteSetType(
   }
 
   const affected = await db.sets
-    .filter((set) => set.deleted_at === null && set.set_type_id === setTypeId)
+    .where("set_type_id")
+    .equals(setTypeId)
+    .and((set) => set.deleted === 0)
     .toArray();
 
   if (affected.length > 0) {

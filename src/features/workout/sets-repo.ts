@@ -7,7 +7,7 @@ import { createSetType, listSetTypes } from "@/features/set-types";
 import { db } from "@/lib/db";
 import { nowIso } from "@/lib/dates";
 import { newId } from "@/lib/ids";
-import { getLive, putRow, reorder, softDeleteRowById } from "@/lib/repo";
+import { getLive, listLiveForKeys, putRow, reorder, softDeleteRowById } from "@/lib/repo";
 import { newRow } from "@/lib/row";
 import { nameEquals } from "@/lib/sort";
 
@@ -19,7 +19,9 @@ const SETS = "sets";
 /** The workout's exercises in order. */
 export async function listWorkoutExercises(workoutId: string): Promise<WorkoutExercise[]> {
   const links = await db.workout_exercises
-    .filter((row) => row.deleted_at === null && row.workout_id === workoutId)
+    .where("workout_id")
+    .equals(workoutId)
+    .and((row) => row.deleted === 0)
     .toArray();
   return links.sort((a, b) => a.position - b.position);
 }
@@ -64,7 +66,9 @@ export async function removeWorkoutExercise(workoutExerciseId: string): Promise<
     // §7.3: a superset needs at least two exercises; dropping below that dissolves it.
     if (link.superset_id !== null) {
       const remaining = await db.workout_exercises
-        .filter((row) => row.deleted_at === null && row.superset_id === link.superset_id)
+        .where("superset_id")
+        .equals(link.superset_id)
+        .and((row) => row.deleted === 0)
         .toArray();
       if (remaining.length < 2) {
         for (const row of remaining) {
@@ -100,7 +104,9 @@ export async function updateWorkoutExerciseNotes(
 /** The sets of one workout exercise, in order. */
 export async function listSets(workoutExerciseId: string): Promise<WorkoutSet[]> {
   const sets = await db.sets
-    .filter((row) => row.deleted_at === null && row.workout_exercise_id === workoutExerciseId)
+    .where("workout_exercise_id")
+    .equals(workoutExerciseId)
+    .and((row) => row.deleted === 0)
     .toArray();
   return sets.sort((a, b) => a.position - b.position);
 }
@@ -111,9 +117,7 @@ export async function listSetsForWorkout(workoutId: string): Promise<WorkoutSet[
   const linkIds = new Set(links.map((link) => link.id));
   if (linkIds.size === 0) return [];
 
-  const sets = await db.sets
-    .filter((row) => row.deleted_at === null && linkIds.has(row.workout_exercise_id))
-    .toArray();
+  const sets = await listLiveForKeys(db.sets, "workout_exercise_id", [...linkIds]);
   return sets.sort((a, b) => a.position - b.position);
 }
 
@@ -292,12 +296,12 @@ export async function moveSupersetMember(linkId: string, direction: -1 | 1): Pro
  */
 export async function completeSuperset(supersetId: string): Promise<string[]> {
   const links = await db.workout_exercises
-    .filter((row) => row.deleted_at === null && row.superset_id === supersetId)
+    .where("superset_id")
+    .equals(supersetId)
+    .and((row) => row.deleted === 0)
     .toArray();
-  const linkIds = new Set(links.map((link) => link.id));
-  const sets = await db.sets
-    .filter((row) => row.deleted_at === null && linkIds.has(row.workout_exercise_id))
-    .toArray();
+  const linkIds = links.map((link) => link.id);
+  const sets = await listLiveForKeys(db.sets, "workout_exercise_id", linkIds);
 
   const timestamp = nowIso();
   await db.transaction("rw", db.sets, db.outbox, db.meta, async () => {

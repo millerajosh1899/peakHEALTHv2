@@ -95,23 +95,23 @@ export async function deleteExercise(id: string): Promise<void> {
  */
 export async function countWorkoutsUsingExercise(exerciseId: string): Promise<number> {
   const links = await db.workout_exercises
-    .filter((row) => row.deleted_at === null && row.exercise_id === exerciseId)
+    .where("exercise_id")
+    .equals(exerciseId)
+    .and((row) => row.deleted === 0)
     .toArray();
 
   const workoutIds = new Set(links.map((link) => link.workout_id));
   if (workoutIds.size === 0) return 0;
 
-  const workouts = await db.workouts
-    .filter((workout) => workout.deleted_at === null)
-    .toArray();
+  const workouts = await listLive(db.workouts);
   return workouts.filter((workout) => workoutIds.has(workout.id)).length;
 }
 
 /** Workout counts for every exercise at once, keyed by exercise id. */
 export async function countWorkoutsPerExercise(): Promise<Record<string, number>> {
   const [links, workouts] = await Promise.all([
-    db.workout_exercises.filter((row) => row.deleted_at === null).toArray(),
-    db.workouts.filter((row) => row.deleted_at === null).toArray(),
+    listLive(db.workout_exercises),
+    listLive(db.workouts),
   ]);
 
   const liveWorkoutIds = new Set(workouts.map((workout) => workout.id));

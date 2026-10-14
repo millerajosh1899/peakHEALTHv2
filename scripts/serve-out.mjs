@@ -95,13 +95,18 @@ createServer(async (request, response) => {
   let body = await readFile(file);
   const accept = request.headers["accept-encoding"] ?? "";
   if (COMPRESSIBLE.has(type) && (accept.includes("br") || accept.includes("gzip"))) {
-    let cached = compressedCache.get(file);
+    // Keyed by path+mtime: `out/` is rebuilt between runs, and a long-lived
+    // server (Playwright reuses it) must never serve a stale build.
+    const { mtimeMs } = await stat(file);
+    const cacheKey = `${file}@${mtimeMs}`;
+    let cached = compressedCache.get(cacheKey);
     if (!cached) {
+      compressedCache.clear();
       cached = {
         br: await brotli(body),
         gzip: await gz(body),
       };
-      compressedCache.set(file, cached);
+      compressedCache.set(cacheKey, cached);
     }
     if (accept.includes("br")) {
       headers["content-encoding"] = "br";

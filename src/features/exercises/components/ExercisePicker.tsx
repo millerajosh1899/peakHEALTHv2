@@ -7,6 +7,7 @@ import { Chip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Sheet, SheetContent } from "@/components/ui/Sheet";
 import { db } from "@/lib/db";
+import { listLive } from "@/lib/repo";
 import { ExerciseFilterControls } from "./ExerciseFilterControls";
 import { useExerciseFilters } from "../use-exercise-filters";
 
@@ -37,15 +38,15 @@ export function ExercisePicker({
   onAdd: (exerciseId: string) => Promise<unknown>;
 }) {
   const exercises = useLiveQuery(
-    () => db.exercises.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.exercises),
     [],
   );
   const muscleGroups = useLiveQuery(
-    () => db.muscle_groups.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.muscle_groups),
     [],
   );
   const equipment = useLiveQuery(
-    () => db.equipment.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.equipment),
     [],
   );
 

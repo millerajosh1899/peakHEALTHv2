@@ -6,6 +6,7 @@
  */
 import type { MuscleGroup } from "@/lib/db-types";
 import { db } from "@/lib/db";
+import { listLive } from "@/lib/repo";
 import { createNamedEntityRepo } from "@/lib/named-entity-repo";
 
 export const muscleGroupsRepo = createNamedEntityRepo<MuscleGroup>({
@@ -35,8 +36,8 @@ export async function countUsageByMuscleGroup(): Promise<
   Record<string, MuscleGroupUsage>
 > {
   const [exercises, splitDays] = await Promise.all([
-    db.exercises.filter((row) => row.deleted_at === null).toArray(),
-    db.split_days.filter((row) => row.deleted_at === null).toArray(),
+    listLive(db.exercises),
+    listLive(db.split_days),
   ]);
 
   const counts: Record<string, MuscleGroupUsage> = {};
@@ -59,15 +60,17 @@ export async function countMuscleGroupUsage(
   muscleGroupId: string,
 ): Promise<MuscleGroupUsage> {
   const [exercises, splitDays] = await Promise.all([
+    // exercises has a multi-entry `*muscle_group_ids` index — a direct seek.
     db.exercises
-      .filter(
-        (row) => row.deleted_at === null && row.muscle_group_ids.includes(muscleGroupId),
-      )
+      .where("muscle_group_ids")
+      .equals(muscleGroupId)
+      .and((row) => row.deleted === 0)
       .count(),
+    // split_days does not, so seek `deleted` and match the array in memory.
     db.split_days
-      .filter(
-        (row) => row.deleted_at === null && row.muscle_group_ids.includes(muscleGroupId),
-      )
+      .where("deleted")
+      .equals(0)
+      .and((row) => row.muscle_group_ids.includes(muscleGroupId))
       .count(),
   ]);
   return { exercises, splitDays };
@@ -80,14 +83,14 @@ export async function countMuscleGroupUsage(
 export async function deleteMuscleGroup(muscleGroupId: string): Promise<void> {
   const [exercises, splitDays] = await Promise.all([
     db.exercises
-      .filter(
-        (row) => row.deleted_at === null && row.muscle_group_ids.includes(muscleGroupId),
-      )
+      .where("muscle_group_ids")
+      .equals(muscleGroupId)
+      .and((row) => row.deleted === 0)
       .toArray(),
     db.split_days
-      .filter(
-        (row) => row.deleted_at === null && row.muscle_group_ids.includes(muscleGroupId),
-      )
+      .where("deleted")
+      .equals(0)
+      .and((row) => row.muscle_group_ids.includes(muscleGroupId))
       .toArray(),
   ]);
 

@@ -13,6 +13,7 @@ import { getNextDayForActiveSplit, listActiveSplitDays } from "@/features/splits
 import { ActiveWorkoutPrompt } from "@/features/workout/components/ActiveWorkoutPrompt";
 import { startWorkout, useActiveWorkout, type StartWorkoutInput } from "@/features/workout";
 import { db } from "@/lib/db";
+import { listLive } from "@/lib/repo";
 import { compareAlphabetical } from "@/lib/sort";
 
 const OTHER = "__other__";
@@ -32,7 +33,7 @@ export default function StartWorkoutPage() {
   const activeWorkout = useActiveWorkout();
 
   const gyms = useLiveQuery(
-    () => db.gyms.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.gyms),
     [],
   );
   const splitDays = useLiveQuery(() => listActiveSplitDays(), []);

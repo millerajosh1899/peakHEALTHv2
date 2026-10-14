@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useProfile } from "@/features/profile";
 import { computeSetTotals } from "@/features/workout/logic/totals";
 import { db } from "@/lib/db";
+import { listLive, listLiveForKeys } from "@/lib/repo";
 import { formatDateMedium, formatDuration } from "@/lib/dates";
 import { formatWeight } from "@/lib/units";
 
@@ -44,21 +45,24 @@ function SummaryContent() {
     const workout = await db.workouts.get(workoutId);
     if (!workout) return null;
 
+    // Index seeks (D-18), not table scans: `workout_id` is indexed on links and
+    // `workout_exercise_id` on sets.
     const links = (
       await db.workout_exercises
-        .filter((row) => row.deleted_at === null && row.workout_id === workoutId)
+        .where("workout_id")
+        .equals(workoutId)
+        .and((row) => row.deleted === 0)
         .toArray()
     ).sort((a, b) => a.position - b.position);
 
-    const linkIds = new Set(links.map((link) => link.id));
-    const sets = (await db.sets.filter((row) => row.deleted_at === null).toArray()).filter(
-      (set) => linkIds.has(set.workout_exercise_id),
+    const sets = await listLiveForKeys(
+      db.sets,
+      "workout_exercise_id",
+      links.map((link) => link.id),
     );
 
     const exercises = await db.exercises.toArray();
-    const muscleGroups = await db.muscle_groups
-      .filter((row) => row.deleted_at === null)
-      .toArray();
+    const muscleGroups = await listLive(db.muscle_groups);
     const gym = workout.gym_id ? await db.gyms.get(workout.gym_id) : undefined;
 
     return { workout, links, sets, exercises, muscleGroups, gym };

@@ -24,7 +24,9 @@ export const ensureGym = gymsRepo.ensure;
 /** How many live workouts reference this gym. Drives the delete warning. */
 export async function countWorkoutsUsingGym(gymId: string): Promise<number> {
   return db.workouts
-    .filter((workout) => workout.deleted_at === null && workout.gym_id === gymId)
+    .where("gym_id")
+    .equals(gymId)
+    .and((workout) => workout.deleted === 0)
     .count();
 }
 
@@ -36,7 +38,9 @@ export async function countWorkoutsUsingGym(gymId: string): Promise<number> {
  */
 export async function countWorkoutsPerGym(): Promise<Record<string, number>> {
   const workouts = await db.workouts
-    .filter((workout) => workout.deleted_at === null && workout.gym_id !== null)
+    .where("deleted")
+    .equals(0)
+    .and((workout) => workout.gym_id !== null)
     .toArray();
 
   const counts: Record<string, number> = {};
@@ -55,7 +59,9 @@ export async function countWorkoutsPerGym(): Promise<Record<string, number>> {
  */
 export async function deleteGym(gymId: string): Promise<number> {
   const affected = await db.workouts
-    .filter((workout) => workout.deleted_at === null && workout.gym_id === gymId)
+    .where("gym_id")
+    .equals(gymId)
+    .and((workout) => workout.deleted === 0)
     .toArray();
 
   await db.transaction("rw", db.workouts, db.gyms, db.outbox, db.meta, async () => {

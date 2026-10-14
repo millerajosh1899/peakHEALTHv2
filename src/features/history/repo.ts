@@ -55,10 +55,8 @@ export async function listHistoryEntries(
    * than ship a change that is 3× slower in the only environment we can measure,
    * the scan stays and `limit` only skips the summary work.
    *
-   * `deleted_at` cannot be indexed (IndexedDB will not index `null`), so a full
-   * predicate scan is the shape this schema gives us. The durable fix is an
-   * indexed non-null marker column, which is a schema version bump for a later
-   * phase.
+   * (That durable fix landed as D-18: the indexed `deleted` flag, which the
+   * reads above use. The remaining scan is over **live** rows only.)
    */
   const ordered = workouts.sort((a, b) => (a.started_at < b.started_at ? 1 : -1));
   const selected = options.limit === undefined ? ordered : ordered.slice(0, options.limit);

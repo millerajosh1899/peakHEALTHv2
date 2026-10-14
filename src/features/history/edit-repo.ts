@@ -39,7 +39,9 @@ export async function updateWorkoutScope(
   await putRow(db.workouts, "workouts", { ...workout, ...patch });
 
   const links = await db.workout_exercises
-    .filter((row) => row.deleted_at === null && row.workout_id === workout.id)
+    .where("workout_id")
+    .equals(workout.id)
+    .and((row) => row.deleted === 0)
     .toArray();
 
   for (const exerciseId of new Set(links.map((link) => link.exercise_id))) {

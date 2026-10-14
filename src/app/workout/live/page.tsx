@@ -21,6 +21,7 @@ import {
 } from "@/features/prs";
 import { useProfile } from "@/features/profile";
 import { db } from "@/lib/db";
+import { listLive } from "@/lib/repo";
 import type { PlateConfig, SplitDay, WorkoutExercise, WorkoutSet } from "@/lib/db-types";
 import { compareAlphabetical } from "@/lib/sort";
 import { ExerciseCard } from "@/features/workout/components/ExerciseCard";
@@ -78,19 +79,19 @@ export default function LiveWorkoutPage() {
     [],
   );
   const setTypes = useLiveQuery(
-    () => db.set_types.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.set_types),
     [],
   );
   const muscleGroups = useLiveQuery(
-    () => db.muscle_groups.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.muscle_groups),
     [],
   );
   const plates = useLiveQuery(
-    () => db.plates.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.plates),
     [],
   );
   const gyms = useLiveQuery(
-    () => db.gyms.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.gyms),
     [],
   );
   // §7.5: the picker's muscle-group default is the selected split day's groups.

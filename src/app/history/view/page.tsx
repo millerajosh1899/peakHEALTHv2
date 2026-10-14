@@ -20,6 +20,7 @@ import { useProfile } from "@/features/profile";
 import { deleteWorkout } from "@/features/workout";
 import { computeSetTotals } from "@/features/workout/logic/totals";
 import { db } from "@/lib/db";
+import { listLive } from "@/lib/repo";
 import { formatDateMedium, formatTimeOfDay } from "@/lib/dates";
 
 /**
@@ -46,23 +47,23 @@ function WorkoutViewContent() {
     [workoutId, refreshKey],
   );
   const setTypes = useLiveQuery(
-    () => db.set_types.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.set_types),
     [],
   );
   const muscleGroups = useLiveQuery(
-    () => db.muscle_groups.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.muscle_groups),
     [],
   );
   const gyms = useLiveQuery(
-    () => db.gyms.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.gyms),
     [],
   );
   const splitDays = useLiveQuery(
-    () => db.split_days.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.split_days),
     [],
   );
   const plates = useLiveQuery(
-    () => db.plates.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.plates),
     [],
   );
 

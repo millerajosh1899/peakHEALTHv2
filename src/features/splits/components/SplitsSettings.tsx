@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { db } from "@/lib/db";
+import { listLive } from "@/lib/repo";
 import type { Split, SplitDay } from "@/lib/db-types";
 import { compareAlphabetical } from "@/lib/sort";
 import {
@@ -32,11 +33,11 @@ export function SplitsSettings() {
   const { show } = useToast();
   const splits = useLiveQuery(() => listSplits(), []);
   const days = useLiveQuery(
-    () => db.split_days.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.split_days),
     [],
   );
   const muscleGroups = useLiveQuery(
-    () => db.muscle_groups.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.muscle_groups),
     [],
   );
 

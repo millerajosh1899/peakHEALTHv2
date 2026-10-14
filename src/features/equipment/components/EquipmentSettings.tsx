@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { db } from "@/lib/db";
+import { listLive } from "@/lib/repo";
 import { compareAlphabetical } from "@/lib/sort";
 import {
   createEquipment,
@@ -29,7 +30,7 @@ export function EquipmentSettings() {
   const { show } = useToast();
   const equipment = useLiveQuery(() => listEquipment(), []);
   const gyms = useLiveQuery(
-    () => db.gyms.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.gyms),
     [],
   );
 

@@ -31,13 +31,21 @@ export const getSplit = (id: string): Promise<Split | undefined> => getLive(db.s
 /** §7.9: the one list that follows the user's configured order, not A-Z. */
 export async function listSplitDays(splitId: string): Promise<SplitDay[]> {
   const days = await db.split_days
-    .filter((row) => row.deleted_at === null && row.split_id === splitId)
+    .where("split_id")
+    .equals(splitId)
+    .and((row) => row.deleted === 0)
     .toArray();
   return days.sort((a, b) => a.position - b.position);
 }
 
 export async function getActiveSplit(): Promise<Split | undefined> {
-  return db.splits.filter((row) => row.deleted_at === null && row.is_active).first();
+  // `is_active` is a boolean and IndexedDB cannot index booleans, so seek the
+  // `deleted` index and match the flag in memory.
+  return db.splits
+    .where("deleted")
+    .equals(0)
+    .and((row) => row.is_active)
+    .first();
 }
 
 /** Days of the active split, in order. Empty when no split is active. */
@@ -150,9 +158,10 @@ export async function getNextSplitDay(splitId: string): Promise<SplitDay | undef
 
   const dayIds = new Set(days.map((day) => day.id));
   const completed = await db.workouts
-    .filter(
+    .where("deleted")
+    .equals(0)
+    .and(
       (workout) =>
-        workout.deleted_at === null &&
         workout.status === "completed" &&
         workout.split_day_id !== null &&
         dayIds.has(workout.split_day_id),

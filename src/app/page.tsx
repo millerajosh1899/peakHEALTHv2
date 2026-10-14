@@ -20,6 +20,7 @@ import { HistoryCard, listHistoryEntries } from "@/features/history";
 import { useProfile } from "@/features/profile";
 import { getNextDayForActiveSplit } from "@/features/splits";
 import { db } from "@/lib/db";
+import { listLive } from "@/lib/repo";
 import { localDayKey, localMonthKey, nowIso } from "@/lib/dates";
 
 /** §7.1 Dashboard: metric tiles, Start Workout, and the 3 most recent workouts. */
@@ -30,7 +31,7 @@ export default function DashboardPage() {
   const [weightSheetOpen, setWeightSheetOpen] = useState(false);
 
   const workouts = useLiveQuery(
-    () => db.workouts.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.workouts),
     [],
   );
   const weights = useLiveQuery(() => listBodyWeights(), []);
@@ -39,7 +40,7 @@ export default function DashboardPage() {
   // to load every set in the database to build all 182 summaries.
   const recent = useLiveQuery(() => listHistoryEntries({ limit: 3 }), []);
   const muscleGroups = useLiveQuery(
-    () => db.muscle_groups.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.muscle_groups),
     [],
   );
 

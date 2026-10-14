@@ -10,6 +10,7 @@ import type {
   WorkoutSet,
 } from "@/lib/db-types";
 import { db } from "@/lib/db";
+import { listLive, listLiveForKeys } from "@/lib/repo";
 
 export interface WorkoutDetailExercise {
   linkId: string;
@@ -48,16 +49,21 @@ export async function loadWorkoutDetail(workoutId: string): Promise<WorkoutDetai
 
   const [links, exercises, records, gyms] = await Promise.all([
     db.workout_exercises
-      .filter((row) => row.deleted_at === null && row.workout_id === workoutId)
+      .where("workout_id")
+      .equals(workoutId)
+      .and((row) => row.deleted === 0)
       .toArray(),
     db.exercises.toArray(),
     db.pr_records.toArray(),
-    db.gyms.filter((row) => row.deleted_at === null).toArray(),
+    listLive(db.gyms),
   ]);
 
-  const linkIds = new Set(links.map((link) => link.id));
-  const sets = (await db.sets.filter((row) => row.deleted_at === null).toArray()).filter(
-    (set) => linkIds.has(set.workout_exercise_id),
+  // One index seek per link (~2ms) rather than a scan of every set in the
+  // database (~220ms at 4,500 sets, measured at 4× CPU throttle).
+  const sets = await listLiveForKeys(
+    db.sets,
+    "workout_exercise_id",
+    links.map((link) => link.id),
   );
 
   const setIds = new Set(sets.map((set) => set.id));

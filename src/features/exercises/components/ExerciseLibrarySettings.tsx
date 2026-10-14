@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { db } from "@/lib/db";
+import { listLive } from "@/lib/repo";
 import type { Exercise } from "@/lib/db-types";
 import { compareAlphabetical } from "@/lib/sort";
 import { countWorkoutsPerExercise, createExercise, listExercises, updateExercise } from "../repo";
@@ -24,11 +25,11 @@ export function ExerciseLibrarySettings() {
   const { show } = useToast();
   const exercises = useLiveQuery(() => listExercises(), []);
   const equipment = useLiveQuery(
-    () => db.equipment.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.equipment),
     [],
   );
   const muscleGroups = useLiveQuery(
-    () => db.muscle_groups.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.muscle_groups),
     [],
   );
   const usage = useLiveQuery(() => countWorkoutsPerExercise(), []);

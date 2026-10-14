@@ -21,6 +21,34 @@ export async function listLive<T extends BaseRow>(table: Table<T, string>): Prom
   return table.where("deleted").equals(0).toArray();
 }
 
+/**
+ * Live rows of `table` whose `index` matches any of `ids`, resolved as one
+ * index seek per id running in parallel.
+ *
+ * Why not `anyOf(ids)`: measured in a real browser (4× CPU, 4,500 sets), three
+ * per-key seeks take ~2ms where a full scan takes ~220ms — but Dexie's `anyOf`
+ * is pathologically slow under fake-indexeddb, which the unit tests run
+ * against. Per-key `equals` seeks are fast in BOTH environments. Why not the
+ * `deleted` index: it does not narrow anything when most rows are live (seek
+ * measured 233ms vs 218ms for the scan — no win).
+ */
+export async function listLiveForKeys<T extends BaseRow>(
+  table: Table<T, string>,
+  index: string,
+  ids: string[],
+): Promise<T[]> {
+  const chunks = await Promise.all(
+    ids.map((id) =>
+      table
+        .where(index)
+        .equals(id)
+        .and((row) => row.deleted === 0)
+        .toArray(),
+    ),
+  );
+  return chunks.flat();
+}
+
 /** Read one live row by id, treating a soft-deleted row as absent. */
 export async function getLive<T extends BaseRow>(
   table: Table<T, string>,

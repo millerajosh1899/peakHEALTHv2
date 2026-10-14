@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useProfile } from "@/features/profile";
 import { db } from "@/lib/db";
+import { listLive } from "@/lib/repo";
 import { localMonthKey } from "@/lib/dates";
 import {
   ActiveFilterChips,
@@ -57,19 +58,19 @@ export default function HistoryPage() {
 
   const entries = useLiveQuery(() => listHistoryEntries(), []);
   const gyms = useLiveQuery(
-    () => db.gyms.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.gyms),
     [],
   );
   const splitDays = useLiveQuery(
-    () => db.split_days.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.split_days),
     [],
   );
   const exercises = useLiveQuery(
-    () => db.exercises.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.exercises),
     [],
   );
   const muscleGroups = useLiveQuery(
-    () => db.muscle_groups.filter((row) => row.deleted_at === null).toArray(),
+    () => listLive(db.muscle_groups),
     [],
   );
 

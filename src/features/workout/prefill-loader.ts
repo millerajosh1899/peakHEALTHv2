@@ -29,12 +29,17 @@ export async function loadPrefillCandidates(
   exerciseId: string,
   options: { excludeWorkoutId?: string } = {},
 ): Promise<PrefillCandidate[]> {
+  // Index seeks (D-18): `deleted` on workouts, `exercise_id` on links.
   const [workouts, links] = await Promise.all([
     db.workouts
-      .filter((row) => row.deleted_at === null && row.status === "completed")
+      .where("deleted")
+      .equals(0)
+      .and((row) => row.status === "completed")
       .toArray(),
     db.workout_exercises
-      .filter((row) => row.deleted_at === null && row.exercise_id === exerciseId)
+      .where("exercise_id")
+      .equals(exerciseId)
+      .and((row) => row.deleted === 0)
       .toArray(),
   ]);
 
@@ -47,8 +52,12 @@ export async function loadPrefillCandidates(
   if (relevantLinks.length === 0) return [];
 
   const linkById = new Map(relevantLinks.map((link) => [link.id, link]));
+  // Seek the `deleted` index, then match links in memory (an `anyOf` per link
+  // id is slower in fake-indexeddb, which the unit tests run against).
   const sets = await db.sets
-    .filter((row) => row.deleted_at === null && linkById.has(row.workout_exercise_id))
+    .where("deleted")
+    .equals(0)
+    .and((row) => linkById.has(row.workout_exercise_id))
     .toArray();
 
   return sets.map((set) => {

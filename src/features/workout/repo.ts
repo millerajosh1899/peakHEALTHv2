@@ -6,7 +6,7 @@
 import type { Workout } from "@/lib/db-types";
 import { db } from "@/lib/db";
 import { nowIso } from "@/lib/dates";
-import { getLive, putRow, softDeleteRowById } from "@/lib/repo";
+import { getLive, listLiveForKeys, putRow, softDeleteRowById } from "@/lib/repo";
 import { newRow } from "@/lib/row";
 import { updateProfile } from "@/features/profile";
 import { buildWorkoutTitle } from "./logic/title";
@@ -16,11 +16,11 @@ const TABLE = "workouts";
 
 /** §8.3: at most one workout may be `active` or `paused` at a time. */
 export async function getActiveWorkout(): Promise<Workout | undefined> {
+  // Index seek on `deleted` (D-18): useActiveWorkout calls this on every page.
   return db.workouts
-    .filter(
-      (row) =>
-        row.deleted_at === null && (row.status === "active" || row.status === "paused"),
-    )
+    .where("deleted")
+    .equals(0)
+    .and((row) => row.status === "active" || row.status === "paused")
     .first();
 }
 
@@ -136,13 +136,13 @@ export async function finishWorkout(id: string): Promise<Workout | undefined> {
  */
 export async function deleteWorkout(id: string): Promise<void> {
   const links = await db.workout_exercises
-    .filter((row) => row.deleted_at === null && row.workout_id === id)
+    .where("workout_id")
+    .equals(id)
+    .and((row) => row.deleted === 0)
     .toArray();
 
-  const linkIds = new Set(links.map((link) => link.id));
-  const sets = await db.sets
-    .filter((row) => row.deleted_at === null && linkIds.has(row.workout_exercise_id))
-    .toArray();
+  const linkIds = links.map((link) => link.id);
+  const sets = await listLiveForKeys(db.sets, "workout_exercise_id", linkIds);
 
   await db.transaction(
     "rw",
@@ -163,7 +163,9 @@ export async function deleteWorkout(id: string): Promise<void> {
 /** Completed workouts, newest first. `limit` keeps the dashboard cheap. */
 export async function listCompletedWorkouts(limit?: number): Promise<Workout[]> {
   const workouts = await db.workouts
-    .filter((row) => row.deleted_at === null && row.status === "completed")
+    .where("deleted")
+    .equals(0)
+    .and((row) => row.status === "completed")
     .toArray();
 
   const sorted = workouts.sort((a, b) => (a.started_at < b.started_at ? 1 : -1));
