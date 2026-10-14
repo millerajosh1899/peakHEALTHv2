@@ -218,7 +218,7 @@ export function DataManagementSettings() {
               id="import-strategy"
               value={strategy}
               onChange={(event) => void changeStrategy(event.target.value as ImportStrategy)}
-              className="min-h-11 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
+              className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
             >
               <option value="merge">Keep mine (merge)</option>
               <option value="replace">Replace everything</option>

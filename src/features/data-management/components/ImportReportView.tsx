@@ -42,7 +42,7 @@ function NoteList({
 
   return (
     <details className="rounded-card border border-hairline">
-      <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 text-sm">
+      <summary className="flex min-h-12 cursor-pointer items-center gap-2 px-3 text-sm">
         <Icon aria-hidden className={`h-4 w-4 shrink-0 ${color}`} />
         <span className="flex-1 font-medium">{title}</span>
         <span className="tnum text-xs text-muted">{items.length}</span>

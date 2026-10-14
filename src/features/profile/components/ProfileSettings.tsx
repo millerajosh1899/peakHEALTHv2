@@ -70,7 +70,7 @@ export function ProfileSettings() {
             id="profile-avatar"
             type="file"
             accept="image/*"
-            className="block w-full text-xs text-muted file:mr-3 file:min-h-11 file:rounded-card file:border file:border-hairline file:bg-raised file:px-3 file:text-sm file:text-fg"
+            className="block w-full text-xs text-muted file:mr-3 file:min-h-12 file:rounded-card file:border file:border-hairline file:bg-raised file:px-3 file:text-sm file:text-fg"
             onChange={async (event) => {
               const file = event.target.files?.[0];
               if (!file) return;
@@ -133,7 +133,7 @@ export function ProfileSettings() {
           id="profile-gender"
           value={profile.gender}
           onChange={(event) => void save({ gender: event.target.value as Gender })}
-          className="min-h-11 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
+          className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
         >
           {GENDERS.map((gender) => (
             <option key={gender} value={gender}>

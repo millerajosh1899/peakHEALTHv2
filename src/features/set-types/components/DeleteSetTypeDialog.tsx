@@ -58,7 +58,7 @@ export function DeleteSetTypeDialog({
             id="replacement"
             value={replacementId}
             onChange={(event) => setReplacementId(event.target.value)}
-            className="min-h-11 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
+            className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
           >
             <option value="">Choose…</option>
             {others.map((type) => (

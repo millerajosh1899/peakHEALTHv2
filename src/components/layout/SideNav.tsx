@@ -48,7 +48,7 @@ export function SideNav() {
                 aria-current={active ? "page" : undefined}
                 title={collapsed ? item.label : undefined}
                 className={cn(
-                  "flex min-h-11 items-center gap-3 rounded-card px-3 text-sm font-medium",
+                  "flex min-h-12 items-center gap-3 rounded-card px-3 text-sm font-medium active:bg-raised",
                   active
                     ? "bg-accent-soft text-accent"
                     : "text-muted hover:bg-raised hover:text-fg",

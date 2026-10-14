@@ -51,7 +51,7 @@ export function SheetContent({
           </div>
           <DialogPrimitive.Close
             aria-label="Close"
-            className="-m-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-card text-muted hover:bg-raised hover:text-fg"
+            className="-m-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-card text-muted hover:bg-raised hover:text-fg active:bg-raised"
           >
             <X aria-hidden className="h-5 w-5" />
           </DialogPrimitive.Close>
@@ -90,7 +90,7 @@ export function ConfirmSheet({
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="h-11 rounded-card border border-hairline px-4 text-sm font-medium hover:bg-raised"
+              className="h-12 rounded-card border border-hairline px-4 text-sm font-medium hover:bg-raised active:bg-raised"
             >
               Cancel
             </button>
@@ -100,7 +100,7 @@ export function ConfirmSheet({
                 onConfirm();
                 onOpenChange(false);
               }}
-              className="h-11 rounded-card bg-danger px-4 text-sm font-medium text-white hover:brightness-110"
+              className="h-12 rounded-card bg-danger px-4 text-sm font-medium text-white hover:brightness-110 active:brightness-95"
             >
               {confirmLabel}
             </button>

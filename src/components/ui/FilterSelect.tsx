@@ -37,7 +37,7 @@ export function FilterSelect({
         id={id}
         value={value ?? ""}
         onChange={(event) => onChange(event.target.value || null)}
-        className="min-h-11 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
+        className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
       >
         <option value="">{anyLabel}</option>
         {sorted.map((option) => (

@@ -23,7 +23,7 @@ export function SelectTrigger({
   return (
     <SelectPrimitive.Trigger
       className={cn(
-        "flex min-h-11 w-full items-center justify-between gap-2 rounded-card border border-hairline bg-raised px-3 text-left text-sm text-fg",
+        "flex min-h-12 w-full items-center justify-between gap-2 rounded-card border border-hairline bg-raised px-3 text-left text-sm text-fg",
         "data-[placeholder]:text-muted disabled:opacity-50",
         className,
       )}
@@ -67,7 +67,7 @@ export function SelectItem({
   return (
     <SelectPrimitive.Item
       className={cn(
-        "relative flex min-h-11 cursor-default select-none items-center rounded-lg pl-3 pr-9 text-sm outline-none",
+        "relative flex min-h-12 cursor-default select-none items-center rounded-lg pl-3 pr-9 text-sm outline-none",
         "data-[highlighted]:bg-accent-soft data-[highlighted]:text-accent",
         "data-[disabled]:opacity-50",
         className,

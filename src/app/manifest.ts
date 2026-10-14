@@ -14,6 +14,9 @@ export const dynamic = "force-static";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    // Stable identity: keeps the installed app's identity intact even if
+    // start_url ever changes.
+    id: "/",
     name: "PeakHealth — Workout Ledger",
     short_name: "PeakHealth",
     description:

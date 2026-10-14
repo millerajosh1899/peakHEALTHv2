@@ -66,7 +66,7 @@ export function AppearanceSettings() {
               // the token layer resolves the right color for this button only.
               data-accent={accent}
               className={cn(
-                "flex h-11 w-11 items-center justify-center rounded-full border-2",
+                "flex h-12 w-12 items-center justify-center rounded-full border-2",
                 profile?.accent === accent ? "border-fg" : "border-transparent",
               )}
               style={{ backgroundColor: "var(--accent)" }}
@@ -115,7 +115,7 @@ function SegmentedRow<T extends string>({
             aria-pressed={selected === option.value}
             onClick={() => onSelect(option.value)}
             className={cn(
-              "min-h-11 rounded-card border px-4 text-sm font-medium capitalize",
+              "min-h-12 rounded-card border px-4 text-sm font-medium capitalize",
               selected === option.value
                 ? "border-accent bg-accent-soft text-accent"
                 : "border-hairline text-fg hover:bg-raised",

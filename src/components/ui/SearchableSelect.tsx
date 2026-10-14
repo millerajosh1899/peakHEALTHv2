@@ -56,7 +56,7 @@ export function SearchableSelect({
       <PopoverPrimitive.Trigger
         id={id}
         className={cn(
-          "flex min-h-11 w-full items-center justify-between gap-2 rounded-card border border-hairline bg-raised px-3 text-left text-sm",
+          "flex min-h-12 w-full items-center justify-between gap-2 rounded-card border border-hairline bg-raised px-3 text-left text-sm",
           !selected && "text-muted",
         )}
       >
@@ -77,7 +77,8 @@ export function SearchableSelect({
             onChange={(event) => setQuery(event.target.value)}
             placeholder={searchPlaceholder}
             aria-label="Search options"
-            className="mb-1 min-h-11 w-full rounded-lg border border-hairline bg-raised px-3 text-sm"
+            // text-base: 16px prevents iOS Safari zooming when this search field is focused.
+            className="mb-1 min-h-12 w-full rounded-lg border border-hairline bg-raised px-3 text-base"
           />
           <div className="max-h-64 overflow-y-auto">
             {visible.length === 0 ? (
@@ -95,7 +96,7 @@ export function SearchableSelect({
                       onChange(option.id);
                       close(false);
                     }}
-                    className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-raised"
+                    className="flex min-h-12 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-raised active:bg-raised"
                   >
                     <span className="min-w-0 flex-1 truncate">{option.label}</span>
                     {isSelected && <Check aria-hidden className="h-4 w-4 text-accent" />}

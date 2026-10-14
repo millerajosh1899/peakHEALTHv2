@@ -67,7 +67,7 @@ export function SetRow({
             disabled={disabled}
             onChange={(event) => onUpdate({ set_type_id: event.target.value })}
             aria-label={`Set type for set ${index + 1}`}
-            className="min-h-11 w-full min-w-0 rounded-card border border-hairline bg-raised px-1 text-xs text-fg disabled:opacity-50"
+            className="min-h-12 w-full min-w-0 rounded-card border border-hairline bg-raised px-1 text-xs text-fg disabled:opacity-50"
           >
             {setType === undefined && <option value={set.set_type_id}>—</option>}
             {setTypes.map((type) => (
@@ -94,7 +94,8 @@ export function SetRow({
               if (raw !== "" && !Number.isFinite(parsed)) return;
               onUpdate({ reps: raw === "" ? 0 : parsed });
             }}
-            className="tnum px-1 text-center font-mono text-xs"
+            // 16px minimum so iOS Safari does not zoom when the field is focused.
+            className="tnum px-1 text-center font-mono text-base"
           />
         </label>
 
@@ -121,7 +122,8 @@ export function SetRow({
               }
               onUpdate(patch);
             }}
-            className="tnum px-1 text-center font-mono text-xs"
+            // 16px minimum so iOS Safari does not zoom when the field is focused.
+            className="tnum px-1 text-center font-mono text-base"
           />
         </label>
 

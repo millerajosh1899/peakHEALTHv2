@@ -9,13 +9,15 @@ import { cn } from "@/lib/cn";
 /**
  * §6: the fixed bottom bar, which is the mobile default.
  *
- * Respects `env(safe-area-inset-bottom)` and gives every item a >=44px target.
+ * Respects `env(safe-area-inset-bottom)` and gives every item a >=48px target.
  */
 export function BottomBar() {
   const pathname = usePathname();
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-card/95 backdrop-blur">
+    // Opaque background: `backdrop-blur` costs GPU time on every scroll frame
+    // on mid-range phones, for a blur nobody can see behind a 64px bar.
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-card">
       <div className="mx-auto w-full max-w-3xl px-2 pb-safe pt-2">
         <div className="flex items-stretch justify-between gap-1">
           {NAV_ITEMS.map((item) => {
@@ -27,7 +29,7 @@ export function BottomBar() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 flex-1 flex-col items-center justify-center gap-1 rounded-card px-2 py-1 text-[11px] font-medium",
+                  "flex min-h-12 flex-1 flex-col items-center justify-center gap-1 rounded-card px-2 py-1 text-[11px] font-medium active:bg-raised",
                   active ? "text-accent" : "text-muted hover:text-fg",
                 )}
               >

@@ -82,7 +82,7 @@ export function PlatesSettings() {
             id="plate-unit"
             value={unit}
             onChange={(event) => setUnit(event.target.value as WeightUnit)}
-            className="min-h-11 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
+            className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
           >
             {UNITS.map((option) => (
               <option key={option} value={option}>

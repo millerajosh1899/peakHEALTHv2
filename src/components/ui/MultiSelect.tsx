@@ -77,7 +77,7 @@ export function MultiSelect({
       <PopoverPrimitive.Trigger
         id={id}
         className={cn(
-          "flex min-h-11 w-full items-center justify-between gap-2 rounded-card border border-hairline bg-raised px-3 text-left text-sm",
+          "flex min-h-12 w-full items-center justify-between gap-2 rounded-card border border-hairline bg-raised px-3 text-left text-sm",
           selectedLabels.length === 0 && "text-muted",
         )}
       >
@@ -99,7 +99,8 @@ export function MultiSelect({
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search…"
               aria-label="Search options"
-              className="mb-1 min-h-11 w-full rounded-lg border border-hairline bg-raised px-3 text-sm"
+              // text-base: 16px prevents iOS Safari zooming when this search field is focused.
+              className="mb-1 min-h-12 w-full rounded-lg border border-hairline bg-raised px-3 text-base"
             />
           )}
           <div className="max-h-64 overflow-y-auto">
@@ -115,7 +116,7 @@ export function MultiSelect({
                     role="option"
                     aria-selected={isSelected}
                     onClick={() => toggle(option.id)}
-                    className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-raised"
+                    className="flex min-h-12 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-raised active:bg-raised"
                   >
                     <span
                       aria-hidden

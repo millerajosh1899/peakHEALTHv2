@@ -46,6 +46,13 @@
     /* No horizontal scrolling on mobile (§6, §13). */
     overflow-x: hidden;
     -webkit-text-size-adjust: 100%;
+    /* The installed PWA must feel native: no pull-to-refresh or overscroll
+       glow leaking out of the app, no double-tap zoom delay on controls
+       (pinch-zoom still works), and no grey tap flash — components provide
+       their own :active pressed states instead. */
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {

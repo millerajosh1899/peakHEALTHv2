@@ -42,7 +42,7 @@ export function WorkoutEditPanel({
   const [busy, setBusy] = useState(false);
 
   const selectClass =
-    "min-h-11 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg";
+    "min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg";
 
   const save = async () => {
     setBusy(true);

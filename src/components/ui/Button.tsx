@@ -6,7 +6,7 @@ import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
 /**
- * §6: every tap target is at least 44px. All sizes below respect that, so a
+ * §6: every tap target is at least 48px. All sizes below respect that, so a
  * `size="sm"` button is still thumb-friendly on a phone.
  */
 const buttonVariants = cva(
@@ -15,16 +15,17 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary: "bg-accent text-accent-fg hover:brightness-110 active:brightness-95",
-        secondary: "bg-raised text-fg hover:brightness-105",
-        outline: "border border-hairline bg-transparent text-fg hover:bg-raised",
-        ghost: "bg-transparent text-fg hover:bg-raised",
-        danger: "bg-danger text-white hover:brightness-110",
+        secondary: "bg-raised text-fg hover:brightness-105 active:brightness-95",
+        outline:
+          "border border-hairline bg-transparent text-fg hover:bg-raised active:brightness-95",
+        ghost: "bg-transparent text-fg hover:bg-raised active:brightness-95",
+        danger: "bg-danger text-white hover:brightness-110 active:brightness-95",
       },
       size: {
-        sm: "h-11 px-3 text-sm",
-        md: "h-11 px-4 text-sm",
+        sm: "h-12 px-3 text-sm",
+        md: "h-12 px-4 text-sm",
         lg: "h-14 px-6 text-base",
-        icon: "h-11 w-11 shrink-0",
+        icon: "h-12 w-12 shrink-0",
       },
     },
     defaultVariants: {

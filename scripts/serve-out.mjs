@@ -12,8 +12,27 @@
  */
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
+import { brotliCompress, gzip } from "node:zlib";
+import { promisify } from "node:util";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
+
+const brotli = promisify(brotliCompress);
+const gz = promisify(gzip);
+
+/** MIME types worth compressing; Netlify serves these as br/gzip in production. */
+const COMPRESSIBLE = new Set([
+  "text/html; charset=utf-8",
+  "text/javascript; charset=utf-8",
+  "text/css; charset=utf-8",
+  "application/json",
+  "application/manifest+json",
+  "text/plain; charset=utf-8",
+  "image/svg+xml",
+]);
+
+/** path -> { br, gzip } so repeat measurements don't re-compress per request. */
+const compressedCache = new Map();
 
 const ROOT = fileURLToPath(new URL("../out/", import.meta.url));
 const PORT = Number(process.env.PORT ?? 4173);
@@ -66,12 +85,35 @@ createServer(async (request, response) => {
     return;
   }
 
-  response.writeHead(200, {
-    "content-type": MIME[extname(file)] ?? "application/octet-stream",
+  const type = MIME[extname(file)] ?? "application/octet-stream";
+  const headers = {
+    "content-type": type,
     // The service worker and the export both assume the files are current.
     "cache-control": "no-store",
-  });
-  response.end(await readFile(file));
+  };
+
+  let body = await readFile(file);
+  const accept = request.headers["accept-encoding"] ?? "";
+  if (COMPRESSIBLE.has(type) && (accept.includes("br") || accept.includes("gzip"))) {
+    let cached = compressedCache.get(file);
+    if (!cached) {
+      cached = {
+        br: await brotli(body),
+        gzip: await gz(body),
+      };
+      compressedCache.set(file, cached);
+    }
+    if (accept.includes("br")) {
+      headers["content-encoding"] = "br";
+      body = cached.br;
+    } else {
+      headers["content-encoding"] = "gzip";
+      body = cached.gzip;
+    }
+  }
+
+  response.writeHead(200, headers);
+  response.end(body);
 }).listen(PORT, () => {
   console.log(`serving out/ on http://localhost:${PORT}`);
 });

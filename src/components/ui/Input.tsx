@@ -18,7 +18,8 @@ export function Input({
   return (
     <input
       className={cn(
-        "min-h-11 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg",
+        // 48px target; text-base (16px) so iOS Safari does not zoom on focus.
+        "min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-base text-fg",
         "placeholder:text-muted disabled:opacity-50",
         className,
       )}
@@ -39,7 +40,7 @@ export function Textarea({
   return (
     <textarea
       className={cn(
-        "min-h-24 w-full rounded-card border border-hairline bg-raised p-3 text-sm text-fg",
+        "min-h-24 w-full rounded-card border border-hairline bg-raised p-3 text-base text-fg",
         "placeholder:text-muted disabled:opacity-50",
         className,
       )}

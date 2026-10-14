@@ -36,7 +36,7 @@ export function CollapsibleHeader({
   const trigger = (
     <CollapsibleTrigger
       className={cn(
-        "group flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-left",
+        "group flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left",
         // Beside an action the trigger shares the row, so it has to be able to shrink.
         action && "min-w-0 flex-1 pr-1",
         className,

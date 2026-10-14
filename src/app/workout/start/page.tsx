@@ -98,7 +98,7 @@ export default function StartWorkoutPage() {
             id="start-gym"
             value={resolvedGymId}
             onChange={(event) => setGymChoice(event.target.value)}
-            className="min-h-11 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
+            className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
           >
             <option value="">No gym</option>
             {sortedGyms.map((gym) => (
@@ -134,7 +134,7 @@ export default function StartWorkoutPage() {
             id="start-focus"
             value={resolvedFocusDayId}
             onChange={(event) => setFocusChoice(event.target.value)}
-            className="min-h-11 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
+            className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
           >
             {splitDays.length === 0 && <option value="">Custom workout</option>}
             {splitDays.map((day) => (

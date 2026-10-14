@@ -105,7 +105,7 @@ export function ExerciseForm({
               id="exercise-type"
               value={type}
               onChange={(event) => setType(event.target.value as ExerciseType)}
-              className="min-h-11 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
+              className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
             >
               {(Object.keys(TYPE_LABELS) as ExerciseType[]).map((value) => (
                 <option key={value} value={value}>
@@ -120,7 +120,7 @@ export function ExerciseForm({
               id="exercise-equipment"
               value={equipmentId}
               onChange={(event) => setEquipmentId(event.target.value)}
-              className="min-h-11 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
+              className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
             >
               <option value="">None</option>
               {equipmentOptions.map((option) => (
@@ -184,7 +184,7 @@ export function ExerciseForm({
                     id="exercise-plate-mode"
                     value={plateMode}
                     onChange={(event) => setPlateMode(event.target.value as PlateMode)}
-                    className="min-h-11 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
+                    className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
                   >
                     {(Object.keys(PLATE_MODE_LABELS) as PlateMode[]).map((value) => (
                       <option key={value} value={value}>
