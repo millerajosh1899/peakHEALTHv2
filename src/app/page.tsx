@@ -35,7 +35,9 @@ export default function DashboardPage() {
   );
   const weights = useLiveQuery(() => listBodyWeights(), []);
   const nextDay = useLiveQuery(() => getNextDayForActiveSplit(), []);
-  const recent = useLiveQuery(() => listHistoryEntries(), []);
+  // Only three cards are shown, so only three workouts are summarised. This used
+  // to load every set in the database to build all 182 summaries.
+  const recent = useLiveQuery(() => listHistoryEntries({ limit: 3 }), []);
   const muscleGroups = useLiveQuery(
     () => db.muscle_groups.filter((row) => row.deleted_at === null).toArray(),
     [],
@@ -152,13 +154,13 @@ export default function DashboardPage() {
                 muscleGroupNames={muscleGroupNames}
               />
             ))}
-            {recent.length > 3 && (
+            {completed.length > 3 && (
               <Button
                 variant="ghost"
                 className="w-full"
                 onClick={() => router.push("/history/")}
               >
-                View all {recent.length} workouts
+                View all {completed.length} workouts
               </Button>
             )}
           </div>

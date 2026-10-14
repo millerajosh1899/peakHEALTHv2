@@ -5,7 +5,7 @@ import { AnalyticsSection } from "./AnalyticsSection";
 import { useSectionState } from "../useSectionState";
 import { cardioByPeriod, equipmentUsage, trainingLoad } from "../logic/aggregations-load";
 import { buildBodyWeightSeries } from "../logic/body-weight";
-import { flattenSets } from "../logic/flatten";
+import { flattenSets, NO_FACTS } from "../logic/flatten";
 import { toAnalyticsFilters } from "../logic/section-filters";
 import { BodyWeightPanel } from "./dashboards/BodyWeightPanel";
 import { CardioPanel } from "./dashboards/CardioPanel";
@@ -16,10 +16,11 @@ import type { SectionProps } from "./sections-a";
 /** A5 Training Load Trends. */
 export function TrainingLoadSection({ snapshot, options, unit, today }: SectionProps) {
   const [state, setState] = useSectionState("a5");
+  const [open, setOpen] = useState(false);
 
   const facts = useMemo(
-    () => flattenSets(snapshot, toAnalyticsFilters(state, today)),
-    [snapshot, state, today],
+    () => (open ? flattenSets(snapshot, toAnalyticsFilters(state, today)) : NO_FACTS),
+    [open, snapshot, state, today],
   );
 
   const durations = useMemo(
@@ -42,6 +43,8 @@ export function TrainingLoadSection({ snapshot, options, unit, today }: SectionP
       options={options}
       state={state}
       onStateChange={setState}
+      open={open}
+      onOpenChange={setOpen}
     >
       <TrainingLoadPanel rows={rows} view={state.view} unit={unit} />
     </AnalyticsSection>
@@ -51,11 +54,12 @@ export function TrainingLoadSection({ snapshot, options, unit, today }: SectionP
 /** A6 Equipment Usage. */
 export function EquipmentSection({ snapshot, options, names, unit, today }: SectionProps) {
   const [state, setState] = useSectionState("a6");
+  const [open, setOpen] = useState(false);
   const [metric, setMetric] = useState<"sets" | "volume">("sets");
 
   const facts = useMemo(
-    () => flattenSets(snapshot, toAnalyticsFilters(state, today)),
-    [snapshot, state, today],
+    () => (open ? flattenSets(snapshot, toAnalyticsFilters(state, today)) : NO_FACTS),
+    [open, snapshot, state, today],
   );
   const rows = useMemo(() => equipmentUsage(facts), [facts]);
 
@@ -69,6 +73,8 @@ export function EquipmentSection({ snapshot, options, names, unit, today }: Sect
       options={options}
       state={state}
       onStateChange={setState}
+      open={open}
+      onOpenChange={setOpen}
     >
       <EquipmentPanel
         rows={rows}
@@ -85,13 +91,16 @@ export function EquipmentSection({ snapshot, options, names, unit, today }: Sect
 /** A7 Cardio. */
 export function CardioSection({ snapshot, options, names, today }: SectionProps) {
   const [state, setState] = useSectionState("a7");
+  const [open, setOpen] = useState(false);
 
   const facts = useMemo(
     () =>
-      flattenSets(snapshot, toAnalyticsFilters(state, today)).filter(
-        (fact) => fact.exerciseType === "cardio",
-      ),
-    [snapshot, state, today],
+      open
+        ? flattenSets(snapshot, toAnalyticsFilters(state, today)).filter(
+            (fact) => fact.exerciseType === "cardio",
+          )
+        : NO_FACTS,
+    [open, snapshot, state, today],
   );
   const rows = useMemo(() => cardioByPeriod(facts, state.grain), [facts, state.grain]);
 
@@ -105,6 +114,8 @@ export function CardioSection({ snapshot, options, names, today }: SectionProps)
       options={options}
       state={state}
       onStateChange={setState}
+      open={open}
+      onOpenChange={setOpen}
     >
       <CardioPanel rows={rows} view={state.view} exerciseNames={names.exercises} />
     </AnalyticsSection>
@@ -114,9 +125,12 @@ export function CardioSection({ snapshot, options, names, today }: SectionProps)
 /** A8 Body Weight Trend. */
 export function BodyWeightSection({ options, unit, bodyWeights }: SectionProps) {
   const [state, setState] = useSectionState("a8");
+  const [open, setOpen] = useState(false);
 
   // §7.8 A8: a date range only — body weight is not a training metric.
   const points = useMemo(() => {
+    if (!open) return [];
+
     const inRange = bodyWeights.filter((entry) => {
       const day = entry.measuredAt.slice(0, 10);
       if (state.preset === "Custom") {
@@ -127,7 +141,7 @@ export function BodyWeightSection({ options, unit, bodyWeights }: SectionProps) 
       return true;
     });
     return buildBodyWeightSeries(inRange);
-  }, [bodyWeights, state.preset, state.from, state.to]);
+  }, [open, bodyWeights, state.preset, state.from, state.to]);
 
   return (
     <AnalyticsSection
@@ -139,6 +153,8 @@ export function BodyWeightSection({ options, unit, bodyWeights }: SectionProps) 
       options={options}
       state={state}
       onStateChange={setState}
+      open={open}
+      onOpenChange={setOpen}
     >
       <BodyWeightPanel points={points} view={state.view} unit={unit} />
     </AnalyticsSection>

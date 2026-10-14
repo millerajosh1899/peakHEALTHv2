@@ -1,6 +1,7 @@
 /**
- * `flattenSets` — the one denormalized fact source every analytics dashboard is
- * built on (§7.8). **Pure**: no React, no database.
+ * The one denormalized fact source every analytics dashboard is built on (§7.8).
+ *
+ * **Pure**: no React, no database.
  *
  * "All aggregations are pure functions in `/src/features/analytics/logic`, built
  *  on one shared `flattenSets(workouts, filters)` that returns denormalized set
@@ -9,6 +10,15 @@
  *
  * Filtering happens here rather than in each dashboard, so "analytics over 10k
  * sets renders in < 300 ms" is one memoized pass instead of eight.
+ *
+ * Performance notes, all measured against the real 8,296-set backup:
+ *
+ * - The indexes are cached per snapshot (see `derivedCache`), so the eight
+ *   sections share one pass of map-building instead of eight.
+ * - The local day key is computed **per workout** (182) rather than per set
+ *   (8,296) — see `dayByWorkout`.
+ * - A collapsed section passes `NO_FACTS` and does no work at all; only open
+ *   sections flatten.
  */
 import type {
   Exercise,
@@ -80,9 +90,67 @@ export const EMPTY_ANALYTICS_FILTERS: AnalyticsFilters = {
   setTypeId: null,
 };
 
+/**
+ * A shared empty result, so a **collapsed** dashboard allocates nothing.
+ *
+ * Gating `flattenSets` is enough to make a closed section free: the aggregations
+ * downstream are linear in the number of facts, so running them over an empty
+ * array costs nothing measurable. Read-only by convention — every consumer maps
+ * or filters into a new array rather than mutating this one.
+ */
+export const NO_FACTS: SetFact[] = [];
+
 /** Round away floating-point noise at display precision. */
 export function round2(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+/** The lookups `flattenSets` needs, derived from a snapshot. */
+interface DerivedIndex {
+  exerciseById: Map<string, Exercise>;
+  workoutById: Map<string, Workout>;
+  /** Local day key per workout — computed once per workout, not once per set. */
+  dayByWorkout: Map<string, string>;
+  linkById: Map<string, WorkoutExercise>;
+}
+
+/**
+ * Indexes are cached per snapshot object.
+ *
+ * `AnalyticsContent` renders eight sections, each of which calls `flattenSets`
+ * with its own filters. Without this cache every call rebuilt the same three maps
+ * (228 exercises, 1,993 links, 182 workouts) and recomputed the day key for all
+ * 8,296 sets. A `WeakMap` keyed on the snapshot means the indexes are rebuilt only
+ * when `useLiveQuery` hands back a genuinely new snapshot, and the entry is
+ * collectable as soon as the old one is dropped.
+ */
+const derivedCache = new WeakMap<AnalyticsSnapshot, DerivedIndex>();
+
+function deriveIndex(snapshot: AnalyticsSnapshot): DerivedIndex {
+  const cached = derivedCache.get(snapshot);
+  if (cached) return cached;
+
+  const exerciseById = new Map(snapshot.exercises.map((exercise) => [exercise.id, exercise]));
+
+  const workoutById = new Map<string, Workout>();
+  const dayByWorkout = new Map<string, string>();
+
+  for (const workout of snapshot.workouts) {
+    if (workout.deleted_at !== null || workout.status !== "completed") continue;
+    workoutById.set(workout.id, workout);
+    dayByWorkout.set(workout.id, localDayKey(workout.started_at));
+  }
+
+  const linkById = new Map<string, WorkoutExercise>();
+  for (const link of snapshot.workoutExercises) {
+    if (link.deleted_at !== null) continue;
+    if (!workoutById.has(link.workout_id)) continue;
+    linkById.set(link.id, link);
+  }
+
+  const index = { exerciseById, workoutById, dayByWorkout, linkById };
+  derivedCache.set(snapshot, index);
+  return index;
 }
 
 /**
@@ -97,20 +165,7 @@ export function flattenSets(
   snapshot: AnalyticsSnapshot,
   filters: AnalyticsFilters = EMPTY_ANALYTICS_FILTERS,
 ): SetFact[] {
-  const exerciseById = new Map(snapshot.exercises.map((exercise) => [exercise.id, exercise]));
-
-  const liveWorkouts = new Map(
-    snapshot.workouts
-      .filter((workout) => workout.deleted_at === null && workout.status === "completed")
-      .map((workout) => [workout.id, workout]),
-  );
-
-  const linkById = new Map<string, WorkoutExercise>();
-  for (const link of snapshot.workoutExercises) {
-    if (link.deleted_at !== null) continue;
-    if (!liveWorkouts.has(link.workout_id)) continue;
-    linkById.set(link.id, link);
-  }
+  const { exerciseById, workoutById, dayByWorkout, linkById } = deriveIndex(snapshot);
 
   const facts: SetFact[] = [];
 
@@ -119,12 +174,12 @@ export function flattenSets(
 
     const link = linkById.get(set.workout_exercise_id);
     if (!link) continue;
-    const workout = liveWorkouts.get(link.workout_id);
+    const workout = workoutById.get(link.workout_id);
     if (!workout) continue;
     const exercise = exerciseById.get(link.exercise_id);
     if (!exercise) continue;
 
-    const day = localDayKey(workout.started_at);
+    const day = dayByWorkout.get(workout.id) as string;
 
     // ---- filters, AND-combined
     if (filters.from && day < filters.from) continue;

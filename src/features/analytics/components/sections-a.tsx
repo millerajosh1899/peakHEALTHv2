@@ -11,7 +11,7 @@ import {
   muscleByPeriod,
   workoutMetrics,
 } from "../logic/aggregations";
-import { flattenSets, type AnalyticsSnapshot } from "../logic/flatten";
+import { flattenSets, NO_FACTS, type AnalyticsSnapshot } from "../logic/flatten";
 import { toAnalyticsFilters } from "../logic/section-filters";
 import { ExerciseProgressPanel } from "./dashboards/ExerciseProgressPanel";
 import { MuscleGroupsPanel } from "./dashboards/MuscleGroupsPanel";
@@ -37,14 +37,17 @@ export interface SectionProps {
   bodyWeights: Array<{ measuredAt: string; weight: number }>;
 }
 
-/** A1 Exercise Progress. */
+/** A1 Exercise Progress. Open by default, so it is the one section that always runs. */
 export function ExerciseProgressSection({ snapshot, options, names, unit, today }: SectionProps) {
   const [state, setState] = useSectionState("a1");
+  const [open, setOpen] = useState(true);
   const [series, setSeries] = useState<"bestWeight" | "e1rm" | "volume">("bestWeight");
 
+  // A collapsed dashboard does no work: `flattenSets` is the one expensive step,
+  // and every aggregation below it is linear in the facts it returns.
   const facts = useMemo(
-    () => flattenSets(snapshot, toAnalyticsFilters(state, today)),
-    [snapshot, state, today],
+    () => (open ? flattenSets(snapshot, toAnalyticsFilters(state, today)) : NO_FACTS),
+    [open, snapshot, state, today],
   );
 
   const rows = useMemo(
@@ -61,11 +64,12 @@ export function ExerciseProgressSection({ snapshot, options, names, unit, today 
       code="A1"
       title="Exercise Progress"
       description="Top-set weight, estimated 1RM and session volume over time"
-      defaultOpen
       filters={["date", "exercise", "gym", "setType"]}
       options={options}
       state={state}
       onStateChange={setState}
+      open={open}
+      onOpenChange={setOpen}
     >
       {!state.exerciseId ? (
         <p className="text-sm text-muted">Choose an exercise above to see its progress.</p>
@@ -86,6 +90,7 @@ export function ExerciseProgressSection({ snapshot, options, names, unit, today 
 /** A2 PR Board & History. */
 export function PrBoardSection({ options, names, unit, prRecords }: SectionProps) {
   const [state, setState] = useSectionState("a2");
+  const [open, setOpen] = useState(false);
 
   // §7.8 A2: the gym filter selects Overall or one gym's board.
   const scope = state.gymId ?? "overall";
@@ -109,6 +114,8 @@ export function PrBoardSection({ options, names, unit, prRecords }: SectionProps
       options={options}
       state={state}
       onStateChange={setState}
+      open={open}
+      onOpenChange={setOpen}
     >
       {!state.exerciseId ? (
         <p className="text-sm text-muted">Choose an exercise above to see its PR board.</p>
@@ -127,10 +134,11 @@ export function PrBoardSection({ options, names, unit, prRecords }: SectionProps
 /** A3 Muscle Groups. */
 export function MuscleGroupsSection({ snapshot, options, names, unit, today }: SectionProps) {
   const [state, setState] = useSectionState("a3");
+  const [open, setOpen] = useState(false);
 
   const facts = useMemo(
-    () => flattenSets(snapshot, toAnalyticsFilters(state, today)),
-    [snapshot, state, today],
+    () => (open ? flattenSets(snapshot, toAnalyticsFilters(state, today)) : NO_FACTS),
+    [open, snapshot, state, today],
   );
 
   const rows = useMemo(() => muscleBreakdown(facts), [facts]);
@@ -146,6 +154,8 @@ export function MuscleGroupsSection({ snapshot, options, names, unit, today }: S
       options={options}
       state={state}
       onStateChange={setState}
+      open={open}
+      onOpenChange={setOpen}
     >
       <MuscleGroupsPanel
         rows={rows}
@@ -161,11 +171,12 @@ export function MuscleGroupsSection({ snapshot, options, names, unit, today }: S
 /** A4 Workout Metrics. */
 export function WorkoutMetricsSection({ snapshot, options, names, unit, today }: SectionProps) {
   const [state, setState] = useSectionState("a4");
+  const [open, setOpen] = useState(false);
   const [metric, setMetric] = useState<"volume" | "duration" | "reps">("volume");
 
   const facts = useMemo(
-    () => flattenSets(snapshot, toAnalyticsFilters(state, today)),
-    [snapshot, state, today],
+    () => (open ? flattenSets(snapshot, toAnalyticsFilters(state, today)) : NO_FACTS),
+    [open, snapshot, state, today],
   );
   const rows = useMemo(() => workoutMetrics(facts), [facts]);
 
@@ -185,6 +196,8 @@ export function WorkoutMetricsSection({ snapshot, options, names, unit, today }:
       options={options}
       state={state}
       onStateChange={setState}
+      open={open}
+      onOpenChange={setOpen}
     >
       <WorkoutMetricsPanel
         rows={rows}

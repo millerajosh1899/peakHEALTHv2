@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   Collapsible,
   CollapsibleContent,
@@ -16,17 +16,21 @@ import type { SectionState } from "../useSectionState";
  *
  * The filter bar and the toggle live in the header area so a dashboard's controls
  * are in the same place on every section.
+ *
+ * `open` is **controlled by the section** rather than held here, which lets a
+ * section skip its own aggregation while collapsed — see `sections-a`/`sections-b`.
  */
 export function AnalyticsSection({
   id,
   code,
   title,
   description,
-  defaultOpen = false,
   filters,
   options,
   state,
   onStateChange,
+  open,
+  onOpenChange,
   children,
 }: {
   id: string;
@@ -34,19 +38,18 @@ export function AnalyticsSection({
   code: string;
   title: string;
   description: string;
-  defaultOpen?: boolean;
   filters: FilterKey[];
   options: FilterOptions;
   state: SectionState;
   onStateChange: (patch: Partial<SectionState>) => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
-
   return (
     <Collapsible
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={onOpenChange}
       className="card-edge rounded-card border border-hairline bg-card"
     >
       <CollapsibleHeader

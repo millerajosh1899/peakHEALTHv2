@@ -395,6 +395,75 @@ the remainder. `Pending` now carries its own `strategy`, the confirm button uses
 that, and changing the dropdown rebuilds the preview so the counts shown are always
 the counts that will be written.
 
+## D-16 — Navigation performance: measure, then fix the shape of the work
+
+**Context.** Analytics took over 2 s to open on the real 8,296-set backup, and the
+other routes felt slow too. Measured with a probe that imports the real file into
+`fake-indexeddb`, before any change:
+
+| step | ms |
+|---|---|
+| `loadAnalyticsSnapshot` (one of five queries) | 199 |
+| `flattenSets` ×1 | 84 |
+| **`flattenSets` ×8** | **447** |
+| raw `sets` table scan | 150 |
+
+### What was actually wrong
+
+1. **The eight dashboards each flattened the whole database.** `flattenSets` was
+   called in a `useMemo` in the *section* component, which is the parent of
+   `AnalyticsSection` — so it ran whether the section was open or not. Seven of
+   eight flattens were for collapsed sections nobody was looking at.
+2. **The page made five separate queries** that re-read `exercises` three times,
+   `workouts` twice and `gyms`/`muscle_groups`/`equipment` twice each, and gated
+   the first paint on the slowest of the five.
+3. **`localDayKey` used date-fns `format`**, which rebuilds its formatter on every
+   call (~5 µs), and `flattenSets` called it **inside the per-set loop** — 8,296
+   calls per flatten instead of 182 (once per workout).
+4. **The dashboard read every set to render three cards.**
+
+### What changed
+
+- `flattenSets` caches its derived indexes (exercises, links, workouts, and the
+  day per workout) in a `WeakMap` keyed on the snapshot object, so the eight
+  sections share one pass of map-building and invalidation follows `useLiveQuery`
+  for free.
+- `AnalyticsSection` takes `open` as a controlled prop, and each section gates its
+  flatten on it. Collapsed dashboards now cost nothing, which also means opening
+  one is instant.
+- `loadAnalyticsData` reads each table exactly once and assembles all five shapes.
+- `localDayKey`/`localMonthKey` are hand-rolled from the local date getters, with
+  `dates.test.ts` pinning them to date-fns's output so the optimisation cannot
+  change what a "day" means.
+- `listHistoryEntries({ limit })` only summarises the newest N workouts.
+
+**Result on the same data:** DB load 495 ms → **209 ms**; the page's flattening
+447 ms → **9 ms**. Roughly 940 ms → 250 ms of work, plus a faster `localDayKey` on
+every other route.
+
+### One optimisation deliberately not taken
+
+Narrowing the history child reads with
+`db.sets.where("workout_exercise_id").anyOf(linkIds)` looks like the obvious win,
+and in a browser it probably is — a real IndexedDB resolves `anyOf` as a union of
+index cursors. But measured under `fake-indexeddb`, which walks the index once per
+key, it took **887 ms for ~30 keys against 276 ms for the full table scan**.
+
+Shipping a change that is 3× slower in the only environment we can measure, on the
+strength of an unverifiable assumption about the target environment, is precisely
+the mistake this project keeps making. The scan stays, the reason is recorded at
+the call site, and the durable fix is noted: `deleted_at` cannot be indexed because
+IndexedDB will not index `null`, so a full predicate scan is the shape this schema
+imposes. An indexed non-null marker column would fix it properly, and that is a
+schema version bump for a later phase.
+
+**Lesson.** The wins came from doing *less work* — one query instead of five, one
+flatten instead of eight, one date parse per workout instead of per set — not from
+micro-optimising the work that was already happening. Measure first: two of the
+four causes were invisible from reading the code, and the "obvious" index
+optimisation measured *worse*.
+
+
 
 
 
