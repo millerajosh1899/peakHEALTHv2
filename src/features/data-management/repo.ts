@@ -12,6 +12,8 @@ import { enqueueOutbox, getStorageMode } from "@/lib/sync/outbox";
 import type { Profile } from "@/lib/db-types";
 import { rebuildAllBoards } from "@/features/prs/repo";
 import { listLive } from "@/lib/repo";
+import { newRow } from "@/lib/row";
+import { DEFAULT_PROFILE_FIELDS } from "@/lib/seed";
 import type { ExistingRows, ImportPlan, ImportStrategy } from "./logic/types";
 import type { Snapshot } from "./logic/v2-json-export";
 
@@ -102,6 +104,41 @@ function planWrites(plan: ImportPlan): Array<[string, unknown[]]> {
   ];
 }
 
+/** True when a plan's profile is a whole row rather than a few settings. */
+function isCompleteProfile(profile: Partial<Profile>): profile is Profile {
+  return Boolean(profile.id && profile.created_at && profile.updated_at);
+}
+
+/**
+ * Turn a plan's profile into a row that is safe to `put`.
+ *
+ * This is the one plan field that can be **partial**: a v1 export carries only
+ * four settings (unit, theme, accent, nav orientation) with no id, and putting
+ * that directly throws `DataError: Evaluating the object store's key path did not
+ * yield a value`.
+ *
+ * `profiles` holds a single row, so an incoming complete row replaces the stored
+ * values but keeps the stored row's identity — otherwise a merge import would
+ * leave two profiles behind.
+ */
+function resolveProfileRow(
+  partial: Partial<Profile>,
+  existing: Profile | undefined,
+): Profile {
+  if (isCompleteProfile(partial) && !existing) return partial;
+
+  const base = existing ?? { ...newRow(), ...DEFAULT_PROFILE_FIELDS };
+
+  return {
+    ...base,
+    ...partial,
+    id: base.id,
+    user_id: base.user_id,
+    created_at: base.created_at,
+    updated_at: nowIso(),
+  };
+}
+
 /**
  * Apply a plan.
  *
@@ -125,11 +162,19 @@ export async function applyPlan(
     "rw",
     [...IMPORT_TABLES.map((name) => db.table(name)), db.meta, db.outbox],
     async () => {
+      const existingProfile = (await db.profiles.toCollection().first()) as Profile | undefined;
+
       if (strategy === "replace") {
         await clearImportTables();
-        if (plan.profile) {
-          await db.profiles.put(plan.profile as Profile);
-        }
+      }
+
+      // `replace` has just emptied the table, so the plan's profile stands alone
+      // (and a complete one is restored verbatim). `merge` folds it into the row
+      // already there, because `profiles` only ever holds one.
+      if (plan.profile) {
+        await db.profiles.put(
+          resolveProfileRow(plan.profile, strategy === "replace" ? undefined : existingProfile),
+        );
       }
 
       for (const [name, rows] of planWrites(plan)) {

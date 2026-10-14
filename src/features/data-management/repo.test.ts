@@ -1,11 +1,21 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { db } from "@/lib/db";
 import { nowIso } from "@/lib/dates";
+import { listLive } from "@/lib/repo";
 import { ensureSeeded } from "@/lib/seed";
+import { planImport } from "./logic/plan-import";
 import { buildV2Json, serialiseV2Json } from "./logic/v2-json-export";
 import { importV2Json } from "./logic/v2-json-import";
 import { emptyExisting } from "./logic/types";
 import { applyPlan, readExistingRows, readSnapshot, resetDatabase } from "./repo";
+
+const SAMPLE_V1_JSON = join(
+  process.cwd(),
+  "docs/samples",
+  "peakhealth_backup_2026-10-12.json",
+);
 
 /**
  * Integration tests for the apply layer (§10, PR-11).
@@ -216,5 +226,72 @@ describe("data management apply layer (§10)", () => {
     expect(after.exercises).toHaveLength(0);
     expect(after.sets).toHaveLength(0);
     expect(await db.pr_records.count()).toBe(0);
+  });
+});
+
+/**
+ * The bug this pins: a v1 export carries only four profile settings and **no
+ * `id`**, and `applyPlan` used to `put` that object straight into `profiles`.
+ * IndexedDB rejects it with
+ * `DataError: Evaluating the object store's key path did not yield a value`,
+ * which is the error the user hit importing their real 2.5 MB backup.
+ */
+describe("v1 import through Dexie (regression)", () => {
+  beforeEach(async () => {
+    await db.delete();
+    await db.open();
+    await ensureSeeded();
+  });
+
+  it(
+    "applies the real sample file, whose profile is only a partial row",
+    async () => {
+      const result = planImport(readFileSync(SAMPLE_V1_JSON, "utf8"), emptyExisting(), "replace");
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      // The shape that broke it: settings, but no row identity.
+      expect(result.plan.profile).toBeDefined();
+      expect((result.plan.profile as { id?: string }).id).toBeUndefined();
+
+      await applyPlan(result.plan, "replace");
+
+      const profile = await db.profiles.toCollection().first();
+      expect(profile?.id).toBeTruthy();
+      expect(profile?.weight_unit).toBeTruthy();
+
+      // The whole file landed, not just the profile.
+      expect((await listLive(db.workouts)).length).toBe(result.plan.workouts.length);
+      expect((await listLive(db.sets)).length).toBe(result.plan.sets.length);
+      expect((await listLive(db.exercises)).length).toBe(result.plan.exercises.length);
+    },
+    // The real file is 2.5 MB / ~8,300 sets and this is an integration test, so a
+    // generous budget keeps it stable on a slow machine. It runs in ~1 s.
+    15_000,
+  );
+
+  it("folds a partial profile into the existing row instead of adding a second", async () => {
+    const v1 = JSON.stringify({
+      settings: { unit: "kg", darkMode: true, theme: "emerald", navigationType: "side" },
+      exercises: [],
+      history: [],
+      weightLogs: [],
+    });
+
+    const first = planImport(v1, emptyExisting(), "merge");
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    await applyPlan(first.plan, "merge");
+
+    // A second import of the same settings must not leave two profile rows.
+    const second = planImport(v1, await readExistingRows(), "merge");
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+    await applyPlan(second.plan, "merge");
+
+    expect(await db.profiles.count()).toBe(1);
+    const profile = await db.profiles.toCollection().first();
+    expect(profile?.weight_unit).toBe("kg");
+    expect(profile?.theme_mode).toBe("dark");
   });
 });

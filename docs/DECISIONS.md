@@ -266,4 +266,63 @@ says so explicitly.
 the `putRow` helper, because `putRow` bumps `updated_at`. A restore must reproduce
 the original rows, and that is precisely what the round-trip test asserts.
 
+## D-14 — A plan's profile may be partial, and PR rebuilds must be single-pass
+
+Two bugs found by importing the user's real 2.5 MB backup through the UI. Both
+were invisible to the pure tests and only appeared against real data and a real
+database.
+
+### A partial profile cannot be `put` directly
+
+**Symptom.** `DataError: Failed to execute 'put' on 'IDBObjectStore': Evaluating
+the object store's key path did not yield a value.`
+
+**Cause.** Every plan row carries an `id` because the mappers build them with
+`newRow()` — except one. A **v1** export has no profile row at all, only a few
+settings, so `mapV1Settings` returns
+`{ weight_unit, theme_mode, accent, nav_orientation }` with no `id`.
+`applyPlan` passed that straight to `db.profiles.put()`, and IndexedDB refuses a
+row whose key path yields nothing.
+
+**Fix.** `resolveProfileRow()` in `data-management/repo.ts` distinguishes a whole
+row (has `id`, `created_at`, `updated_at`) from a partial one:
+
+- a whole row with no stored profile is restored **verbatim**, which is what keeps
+  the v2 round-trip byte-identical;
+- a partial row is merged onto the stored profile, or onto
+  `DEFAULT_PROFILE_FIELDS` from `lib/seed.ts` when there is none.
+
+`profiles` holds a single row, so an incoming row keeps the **stored** row's
+identity rather than adding a second. `DEFAULT_PROFILE_FIELDS` is now exported and
+shared with the seed, so a fresh install and a v1 import cannot disagree about the
+defaults.
+
+**Prevention.** `data-management/repo.test.ts` applies the **real** v1 sample file
+through Dexie and asserts the profile ends up with an `id`, plus a synthetic test
+that imports the same partial settings twice and asserts `profiles.count() === 1`.
+Reverting the fix makes **both fail** with the identical `DataError`.
+
+### `rebuildAllBoards` was quadratic
+
+**Symptom.** Applying the real backup took **38 seconds** (measured, `fake-indexeddb`).
+
+**Cause.** `rebuildAllBoards` looped over `rebuildBoardsForExercise`, and each call
+re-read `workout_exercises`, `workouts`, `set_types` **and all sets** to build its
+own lookups. With 228 exercises and 8,296 sets that is 228 × 8,296 ≈ 1.9 M row
+scans, plus 228 separate transactions.
+
+**Fix.** `rebuildAllBoards` now reads each table once, groups sets by exercise in a
+single pass over `sets`, builds every board in memory, and writes them in one
+transaction. The fact-building logic moved into a shared `toFacts()` helper so
+there is still exactly one definition of "which sets qualify" (PR-9).
+
+**Result.** 38,401 ms → **875 ms**, a 44× improvement, with the PR engine's own
+tests unchanged and passing.
+
+**Lesson.** A per-entity helper that reloads shared context is fine for one entity
+and quadratic for all of them. When a function is named `…All`, it must read
+shared data once. The pure tests could not catch either bug: one needed a real
+v1 file, the other needed enough rows for the complexity to show.
+
+
 

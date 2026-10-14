@@ -41,6 +41,25 @@ export const SEED_SET_TYPES: ReadonlyArray<{
   { name: "Cool-down", counts_for_prs: false },
 ];
 
+/**
+ * Default profile values, used by the seed **and** by the import apply layer.
+ *
+ * Exported because a v1 import carries only four profile fields (unit, theme,
+ * accent, nav orientation) and needs the rest from somewhere. Sharing this object
+ * means a fresh install and a v1 import cannot disagree about the defaults.
+ */
+export const DEFAULT_PROFILE_FIELDS: Omit<Profile, keyof BaseRow> = {
+  username: "",
+  avatar_url: null,
+  dob: null,
+  gender: "prefer_not",
+  weight_unit: "lbs",
+  theme_mode: "system",
+  accent: "indigo",
+  nav_orientation: "bottom",
+  last_gym_id: null,
+};
+
 export const SEED_MUSCLE_GROUPS: readonly string[] = [
   "Back",
   "Biceps",
@@ -107,19 +126,7 @@ export async function ensureSeeded(): Promise<boolean> {
       ];
       await db.meta.bulkPut(meta);
 
-      await db.profiles.put(
-        build<Profile>({
-          username: "",
-          avatar_url: null,
-          dob: null,
-          gender: "prefer_not",
-          weight_unit: "lbs",
-          theme_mode: "system",
-          accent: "indigo",
-          nav_orientation: "bottom",
-          last_gym_id: null,
-        }),
-      );
+      await db.profiles.put(build<Profile>(DEFAULT_PROFILE_FIELDS));
 
       await db.gyms.put(build<Gym>({ name: SEED_GYM_NAME }));
 

@@ -5,41 +5,38 @@
  * exercise's records wholesale, so there is no incremental-update path to get
  * wrong.
  */
-import type { PrRecord } from "@/lib/db-types";
+import type {
+  Exercise,
+  PrRecord,
+  Workout,
+  WorkoutExercise,
+  WorkoutSet,
+} from "@/lib/db-types";
 import { db } from "@/lib/db";
 import { isQualifyingSet } from "./logic/buildBoard";
 import { buildBoardsForExercise, type ScopedSetFact } from "./logic/boards";
 
-/** Rebuild the boards for one exercise from its entire history (PR-11). */
-export async function rebuildBoardsForExercise(exerciseId: string): Promise<PrRecord[]> {
-  const exercise = await db.exercises.get(exerciseId);
-  if (!exercise) return [];
+/** Everything a board build needs, read once so it can be shared across exercises. */
+interface BoardContext {
+  linkById: Map<string, WorkoutExercise>;
+  workoutById: Map<string, Workout>;
+  countsForPrs: Set<string>;
+}
 
-  const [links, workouts, setTypes] = await Promise.all([
-    db.workout_exercises
-      .filter((row) => row.deleted_at === null && row.exercise_id === exerciseId)
-      .toArray(),
-    db.workouts.filter((row) => row.deleted_at === null).toArray(),
-    db.set_types.filter((row) => row.deleted_at === null).toArray(),
-  ]);
-
-  const linkById = new Map(links.map((link) => [link.id, link]));
-  const workoutById = new Map(workouts.map((workout) => [workout.id, workout]));
-  const countsForPrs = new Set(
-    setTypes.filter((type) => type.counts_for_prs).map((type) => type.id),
-  );
-
-  const sets =
-    linkById.size === 0
-      ? []
-      : await db.sets
-          .filter((row) => row.deleted_at === null && linkById.has(row.workout_exercise_id))
-          .toArray();
-
+/**
+ * Turn an exercise's raw sets into the facts the board builder consumes,
+ * dropping anything that cannot qualify (PR-9).
+ */
+function toFacts(
+  exercise: Exercise,
+  sets: WorkoutSet[],
+  context: BoardContext,
+): ScopedSetFact[] {
   const facts: ScopedSetFact[] = [];
+
   for (const set of sets) {
-    const link = linkById.get(set.workout_exercise_id);
-    const workout = link ? workoutById.get(link.workout_id) : undefined;
+    const link = context.linkById.get(set.workout_exercise_id);
+    const workout = link ? context.workoutById.get(link.workout_id) : undefined;
     if (!link || !workout) continue;
 
     if (
@@ -47,7 +44,7 @@ export async function rebuildBoardsForExercise(exerciseId: string): Promise<PrRe
         completed: set.completed,
         reps: set.reps,
         exerciseType: exercise.type,
-        countsForPrs: countsForPrs.has(set.set_type_id),
+        countsForPrs: context.countsForPrs.has(set.set_type_id),
       })
     ) {
       continue;
@@ -72,7 +69,50 @@ export async function rebuildBoardsForExercise(exerciseId: string): Promise<PrRe
     });
   }
 
-  const records = buildBoardsForExercise({ exerciseId, sets: facts });
+  return facts;
+}
+
+/** Read the shared lookups once. */
+async function loadContext(): Promise<BoardContext> {
+  const [links, workouts, setTypes] = await Promise.all([
+    db.workout_exercises.filter((row) => row.deleted_at === null).toArray(),
+    db.workouts.filter((row) => row.deleted_at === null).toArray(),
+    db.set_types.filter((row) => row.deleted_at === null).toArray(),
+  ]);
+
+  return {
+    linkById: new Map(links.map((link) => [link.id, link])),
+    workoutById: new Map(workouts.map((workout) => [workout.id, workout])),
+    countsForPrs: new Set(
+      setTypes.filter((type) => type.counts_for_prs).map((type) => type.id),
+    ),
+  };
+}
+
+/** Rebuild the boards for one exercise from its entire history (PR-11). */
+export async function rebuildBoardsForExercise(exerciseId: string): Promise<PrRecord[]> {
+  const exercise = await db.exercises.get(exerciseId);
+  if (!exercise) return [];
+
+  const context = await loadContext();
+
+  const linkIds = new Set(
+    [...context.linkById.values()]
+      .filter((link) => link.exercise_id === exerciseId)
+      .map((link) => link.id),
+  );
+
+  const sets =
+    linkIds.size === 0
+      ? []
+      : await db.sets
+          .filter((row) => row.deleted_at === null && linkIds.has(row.workout_exercise_id))
+          .toArray();
+
+  const records = buildBoardsForExercise({
+    exerciseId,
+    sets: toFacts(exercise, sets, context),
+  });
 
   await db.transaction("rw", db.pr_records, async () => {
     await db.pr_records.where("exercise_id").equals(exerciseId).delete();
@@ -90,14 +130,50 @@ export async function rebuildBoardsForExercises(exerciseIds: string[]): Promise<
   }
 }
 
-/** Rebuild every exercise that has any set. Used by "Replace all" imports. */
+/**
+ * Rebuild every board in one pass (PR-11). Returns the number of records written.
+ *
+ * Deliberately **not** a loop over `rebuildBoardsForExercise`: that re-reads every
+ * set for every exercise, which is O(exercises × sets). On the real 2.5 MB backup
+ * (228 exercises, 8,296 sets) the loop took **38 seconds**; reading once, grouping
+ * by exercise and writing in a single transaction takes well under a second.
+ */
 export async function rebuildAllBoards(): Promise<number> {
-  const links = await db.workout_exercises
-    .filter((row) => row.deleted_at === null)
-    .toArray();
-  const exerciseIds = [...new Set(links.map((link) => link.exercise_id))];
-  await rebuildBoardsForExercises(exerciseIds);
-  return exerciseIds.length;
+  const context = await loadContext();
+
+  const [exercises, sets] = await Promise.all([
+    db.exercises.filter((row) => row.deleted_at === null).toArray(),
+    db.sets.filter((row) => row.deleted_at === null).toArray(),
+  ]);
+
+  const exerciseById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
+
+  // Group the sets by exercise in a single pass over `sets`.
+  const setsByExercise = new Map<string, WorkoutSet[]>();
+  for (const set of sets) {
+    const link = context.linkById.get(set.workout_exercise_id);
+    if (!link) continue;
+
+    const bucket = setsByExercise.get(link.exercise_id);
+    if (bucket) bucket.push(set);
+    else setsByExercise.set(link.exercise_id, [set]);
+  }
+
+  const records: PrRecord[] = [];
+  for (const [exerciseId, exerciseSets] of setsByExercise) {
+    const exercise = exerciseById.get(exerciseId);
+    if (!exercise) continue;
+    records.push(
+      ...buildBoardsForExercise({ exerciseId, sets: toFacts(exercise, exerciseSets, context) }),
+    );
+  }
+
+  await db.transaction("rw", db.pr_records, async () => {
+    await db.pr_records.clear();
+    if (records.length > 0) await db.pr_records.bulkPut(records);
+  });
+
+  return records.length;
 }
 
 /** Every record for an exercise, including retired history (PR-13). */
