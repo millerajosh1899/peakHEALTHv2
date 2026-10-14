@@ -1,16 +1,33 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { SettingsSection } from "@/components/ui/SettingsSection";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { AppearanceSettings } from "@/features/appearance";
-import { DataManagementSettings } from "@/features/data-management";
-import { EquipmentSettings } from "@/features/equipment";
+// Direct component paths for the settings screens whose feature barrels are
+// also imported by other routes — barrel re-exports would ship these screens
+// (and their zod form schemas) in every route's first-load JS.
+import { EquipmentSettings } from "@/features/equipment/components/EquipmentSettings";
 import { ExerciseLibrarySettings } from "@/features/exercises";
 import { GymLocationsSettings } from "@/features/gyms";
 import { MuscleGroupsSettings } from "@/features/muscle-groups";
-import { PlatesSettings } from "@/features/plates";
-import { ProfileSettings } from "@/features/profile";
-import { SetTypesSettings } from "@/features/set-types";
-import { SplitsSettings } from "@/features/splits";
+import { PlatesSettings } from "@/features/plates/components/PlatesSettings";
+import { ProfileSettings } from "@/features/profile/components/ProfileSettings";
+import { SetTypesSettings } from "@/features/set-types/components/SetTypesSettings";
+import { SplitsSettings } from "@/features/splits/components/SplitsSettings";
+
+/**
+ * Data Management carries the import/export machinery (papaparse + zod
+ * validators) — several tens of KB that only matter when the user expands the
+ * section. Load it on demand; the section is collapsed by default anyway.
+ */
+const DataManagementSettings = dynamic(
+  () =>
+    import("@/features/data-management/components/DataManagementSettings").then(
+      (m) => m.DataManagementSettings,
+    ),
+  { loading: () => <Skeleton className="h-40 w-full" /> },
+);
 
 /**
  * §7.9 Settings.

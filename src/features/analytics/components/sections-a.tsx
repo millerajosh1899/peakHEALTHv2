@@ -1,7 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import type { PrRecord, WeightUnit } from "@/lib/db-types";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { AnalyticsSection } from "./AnalyticsSection";
 import type { FilterOptions } from "./SectionFilterBar";
 import { useSectionState } from "../useSectionState";
@@ -13,10 +15,34 @@ import {
 } from "../logic/aggregations";
 import { flattenSets, NO_FACTS, type AnalyticsSnapshot } from "../logic/flatten";
 import { toAnalyticsFilters } from "../logic/section-filters";
-import { ExerciseProgressPanel } from "./dashboards/ExerciseProgressPanel";
-import { MuscleGroupsPanel } from "./dashboards/MuscleGroupsPanel";
-import { PrBoardPanel } from "./dashboards/PrBoardPanel";
-import { WorkoutMetricsPanel } from "./dashboards/WorkoutMetricsPanel";
+
+/**
+ * Chart panels are dynamically imported: recharts is ~125 KB gzipped, and it
+ * should only download when a user actually opens a dashboard, never as part
+ * of this route's first-load JS. Sections unmount their children while
+ * collapsed (Radix), so the chunk loads on first expand and the skeleton
+ * bridges the fetch.
+ */
+const chartFallback = () => <Skeleton className="h-64 w-full" />;
+
+const ExerciseProgressPanel = dynamic(
+  () =>
+    import("./dashboards/ExerciseProgressPanel").then((m) => m.ExerciseProgressPanel),
+  { loading: chartFallback },
+);
+const MuscleGroupsPanel = dynamic(
+  () => import("./dashboards/MuscleGroupsPanel").then((m) => m.MuscleGroupsPanel),
+  { loading: chartFallback },
+);
+const PrBoardPanel = dynamic(
+  () => import("./dashboards/PrBoardPanel").then((m) => m.PrBoardPanel),
+  { loading: chartFallback },
+);
+const WorkoutMetricsPanel = dynamic(
+  () =>
+    import("./dashboards/WorkoutMetricsPanel").then((m) => m.WorkoutMetricsPanel),
+  { loading: chartFallback },
+);
 
 export interface SectionProps {
   snapshot: AnalyticsSnapshot;

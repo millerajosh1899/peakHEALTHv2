@@ -1,17 +1,35 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { AnalyticsSection } from "./AnalyticsSection";
 import { useSectionState } from "../useSectionState";
 import { cardioByPeriod, equipmentUsage, trainingLoad } from "../logic/aggregations-load";
 import { buildBodyWeightSeries } from "../logic/body-weight";
 import { flattenSets, NO_FACTS } from "../logic/flatten";
 import { toAnalyticsFilters } from "../logic/section-filters";
-import { BodyWeightPanel } from "./dashboards/BodyWeightPanel";
-import { CardioPanel } from "./dashboards/CardioPanel";
-import { EquipmentPanel } from "./dashboards/EquipmentPanel";
-import { TrainingLoadPanel } from "./dashboards/TrainingLoadPanel";
 import type { SectionProps } from "./sections-a";
+
+/** See sections-a: chart panels (recharts) load on first expand, not upfront. */
+const chartFallback = () => <Skeleton className="h-64 w-full" />;
+
+const BodyWeightPanel = dynamic(
+  () => import("./dashboards/BodyWeightPanel").then((m) => m.BodyWeightPanel),
+  { loading: chartFallback },
+);
+const CardioPanel = dynamic(
+  () => import("./dashboards/CardioPanel").then((m) => m.CardioPanel),
+  { loading: chartFallback },
+);
+const EquipmentPanel = dynamic(
+  () => import("./dashboards/EquipmentPanel").then((m) => m.EquipmentPanel),
+  { loading: chartFallback },
+);
+const TrainingLoadPanel = dynamic(
+  () => import("./dashboards/TrainingLoadPanel").then((m) => m.TrainingLoadPanel),
+  { loading: chartFallback },
+);
 
 /** A5 Training Load Trends. */
 export function TrainingLoadSection({ snapshot, options, unit, today }: SectionProps) {
