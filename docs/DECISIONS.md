@@ -463,6 +463,63 @@ micro-optimising the work that was already happening. Measure first: two of the
 four causes were invisible from reading the code, and the "obvious" index
 optimisation measured *worse*.
 
+## D-17 — Bundle diet: drop date-fns and dead dependencies, remove dead loaders
+
+**Context.** A cold dashboard load was 996 KB of preloaded JavaScript. Profiling
+the build chunks and grepping `src/` for real import sites surfaced four
+unused dependencies and six dead functions.
+
+### Unused dependencies removed
+
+`zustand` (imported nowhere — only a doc comment mentioned it), `@supabase/supabase-js`
+(only the string literal `"supabase"` storage-mode value, no import; it returns in
+Phase 8), and `@radix-ui/react-tabs` (no importer). None were bundled, so this is
+hygiene rather than bytes — but a dependency that is not imported is exactly the
+"unnecessary code" a code review should flag.
+
+### date-fns removed entirely
+
+date-fns was in a shared vendor chunk that loads on every route, and its `format`
+rebuilds the formatter on every call — which is why `flattenSets` calling it once
+per set mattered. Every use moved to native `Date` arithmetic in `lib/dates.ts`:
+
+- `localDayKey` / `localMonthKey` / `localYearKey` from the local date getters;
+- `parseDayKey` for the one case where `new Date(string)` is wrong: a date-only
+  `yyyy-MM-dd` key is parsed by the spec as UTC midnight, which in a negative-offset
+  time zone is the previous local day, so it is split and built with the local
+  constructor instead;
+- `startOfWeekMonday` (Monday-first), `startOfLocalMonth`, `startOfLocalYear`,
+  `subtractDays`/`subtractMonths`/`subtractYears` (with day-of-month clamping),
+  `calendarDaysBetween`, and the display formatters.
+
+`dates.test.ts` now pins **every** function to date-fns's output — across DST
+transitions, month/year boundaries and the Feb-29 / Jan-31 clamping cases — with
+date-fns retained only as a dev dependency for that comparison. Result: 996 KB →
+977 KB preloaded, and date-fns is gone from the hot path of every page.
+
+### Dead loaders removed
+
+After `loadAnalyticsData` consolidated the page's five queries into one, the six
+functions it replaced (`loadAnalyticsSnapshot`, `loadNameMaps`, `loadFilterOptions`,
+`loadDurationMap`, `loadPrRecords`, `loadBodyWeightEntries`) had zero callers and
+were deleted rather than left to rot alongside their replacement.
+
+### How to load the app in optimal time (as it stands)
+
+- **recharts (437 KB) is already route-split** — it is not preloaded on the
+  dashboard and only fetches on first navigation to Analytics.
+- **Route data is read once per page**, and collapsed analytics dashboards do no
+  work, so *navigation* is now ~250 ms of data work on the heaviest route.
+- The remaining ~224 KB framework chunk (React + ReactDOM + Next runtime) is the
+  floor for a client-rendered App Router app; a static-export PWA cannot
+  server-render below it.
+- The next lever, if wanted, is **lazy-loading zod + papaparse** (used only by the
+  Data Management import/export path, but currently grouped into a shared vendor
+  chunk by Turbopack) behind a dynamic `import()` — deliberately not done here
+  because the pure `planImport` flow is synchronous and converting it to async
+  imports ripples through the UI. Recorded as a known follow-up, not a silent skip.
+
+
 
 
 

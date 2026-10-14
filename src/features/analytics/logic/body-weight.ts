@@ -8,7 +8,7 @@
  * Note the second sentence: the window only averages days that **have** data, so
  * a gap does not drag the average toward zero.
  */
-import { format, parseISO, subDays } from "date-fns";
+import { localDayKey, parseDayKey, subtractDays } from "@/lib/dates";
 import { round2 } from "./flatten";
 
 export interface BodyWeightEntry {
@@ -27,7 +27,7 @@ export interface BodyWeightPoint {
   entries: number;
 }
 
-const dayKey = (iso: string) => format(parseISO(iso), "yyyy-MM-dd");
+const dayKey = (iso: string) => localDayKey(iso);
 
 /**
  * Collapse entries into per-day points with a 7-day rolling average.
@@ -52,7 +52,7 @@ export function buildBodyWeightSeries(entries: BodyWeightEntry[]): BodyWeightPoi
       dailyMeans.reduce((total, value) => total + value, 0) / dailyMeans.length,
     );
 
-    const windowStart = format(subDays(parseISO(day), 6), "yyyy-MM-dd");
+    const windowStart = localDayKey(subtractDays(parseDayKey(day), 6));
     const windowMeans = days
       .filter((candidate) => candidate >= windowStart && candidate <= day)
       .map((candidate) => {
@@ -84,7 +84,7 @@ export function changeFromSevenDaysAgo(
     ? (series.find((point) => point.day === latestDay) ?? series[series.length - 1])
     : series[series.length - 1];
 
-  const cutoff = format(subDays(parseISO(last.day), 7), "yyyy-MM-dd");
+  const cutoff = localDayKey(subtractDays(parseDayKey(last.day), 7));
   // The most recent point at or before the cutoff.
   const baseline = [...series].reverse().find((point) => point.day <= cutoff);
 

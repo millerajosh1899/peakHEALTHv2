@@ -1,6 +1,31 @@
-import { format, parseISO } from "date-fns";
+import {
+  differenceInCalendarDays,
+  format,
+  parseISO,
+  startOfMonth,
+  startOfWeek,
+  startOfYear,
+  subDays,
+  subMonths,
+  subYears,
+} from "date-fns";
 import { describe, expect, it } from "vitest";
-import { localDayKey, localMonthKey } from "./dates";
+import {
+  calendarDaysBetween,
+  formatDateMedium,
+  formatDateShort,
+  formatMonthDay,
+  formatTimeOfDay,
+  localDayKey,
+  localMonthKey,
+  parseDayKey,
+  startOfLocalMonth,
+  startOfLocalYear,
+  startOfWeekMonday,
+  subtractDays,
+  subtractMonths,
+  subtractYears,
+} from "./dates";
 
 /**
  * `localDayKey` and `localMonthKey` are hand-rolled from the local date getters
@@ -83,6 +108,77 @@ describe("localMonthKey", () => {
   it("is the day key's first seven characters", () => {
     for (const iso of INSTANTS) {
       expect(localDayKey(iso).slice(0, 7)).toBe(localMonthKey(iso));
+    }
+  });
+});
+
+describe("date arithmetic", () => {
+  it("calendarDaysBetween matches differenceInCalendarDays", () => {
+    for (const a of INSTANTS) {
+      for (const b of INSTANTS) {
+        expect(calendarDaysBetween(a, b)).toBe(
+          differenceInCalendarDays(parseISO(b), parseISO(a)),
+        );
+      }
+    }
+  });
+
+  it("subtractDays / subtractMonths / subtractYears match date-fns", () => {
+    for (const iso of INSTANTS) {
+      expect(localDayKey(subtractDays(iso, 28))).toBe(format(subDays(parseISO(iso), 28), "yyyy-MM-dd"));
+      expect(localDayKey(subtractMonths(iso, 6))).toBe(
+        format(subMonths(parseISO(iso), 6), "yyyy-MM-dd"),
+      );
+      expect(localDayKey(subtractYears(iso, 1))).toBe(
+        format(subYears(parseISO(iso), 1), "yyyy-MM-dd"),
+      );
+    }
+  });
+
+  it("clamps the day when subtracting months, matching date-fns", () => {
+    // Jan 31 minus one month must be Dec 31, not an overflow into January.
+    const iso = "2026-01-31T12:00:00.000Z";
+    expect(localDayKey(subtractMonths(iso, 1))).toBe(format(subMonths(parseISO(iso), 1), "yyyy-MM-dd"));
+  });
+
+  it("startOfWeekMonday matches date-fns weekStartsOn 1", () => {
+    for (const iso of INSTANTS) {
+      expect(localDayKey(startOfWeekMonday(iso))).toBe(
+        format(startOfWeek(parseISO(iso), { weekStartsOn: 1 }), "yyyy-MM-dd"),
+      );
+    }
+  });
+
+  it("startOfLocalMonth / startOfLocalYear match date-fns", () => {
+    for (const iso of INSTANTS) {
+      expect(localDayKey(startOfLocalMonth(iso))).toBe(
+        format(startOfMonth(parseISO(iso)), "yyyy-MM-dd"),
+      );
+      expect(localDayKey(startOfLocalYear(iso))).toBe(
+        format(startOfYear(parseISO(iso)), "yyyy-MM-dd"),
+      );
+    }
+  });
+
+  it("parseDayKey treats a date-only string as local midnight", () => {
+    // `new Date("2026-07-26")` would be UTC midnight; this must be local.
+    const day = parseDayKey("2026-07-26");
+    expect(day.getFullYear()).toBe(2026);
+    expect(day.getMonth()).toBe(6);
+    expect(day.getDate()).toBe(26);
+    expect(day.getHours()).toBe(0);
+    expect(localDayKey(day)).toBe("2026-07-26");
+  });
+});
+
+describe("display formatters", () => {
+  it("match date-fns default locale", () => {
+    for (const iso of INSTANTS) {
+      const date = parseISO(iso);
+      expect(formatMonthDay(iso)).toBe(format(date, "M/d"));
+      expect(formatDateMedium(iso)).toBe(format(date, "MMM d, yyyy"));
+      expect(formatDateShort(iso)).toBe(format(date, "EEE, MMM d"));
+      expect(formatTimeOfDay(iso)).toBe(format(date, "h:mm a"));
     }
   });
 });

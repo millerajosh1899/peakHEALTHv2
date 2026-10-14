@@ -5,7 +5,7 @@
  *
  * Pure: the caller supplies today's local day key, so this never reads a clock.
  */
-import { format, parseISO, subDays, subMonths, subYears } from "date-fns";
+import { localDayKey, parseDayKey, subtractDays, subtractMonths, subtractYears } from "@/lib/dates";
 
 export type RangePreset = "4W" | "12W" | "6M" | "YTD" | "1Y" | "All" | "Custom";
 
@@ -18,23 +18,23 @@ export interface DayRange {
   to: string | null;
 }
 
-const key = (date: Date) => format(date, "yyyy-MM-dd");
+const key = (date: Date) => localDayKey(date);
 
 /** Resolve a preset to an inclusive local-day range, ending today. */
 export function presetRange(preset: RangePreset, today: string): DayRange {
-  const anchor = parseISO(today);
+  const anchor = parseDayKey(today);
 
   switch (preset) {
     case "4W":
-      return { from: key(subDays(anchor, 28)), to: today };
+      return { from: key(subtractDays(anchor, 28)), to: today };
     case "12W":
-      return { from: key(subDays(anchor, 84)), to: today };
+      return { from: key(subtractDays(anchor, 84)), to: today };
     case "6M":
-      return { from: key(subMonths(anchor, 6)), to: today };
+      return { from: key(subtractMonths(anchor, 6)), to: today };
     case "YTD":
       return { from: `${today.slice(0, 4)}-01-01`, to: today };
     case "1Y":
-      return { from: key(subYears(anchor, 1)), to: today };
+      return { from: key(subtractYears(anchor, 1)), to: today };
     case "All":
     case "Custom":
     default:

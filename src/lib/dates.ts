@@ -2,11 +2,26 @@
  * AD-8 — Time.
  *
  * Timestamps are stored as ISO UTC strings. Every *calendar* concept (streaks,
- * "this month", grouping history by month, the 7-day rolling average) is
- * computed in the **device's local time zone**, which is what these helpers
- * exist to make explicit.
+ * "this month", grouping history by month, the 7-day rolling average) is computed
+ * in the **device's local time zone**, which is what these helpers exist to make
+ * explicit.
+ *
+ * All arithmetic is native `Date`. date-fns was dropped as a runtime dependency:
+ * its `format` rebuilds the formatter on every call and `flattenSets` calls these
+ * once per set. `dates.test.ts` pins every function here to date-fns's output
+ * (kept as a dev dependency for that comparison), so a time-zone or DST edge case
+ * cannot slip through silently.
  */
-import { differenceInCalendarDays, format, parseISO, startOfDay } from "date-fns";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+const pad2 = (value: number) => (value < 10 ? "0" : "") + value;
+
+/** A stored timestamp is ISO UTC, so `new Date` parses it exactly. */
+function toDate(input: Date | string): Date {
+  return typeof input === "string" ? new Date(input) : input;
+}
 
 /** Current instant as an ISO UTC string. */
 export function nowIso(): string {
@@ -20,12 +35,26 @@ export function toIso(date: Date): string {
 
 /** Parse a stored ISO string back into a Date. */
 export function parseIso(iso: string): Date {
-  return parseISO(iso);
+  return new Date(iso);
+}
+
+/**
+ * Parse a date-only `yyyy-MM-dd` key as **local** midnight.
+ *
+ * This is the one place where `new Date(string)` is wrong: the spec parses a
+ * date-only string as UTC midnight, which in a negative-offset time zone is the
+ * previous local day. Grouping keys (`fact.day`, `today`) are date-only strings
+ * and must land on the intended local day.
+ */
+export function parseDayKey(day: string): Date {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(year, month - 1, date);
 }
 
 /** The local-time start of the day containing `input`. */
 export function startOfLocalDay(input: Date | string): Date {
-  return startOfDay(typeof input === "string" ? parseISO(input) : input);
+  const date = toDate(input);
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
 /**
@@ -41,10 +70,10 @@ export function startOfLocalDay(input: Date | string): Date {
  * difference is invisible once, and 8,296 times per analytics section it is not.
  */
 export function localDayKey(input: Date | string): string {
-  const date = typeof input === "string" ? parseISO(input) : input;
+  const date = toDate(input);
   const month = date.getMonth() + 1;
   const day = date.getDate();
-  return `${date.getFullYear()}-${month < 10 ? "0" : ""}${month}-${day < 10 ? "0" : ""}${day}`;
+  return `${date.getFullYear()}-${pad2(month)}-${pad2(day)}`;
 }
 
 /** True when two instants fall on the same local calendar day. */
@@ -54,37 +83,91 @@ export function isSameLocalDay(a: Date | string, b: Date | string): boolean {
 
 /** Whole local calendar days between two instants (b - a). */
 export function calendarDaysBetween(a: Date | string, b: Date | string): number {
-  return differenceInCalendarDays(
-    typeof b === "string" ? parseISO(b) : b,
-    typeof a === "string" ? parseISO(a) : a,
-  );
+  const start = startOfLocalDay(a).getTime();
+  const end = startOfLocalDay(b).getTime();
+  // `round` absorbs the ±1 h DST skew in the two local midnights.
+  return Math.round((end - start) / 86_400_000);
 }
 
 /** `M/D` — matches the legacy workout-title suffix format (§8.1). */
 export function formatMonthDay(input: Date | string): string {
-  return format(typeof input === "string" ? parseISO(input) : input, "M/d");
+  const date = toDate(input);
+  return `${date.getMonth() + 1}/${date.getDate()}`;
 }
 
 /** Human date for cards and headers, e.g. "Mar 4, 2026". */
 export function formatDateMedium(input: Date | string): string {
-  return format(typeof input === "string" ? parseISO(input) : input, "MMM d, yyyy");
+  const date = toDate(input);
+  return `${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
 }
 
 /** Short weekday + date, e.g. "Wed, Mar 4". */
 export function formatDateShort(input: Date | string): string {
-  return format(typeof input === "string" ? parseISO(input) : input, "EEE, MMM d");
+  const date = toDate(input);
+  return `${WEEKDAYS[date.getDay()]}, ${MONTHS[date.getMonth()]} ${date.getDate()}`;
 }
 
 /** Local clock time, e.g. "6:42 PM". */
 export function formatTimeOfDay(input: Date | string): string {
-  return format(typeof input === "string" ? parseISO(input) : input, "h:mm a");
+  const date = toDate(input);
+  const hours = date.getHours() % 12 || 12;
+  const suffix = date.getHours() >= 12 ? "PM" : "AM";
+  return `${hours}:${pad2(date.getMinutes())} ${suffix}`;
 }
 
 /** `yyyy-MM` key used to group history by month. Same reasoning as `localDayKey`. */
 export function localMonthKey(input: Date | string): string {
-  const date = typeof input === "string" ? parseISO(input) : input;
-  const month = date.getMonth() + 1;
-  return `${date.getFullYear()}-${month < 10 ? "0" : ""}${month}`;
+  const date = toDate(input);
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}`;
+}
+
+/** `yyyy` key, the year grain of the analytics period aggregations. */
+export function localYearKey(input: Date | string): string {
+  return String(toDate(input).getFullYear());
+}
+
+/** Start of the week (Monday) containing `input`, as a local-midnight Date. */
+export function startOfWeekMonday(input: Date | string): Date {
+  const date = startOfLocalDay(input);
+  const offset = (date.getDay() + 6) % 7;
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() - offset);
+}
+
+/** Start of the month containing `input`, as a local-midnight Date. */
+export function startOfLocalMonth(input: Date | string): Date {
+  const date = toDate(input);
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
+
+/** Start of the year containing `input`, as a local-midnight Date. */
+export function startOfLocalYear(input: Date | string): Date {
+  return new Date(toDate(input).getFullYear(), 0, 1);
+}
+
+/** `input` minus whole calendar days. */
+export function subtractDays(input: Date | string, days: number): Date {
+  const date = startOfLocalDay(input);
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() - days);
+}
+
+/** `input` minus whole months, clamping the day (Jan 31 − 1 month = Dec 31). */
+export function subtractMonths(input: Date | string, months: number): Date {
+  const date = startOfLocalDay(input);
+  const day = date.getDate();
+  const target = new Date(date.getFullYear(), date.getMonth() - months, 1);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(day, lastDay));
+  return target;
+}
+
+/** `input` minus whole years, clamping Feb 29 on non-leap years. */
+export function subtractYears(input: Date | string, years: number): Date {
+  const date = startOfLocalDay(input);
+  const day = date.getDate();
+  const target = new Date(date.getFullYear() - years, date.getMonth(), 1);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(day, lastDay));
+  return target;
 }
 
 /**

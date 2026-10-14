@@ -6,7 +6,15 @@
  * A2 (PR board) and A8 (body weight) read their own tables and live elsewhere;
  * A5–A7 live in `aggregations-load.ts`.
  */
-import { format, parseISO, startOfMonth, startOfWeek, startOfYear } from "date-fns";
+import {
+  localDayKey,
+  localMonthKey,
+  localYearKey,
+  parseDayKey,
+  startOfLocalMonth,
+  startOfLocalYear,
+  startOfWeekMonday,
+} from "@/lib/dates";
 import type { SetFact } from "./flatten";
 import { round2 } from "./flatten";
 import { bestE1rm, bestSet, share, sum } from "./metrics";
@@ -15,10 +23,10 @@ export type Grain = "week" | "month" | "year";
 
 /** The period key a local day belongs to, for time-series grouping. */
 export function periodKey(day: string, grain: Grain): string {
-  const date = parseISO(day);
-  if (grain === "week") return format(startOfWeek(date, { weekStartsOn: 1 }), "yyyy-MM-dd");
-  if (grain === "month") return format(startOfMonth(date), "yyyy-MM");
-  return format(startOfYear(date), "yyyy");
+  const date = parseDayKey(day);
+  if (grain === "week") return localDayKey(startOfWeekMonday(date));
+  if (grain === "month") return localMonthKey(startOfLocalMonth(date));
+  return localYearKey(startOfLocalYear(date));
 }
 
 /** Group items by a derived key, preserving insertion order of the keys. */

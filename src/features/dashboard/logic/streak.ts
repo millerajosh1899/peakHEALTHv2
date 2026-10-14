@@ -5,7 +5,7 @@
  *  workout, counted back from today. If today has no workout yet, start counting
  *  from yesterday, so the streak isn't broken until the day is over."
  */
-import { format, parseISO, subDays } from "date-fns";
+import { localDayKey, parseDayKey, subtractDays } from "@/lib/dates";
 
 /**
  * @param activeDays local day keys (`yyyy-MM-dd`) that each have >=1 completed workout
@@ -16,13 +16,13 @@ export function computeStreak(activeDays: Iterable<string>, today: string): numb
 
   // Today does not break the streak until it is over, so start from yesterday
   // when today has no workout yet.
-  let cursor = parseISO(today);
-  if (!days.has(today)) cursor = subDays(cursor, 1);
+  let cursor = parseDayKey(today);
+  if (!days.has(today)) cursor = subtractDays(cursor, 1);
 
   let streak = 0;
-  while (days.has(format(cursor, "yyyy-MM-dd"))) {
+  while (days.has(localDayKey(cursor))) {
     streak += 1;
-    cursor = subDays(cursor, 1);
+    cursor = subtractDays(cursor, 1);
   }
   return streak;
 }
