@@ -78,7 +78,29 @@ export default function DashboardPage() {
   const change = changeFromSevenDaysAgo(series);
 
   if (!workouts || !weights || !recent || !muscleGroups) {
-    return <Skeleton className="m-4 h-64" />;
+    // Keep the static chrome (header, section title) in the prerendered HTML —
+    // a bare full-page skeleton contains no text, so the LCP element used to be
+    // post-query content and LCP lagged FCP by seconds on a throttled phone.
+    return (
+      <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
+        <header className="flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-card bg-accent-soft">
+            <Dumbbell aria-hidden className="h-6 w-6 text-accent" />
+          </span>
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight">
+              {profile?.username ? `Hey, ${profile.username}` : "PeakHealth"}
+            </h1>
+            <p className="text-sm text-muted">Your training ledger</p>
+          </div>
+        </header>
+        <Skeleton className="mt-6 h-32 w-full" />
+        <section className="mt-6">
+          <h2 className="text-sm font-semibold">Recent workouts</h2>
+          <Skeleton className="mt-3 h-24 w-full" />
+        </section>
+      </div>
+    );
   }
 
   const muscleGroupNames = Object.fromEntries(

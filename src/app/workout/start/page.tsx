@@ -46,7 +46,18 @@ export default function StartWorkoutPage() {
   const [busy, setBusy] = useState(false);
 
   if (activeWorkout) return <ActiveWorkoutPrompt workout={activeWorkout} />;
-  if (!gyms || !splitDays || !profile) return <Skeleton className="m-4 h-64" />;
+  if (!gyms || !splitDays || !profile) {
+    // Static chrome prerenders; only the form waits on data (see dashboard).
+    return (
+      <div className="mx-auto w-full max-w-2xl px-4 pb-6 pt-6">
+        <h1 className="text-xl font-semibold tracking-tight">Start workout</h1>
+        <p className="mt-1 text-sm text-muted">
+          Pick where you are and what you are training.
+        </p>
+        <Skeleton className="mt-6 h-64 w-full" />
+      </div>
+    );
+  }
 
   const sortedGyms = [...gyms].sort((a, b) => compareAlphabetical(a.name, b.name));
   const resolvedGymId = gymChoice ?? profile.last_gym_id ?? "";

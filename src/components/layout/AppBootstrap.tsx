@@ -1,36 +1,33 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { ensureSeeded } from "@/lib/seed";
 
 /**
- * Runs the one-time seed before the app renders, so no screen ever has to
- * handle a half-initialised database (no set types, no gyms, no profile).
+ * Starts the first-run seed at **module evaluation** — before React has even
+ * hydrated — and never blocks rendering on it.
+ *
+ * Why this is safe without a gate:
+ * - The seed writes in ONE transaction (see `lib/seed.ts`), so readers only
+ *   ever observe the pre-seed (empty) or post-seed (complete) state — never a
+ *   half-initialised database.
+ * - Every screen reads through `useLiveQuery`, which re-fires when the seed
+ *   commits, so any query that ran pre-seed self-corrects automatically.
+ *
+ * Gating the whole app on this promise used to serialise the cold-start
+ * waterfall (download JS → evaluate → hydrate → open IndexedDB → seed check →
+ * only then render), which delayed the largest contentful paint by seconds on
+ * a throttled phone.
  */
-export function AppBootstrap({
-  children,
-  fallback,
-}: {
-  children: ReactNode;
-  fallback: ReactNode;
-}) {
-  const [ready, setReady] = useState(false);
+const seedPromise = typeof window === "undefined" ? null : ensureSeeded();
 
+export function AppBootstrap({ children }: { children: ReactNode }) {
   useEffect(() => {
-    let cancelled = false;
-    ensureSeeded()
-      .catch((error: unknown) => {
-        // A failed seed must not leave the app stuck on a skeleton forever.
-        console.error("Failed to seed the local database", error);
-      })
-      .finally(() => {
-        if (!cancelled) setReady(true);
-      });
-    return () => {
-      cancelled = true;
-    };
+    // Surface a failed seed; a failure must not take the app down with it.
+    seedPromise?.catch((error: unknown) => {
+      console.error("Failed to seed the local database", error);
+    });
   }, []);
 
-  if (!ready) return <>{fallback}</>;
   return <>{children}</>;
 }

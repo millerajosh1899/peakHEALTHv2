@@ -102,7 +102,23 @@ export default function HistoryPage() {
   const { visible, sentinel } = useInfiniteWindow(filtered.length);
 
   if (!entries || !gyms || !splitDays || !exercises || !muscleGroups) {
-    return <Skeleton className="m-4 h-64" />;
+    // Keep the static chrome in the prerendered HTML so LCP settles on the
+    // header instead of post-query list content (see dashboard for details).
+    return (
+      <div className="mx-auto w-full max-w-3xl px-4 pb-6 pt-6">
+        <header className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight">History</h1>
+          </div>
+          <Button variant="outline" onClick={() => setFiltersOpen(true)}>
+            <Filter aria-hidden className="h-4 w-4" />
+            Filters
+          </Button>
+        </header>
+        <Skeleton className="mt-6 h-24 w-full" />
+        <Skeleton className="mt-2 h-24 w-full" />
+      </div>
+    );
   }
 
   const muscleGroupNames = Object.fromEntries(

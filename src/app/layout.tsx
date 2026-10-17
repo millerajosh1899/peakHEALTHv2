@@ -4,7 +4,6 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import { AppBootstrap } from "@/components/layout/AppBootstrap";
 import { AppShell } from "@/components/layout/AppShell";
-import { AppSplash } from "@/components/layout/AppSplash";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { ToastProvider } from "@/components/ui/Toast";
 import "@/styles/globals.css";
@@ -66,7 +65,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <body className="min-h-dvh bg-bg text-fg antialiased">
-        <AppBootstrap fallback={<AppSplash />}>
+        <AppBootstrap>
           <ThemeProvider>
             <ToastProvider>
               <SerwistProvider
