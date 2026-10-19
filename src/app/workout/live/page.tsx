@@ -523,7 +523,7 @@ export default function LiveWorkoutPage() {
 
       <ExercisePicker
         // Remount per open so the default filters re-seed (§7.5).
-        key={pickerOpen ? "open" : "closed"}
+        key={pickerOpen ? "exercise-picker-open" : "exercise-picker-closed"}
         open={pickerOpen}
         onOpenChange={setPickerOpen}
         defaultMuscleGroupIds={splitDay?.muscle_group_ids ?? []}
@@ -532,7 +532,7 @@ export default function LiveWorkoutPage() {
 
       <SupersetSheet
         // Remount per open so the filters and selection re-seed (§7.5).
-        key={supersetOpen ? "open" : "closed"}
+        key={supersetOpen ? "superset-open" : "superset-closed"}
         open={supersetOpen}
         onOpenChange={setSupersetOpen}
         defaultMuscleGroupIds={splitDay?.muscle_group_ids ?? []}
