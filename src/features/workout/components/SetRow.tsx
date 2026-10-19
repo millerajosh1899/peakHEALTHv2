@@ -59,8 +59,8 @@ export function SetRow({
           : "border-l-2 border-transparent px-1.5 py-2"
       }
     >
-      <div className="flex items-end gap-1">
-        <label className="flex min-w-0 basis-32 flex-col gap-1">
+      <div className="flex items-end gap-2">
+        <label className="flex min-w-0 max-w-44 flex-1 flex-col gap-1">
           <span className="text-xs font-medium text-muted">Set {index + 1}</span>
           <select
             value={set.set_type_id}
@@ -131,6 +131,7 @@ export function SetRow({
           <Button
             size="icon"
             variant="ghost"
+            className="ml-auto"
             aria-label={`Open plate calculator for set ${index + 1}`}
             disabled={disabled}
             onClick={onOpenPlateCalculator}
@@ -142,6 +143,7 @@ export function SetRow({
         <Button
           size="icon"
           variant={set.completed ? "primary" : "outline"}
+          className={plateCalcEnabled ? undefined : "ml-auto"}
           aria-label={
             set.completed ? `Mark set ${index + 1} incomplete` : `Complete set ${index + 1}`
           }
