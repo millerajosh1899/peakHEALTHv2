@@ -60,7 +60,7 @@ export function SetRow({
       }
     >
       <div className="flex items-end gap-1">
-        <label className="flex min-w-0 flex-1 flex-col gap-1">
+        <label className="flex min-w-0 basis-32 flex-col gap-1">
           <span className="text-xs font-medium text-muted">Set {index + 1}</span>
           <select
             value={set.set_type_id}
