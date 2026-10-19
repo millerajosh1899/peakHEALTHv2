@@ -19,6 +19,11 @@ export async function getStorageMode(): Promise<"local" | "supabase"> {
   return entry?.value === "supabase" ? "supabase" : "local";
 }
 
+/** Flip between local-only and cloud (Supabase) mode from Settings. */
+export async function setStorageMode(mode: "local" | "supabase"): Promise<void> {
+  await db.meta.put({ key: STORAGE_MODE_KEY, value: mode });
+}
+
 /**
  * Queue a row for push.
  *
