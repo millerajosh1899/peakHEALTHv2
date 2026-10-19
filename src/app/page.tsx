@@ -19,6 +19,7 @@ import { computeStreak } from "@/features/dashboard/logic/streak";
 import { HistoryCard, listHistoryEntries } from "@/features/history";
 import { useProfile } from "@/features/profile";
 import { getNextDayForActiveSplit } from "@/features/splits";
+import { listCompletedWorkoutDays } from "@/features/workout";
 import { db } from "@/lib/db";
 import { listLive } from "@/lib/repo";
 import { localDayKey, localMonthKey, nowIso } from "@/lib/dates";
@@ -30,10 +31,7 @@ export default function DashboardPage() {
   const unit = profile?.weight_unit ?? "lbs";
   const [weightSheetOpen, setWeightSheetOpen] = useState(false);
 
-  const workouts = useLiveQuery(
-    () => listLive(db.workouts),
-    [],
-  );
+  const completedWorkouts = useLiveQuery(() => listCompletedWorkoutDays(), []);
   const weights = useLiveQuery(() => listBodyWeights(), []);
   const nextDay = useLiveQuery(() => getNextDayForActiveSplit(), []);
   // Only three cards are shown, so only three workouts are summarised. This used
@@ -46,22 +44,22 @@ export default function DashboardPage() {
 
   const today = localDayKey(nowIso());
 
-  const completed = useMemo(
-    () => (workouts ?? []).filter((workout) => workout.status === "completed"),
-    [workouts],
+  const completedDays = useMemo(
+    () => (completedWorkouts ?? []).map((workout) => localDayKey(workout.started_at)),
+    [completedWorkouts],
   );
 
   const streak = useMemo(
-    () => computeStreak(completed.map((workout) => localDayKey(workout.started_at)), today),
-    [completed, today],
+    () => computeStreak(completedDays, today),
+    [completedDays, today],
   );
 
   const thisMonth = useMemo(
     () =>
-      completed.filter(
+      (completedWorkouts ?? []).filter(
         (workout) => localMonthKey(workout.started_at) === localMonthKey(today),
       ).length,
-    [completed, today],
+    [completedWorkouts, today],
   );
 
   const series = useMemo(
@@ -77,7 +75,7 @@ export default function DashboardPage() {
   const latest = latestPoint(series);
   const change = changeFromSevenDaysAgo(series);
 
-  if (!workouts || !weights || !recent || !muscleGroups) {
+  if (!completedWorkouts || !weights || !recent || !muscleGroups) {
     // Keep the static chrome (header, section title) in the prerendered HTML —
     // a bare full-page skeleton contains no text, so the LCP element used to be
     // post-query content and LCP lagged FCP by seconds on a throttled phone.
@@ -177,13 +175,13 @@ export default function DashboardPage() {
                 muscleGroupNames={muscleGroupNames}
               />
             ))}
-            {completed.length > 3 && (
+            {completedWorkouts.length > 3 && (
               <Button
                 variant="ghost"
                 className="w-full"
                 onClick={() => router.push("/history/")}
               >
-                View all {completed.length} workouts
+                View all {completedWorkouts.length} workouts
               </Button>
             )}
           </div>

@@ -171,3 +171,20 @@ export async function listCompletedWorkouts(limit?: number): Promise<Workout[]> 
   const sorted = workouts.sort((a, b) => (a.started_at < b.started_at ? 1 : -1));
   return limit === undefined ? sorted : sorted.slice(0, limit);
 }
+
+/**
+ * Lightweight completed-workout timestamps for the dashboard's streak and
+ * "this month" tiles. Seeks the `status` index and returns only the two fields
+ * those computations need, instead of materialising every live `Workout` row
+ * (including the active/paused one) and filtering in memory.
+ */
+export async function listCompletedWorkoutDays(): Promise<
+  Array<{ id: string; started_at: string }>
+> {
+  const rows = await db.workouts
+    .where("status")
+    .equals("completed")
+    .and((row) => row.deleted === 0)
+    .toArray();
+  return rows.map(({ id, started_at }) => ({ id, started_at }));
+}
