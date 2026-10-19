@@ -1,6 +1,7 @@
 "use client";
 
 import { Field } from "@/components/ui/Input";
+import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { compareAlphabetical } from "@/lib/sort";
 
 export interface FilterOption {
@@ -9,10 +10,9 @@ export interface FilterOption {
 }
 
 /**
- * A labelled `<select>` used by the history and analytics filter bars.
- *
- * Options are sorted alphabetically (AD-11), and an empty value clears the
- * filter rather than selecting a sentinel row.
+ * A labelled, searchable single-select used by the history and analytics filter
+ * bars. Options are sorted alphabetically (AD-11); the leading "any" option
+ * (empty id) clears the filter.
  */
 export function FilterSelect({
   id,
@@ -30,22 +30,17 @@ export function FilterSelect({
   onChange: (next: string | null) => void;
 }) {
   const sorted = [...options].sort((a, b) => compareAlphabetical(a.label, b.label));
+  const withAny: FilterOption[] = [{ id: "", label: anyLabel }, ...sorted];
 
   return (
     <Field label={label} htmlFor={id}>
-      <select
+      <SearchableSelect
         id={id}
+        options={withAny}
         value={value ?? ""}
-        onChange={(event) => onChange(event.target.value || null)}
-        className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
-      >
-        <option value="">{anyLabel}</option>
-        {sorted.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+        onChange={(next) => onChange(next || null)}
+        placeholder={anyLabel}
+      />
     </Field>
   );
 }
