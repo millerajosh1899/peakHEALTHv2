@@ -52,13 +52,7 @@ export function SupersetSheet({
   if (!exercises || !muscleGroups || !equipment) return null;
 
   const visible = filters.apply(exercises);
-  // Muscle-group options are pre-filtered to the focus (split-day) muscle groups;
-  // fall back to all muscle groups when there is no focus.
-  const muscleGroupOptions = (
-    defaultMuscleGroupIds.length > 0
-      ? muscleGroups.filter((group) => defaultMuscleGroupIds.includes(group.id))
-      : muscleGroups
-  ).map((group) => ({ id: group.id, label: group.name }));
+  const muscleGroupOptions = muscleGroups.map((group) => ({ id: group.id, label: group.name }));
   const equipmentOptions = equipment.map((item) => ({ id: item.id, label: item.name }));
   const roundsNumber = Number.parseInt(rounds, 10);
 
@@ -110,6 +104,7 @@ export function SupersetSheet({
             onQueryChange={filters.setQuery}
             muscleGroupOptions={muscleGroupOptions}
             equipmentOptions={equipmentOptions}
+            focusMuscleGroupIds={defaultMuscleGroupIds}
           />
 
           <div className="flex items-center justify-between gap-2">

@@ -32,6 +32,7 @@ export function ExerciseFilterControls({
   onQueryChange,
   muscleGroupOptions,
   equipmentOptions,
+  focusMuscleGroupIds,
 }: {
   typeFilter: ExerciseTypeFilter;
   onTypeChange: (next: ExerciseTypeFilter) => void;
@@ -43,7 +44,23 @@ export function ExerciseFilterControls({
   onQueryChange: (next: string) => void;
   muscleGroupOptions: SearchableSelectOption[];
   equipmentOptions: SearchableSelectOption[];
+  focusMuscleGroupIds: string[];
 }) {
+  // "All muscle groups" clears the filter; the focus muscle groups sit in their
+  // own section at the top, with the rest below so every group stays reachable.
+  const muscleOptions: SearchableSelectOption[] =
+    focusMuscleGroupIds.length === 0
+      ? [{ id: NO_FILTER, label: "All muscle groups" }, ...muscleGroupOptions]
+      : [
+          { id: NO_FILTER, label: "All muscle groups" },
+          ...muscleGroupOptions
+            .filter((option) => focusMuscleGroupIds.includes(option.id))
+            .map((option) => ({ ...option, group: "Focus" })),
+          ...muscleGroupOptions
+            .filter((option) => !focusMuscleGroupIds.includes(option.id))
+            .map((option) => ({ ...option, group: "Other muscle groups" })),
+        ];
+
   return (
     <>
       <div className="relative">
@@ -74,11 +91,11 @@ export function ExerciseFilterControls({
         <Field label="Muscle group" htmlFor="picker-muscle">
           <SearchableSelect
             id="picker-muscle"
-            options={[{ id: NO_FILTER, label: "All muscle groups" }, ...muscleGroupOptions]}
+            options={muscleOptions}
             value={muscleFilter}
             onChange={onMuscleChange}
             placeholder="All muscle groups"
-            emptyLabel="No muscle groups in this focus"
+            emptyLabel="No muscle groups yet"
           />
         </Field>
 
