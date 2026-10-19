@@ -19,7 +19,8 @@ import {
   applyHistoryFilters,
   clearFilter,
   countActiveFilters,
-  listHistoryEntries,
+  hydrateWorkoutSummaries,
+  listHistoryFilterables,
   type ActiveFilterChip,
   type HistoryEntry,
   type HistoryFilters,
@@ -56,7 +57,7 @@ export default function HistoryPage() {
   const profile = useProfile();
   const unit = profile?.weight_unit ?? "lbs";
 
-  const entries = useLiveQuery(() => listHistoryEntries(), []);
+  const filterables = useLiveQuery(() => listHistoryFilterables(), []);
   const gyms = useLiveQuery(
     () => listLive(db.gyms),
     [],
@@ -78,16 +79,27 @@ export default function HistoryPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
 
-  const filtered = useMemo<HistoryEntry[]>(() => {
-    if (!entries) return [];
-    const pairs = entries.map((entry) => ({ ...entry.filterable, entry }));
+  // The light tier: every completed workout with its filterable metadata, no
+  // sets. Cheap enough to load eagerly; drives filtering, counts and grouping.
+  const filtered = useMemo(() => {
+    if (!filterables) return [];
+    const pairs = filterables.map((entry) => ({ ...entry.filterable, entry }));
     return applyHistoryFilters(pairs, filters).map((pair) => pair.entry);
-  }, [entries, filters]);
+  }, [filterables, filters]);
 
-  /** Group the filtered entries by local calendar month, newest first. */
+  const { visible, sentinel } = useInfiniteWindow(filtered.length);
+
+  // Hydrate full summaries only for the revealed window, so opening History
+  // never scans the whole `sets` table. `visible` grows by PAGE_SIZE on scroll.
+  const hydrated = useLiveQuery(
+    () => hydrateWorkoutSummaries(filtered.slice(0, visible).map((entry) => entry.workout)),
+    [filtered, visible],
+  );
+
+  /** Group the hydrated window by local calendar month, newest first. */
   const months = useMemo<HistoryMonth[]>(() => {
     const byMonth = new Map<string, HistoryEntry[]>();
-    for (const entry of filtered) {
+    for (const entry of hydrated ?? []) {
       // AD-8: the month is a local calendar concept.
       const key = localMonthKey(entry.workout.started_at);
       const list = byMonth.get(key) ?? [];
@@ -97,11 +109,9 @@ export default function HistoryPage() {
     return [...byMonth.entries()]
       .map(([monthKey, list]) => ({ monthKey, entries: list }))
       .sort((a, b) => (a.monthKey < b.monthKey ? 1 : -1));
-  }, [filtered]);
+  }, [hydrated]);
 
-  const { visible, sentinel } = useInfiniteWindow(filtered.length);
-
-  if (!entries || !gyms || !splitDays || !exercises || !muscleGroups) {
+  if (!filterables || !gyms || !splitDays || !exercises || !muscleGroups) {
     // Keep the static chrome in the prerendered HTML so LCP settles on the
     // header instead of post-query list content (see dashboard for details).
     return (
@@ -158,7 +168,7 @@ export default function HistoryPage() {
   if (filters.hasPr) chips.push({ key: "hasPr", label: "Has PR" });
 
   const selectedEntries = selected
-    .map((id) => filtered.find((entry) => entry.workout.id === id))
+    .map((id) => hydrated?.find((entry) => entry.workout.id === id))
     .filter((entry): entry is HistoryEntry => Boolean(entry));
 
   /** §7.7: at most two workouts can be compared at once. */

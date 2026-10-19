@@ -26,6 +26,15 @@ export interface HistoryEntry {
   filterable: FilterableWorkout;
 }
 
+/**
+ * A completed workout plus the flattened metadata the filters run over — with
+ * no sets, so it is cheap to load for the whole history.
+ */
+export interface HistoryFilterableEntry {
+  workout: Workout;
+  filterable: FilterableWorkout;
+}
+
 export interface HistoryListOptions {
   /**
    * Only build summaries for the newest N workouts.
@@ -162,4 +171,96 @@ function assembleEntries(
       },
     };
   });
+}
+
+/**
+ * All completed workouts with just enough metadata to filter, count and group
+ * them — without touching the `sets` table, which is the expensive one (~218 ms
+ * to scan at 4,500 rows). The history page loads this light tier eagerly and
+ * hydrates full summaries only for the visible window via
+ * {@link hydrateWorkoutSummaries}.
+ */
+export async function listHistoryFilterables(): Promise<HistoryFilterableEntry[]> {
+  const [workouts, links, exercises, records] = await Promise.all([
+    db.workouts
+      .where("deleted").equals(0)
+      .filter((row) => row.status === "completed")
+      .toArray(),
+    listLive(db.workout_exercises),
+    db.exercises.toArray(),
+    db.pr_records.toArray(),
+  ]);
+
+  const ordered = workouts.sort((a, b) => (a.started_at < b.started_at ? 1 : -1));
+
+  const exerciseById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
+  const linksByWorkout = new Map<string, WorkoutExercise[]>();
+  const linkById = new Map<string, WorkoutExercise>();
+  for (const link of links) {
+    const list = linksByWorkout.get(link.workout_id) ?? [];
+    list.push(link);
+    linksByWorkout.set(link.workout_id, list);
+    linkById.set(link.id, link);
+  }
+
+  // PR counts per workout without scanning every set: the only sets that matter
+  // are the handful that actually hold a PR record.
+  const prSetIds = records.map((record) => record.set_id);
+  const prSets = prSetIds.length > 0 ? await db.sets.bulkGet(prSetIds) : [];
+  const prCountByWorkout = new Map<string, number>();
+  for (const set of prSets) {
+    if (!set) continue;
+    const link = linkById.get(set.workout_exercise_id);
+    if (link) {
+      prCountByWorkout.set(link.workout_id, (prCountByWorkout.get(link.workout_id) ?? 0) + 1);
+    }
+  }
+
+  return ordered.map((workout) => {
+    const workoutLinks = (linksByWorkout.get(workout.id) ?? []).sort(
+      (a, b) => a.position - b.position,
+    );
+    return {
+      workout,
+      filterable: {
+        id: workout.id,
+        started_at: workout.started_at,
+        gym_id: workout.gym_id,
+        split_day_id: workout.split_day_id,
+        exerciseIds: [...new Set(workoutLinks.map((link) => link.exercise_id))],
+        muscleGroupIds: [
+          ...new Set(
+            workoutLinks.flatMap(
+              (link) => exerciseById.get(link.exercise_id)?.muscle_group_ids ?? [],
+            ),
+          ),
+        ],
+        prCount: prCountByWorkout.get(workout.id) ?? 0,
+      },
+    };
+  });
+}
+
+/**
+ * Build full `HistoryEntry`s (with summaries) for an already-ordered slice of
+ * workouts. The history page calls this one paging window at a time, so it
+ * never scans the whole `sets` table on first open.
+ */
+export async function hydrateWorkoutSummaries(workouts: Workout[]): Promise<HistoryEntry[]> {
+  if (workouts.length === 0) return [];
+
+  const [links, exercises, muscleGroups, gyms, records] = await Promise.all([
+    listLiveForKeys(db.workout_exercises, "workout_id", workouts.map((w) => w.id)),
+    db.exercises.toArray(),
+    listLive(db.muscle_groups),
+    listLive(db.gyms),
+    db.pr_records.toArray(),
+  ]);
+  const sets = await listLiveForKeys(
+    db.sets,
+    "workout_exercise_id",
+    links.map((link) => link.id),
+  );
+
+  return assembleEntries(workouts, links, sets, exercises, muscleGroups, gyms, records);
 }

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 import { newRow } from "@/lib/row";
-import { listHistoryEntries } from "./repo";
+import { hydrateWorkoutSummaries, listHistoryEntries, listHistoryFilterables } from "./repo";
 
 /**
  * Integration tests for the history list (§7.7).
@@ -133,5 +133,25 @@ describe("listHistoryEntries (§7.7)", () => {
     await db.workouts.update(workout.id, { status: "active" });
 
     expect(await listHistoryEntries()).toEqual([]);
+  });
+
+  it("filterables hydrated in full match listHistoryEntries exactly", async () => {
+    await addWorkout("2026-01-01T12:00:00.000Z", 100);
+    await addWorkout("2026-02-01T12:00:00.000Z", 200);
+    await addWorkout("2026-03-01T12:00:00.000Z", 300);
+
+    const full = await listHistoryEntries();
+    const filterables = await listHistoryFilterables();
+    const hydrated = await hydrateWorkoutSummaries(filterables.map((entry) => entry.workout));
+
+    // The paginated page renders `hydrated`, so it must be byte-for-byte the
+    // same as the monolithic read — same order, same summaries, same filterable.
+    expect(hydrated).toEqual(full);
+  });
+
+  it("hydrating an empty window returns nothing", async () => {
+    await addWorkout("2026-01-01T12:00:00.000Z", 100);
+
+    expect(await hydrateWorkoutSummaries([])).toEqual([]);
   });
 });
