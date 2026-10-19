@@ -2,8 +2,7 @@
 
 import { Search } from "lucide-react";
 import { Field, Input } from "@/components/ui/Input";
-import { MultiSelect, type MultiSelectOption } from "@/components/ui/MultiSelect";
-import { SearchableSelect } from "@/components/ui/SearchableSelect";
+import { SearchableSelect, type SearchableSelectOption } from "@/components/ui/SearchableSelect";
 import type { ExerciseTypeFilter } from "../logic/filter-exercises";
 
 /** §7.5: the type filter is a single choice; "all" keeps every type. */
@@ -13,10 +12,14 @@ const TYPE_OPTIONS: Array<{ id: ExerciseTypeFilter; label: string }> = [
   { id: "cardio", label: "Cardio" },
 ];
 
+/** Sentinel shared with useExerciseFilters; "all" = no filter. */
+const NO_FILTER = "all";
+
 /**
  * §7.5 the shared filter controls — free-text search plus the type, muscle-group
- * and equipment dropdowns. Controlled, so the Exercise Picker and the superset
- * picker both render the exact same filters.
+ * and equipment dropdowns. Muscle group and equipment are single-select; the
+ * leading "All …" option clears the filter. Controlled, so the Exercise Picker
+ * and the superset picker both render the exact same filters.
  */
 export function ExerciseFilterControls({
   typeFilter,
@@ -29,21 +32,17 @@ export function ExerciseFilterControls({
   onQueryChange,
   muscleGroupOptions,
   equipmentOptions,
-  defaultMuscleGroupIds,
-  defaultEquipmentIds,
 }: {
   typeFilter: ExerciseTypeFilter;
   onTypeChange: (next: ExerciseTypeFilter) => void;
-  muscleFilter: string[];
-  onMuscleChange: (next: string[]) => void;
-  equipmentFilter: string[];
-  onEquipmentChange: (next: string[]) => void;
+  muscleFilter: string;
+  onMuscleChange: (next: string) => void;
+  equipmentFilter: string;
+  onEquipmentChange: (next: string) => void;
   query: string;
   onQueryChange: (next: string) => void;
-  muscleGroupOptions: MultiSelectOption[];
-  equipmentOptions: MultiSelectOption[];
-  defaultMuscleGroupIds: string[];
-  defaultEquipmentIds: string[] | null;
+  muscleGroupOptions: SearchableSelectOption[];
+  equipmentOptions: SearchableSelectOption[];
 }) {
   return (
     <>
@@ -73,28 +72,24 @@ export function ExerciseFilterControls({
         </Field>
 
         <Field label="Muscle group" htmlFor="picker-muscle">
-          <MultiSelect
+          <SearchableSelect
             id="picker-muscle"
-            options={muscleGroupOptions}
-            selected={muscleFilter}
+            options={[{ id: NO_FILTER, label: "All muscle groups" }, ...muscleGroupOptions]}
+            value={muscleFilter}
             onChange={onMuscleChange}
             placeholder="All muscle groups"
-            searchable
-            baseline={defaultMuscleGroupIds}
-            emptyLabel="Add muscle groups in Settings first"
+            emptyLabel="No muscle groups in this focus"
           />
         </Field>
 
         <Field label="Equipment" htmlFor="picker-equipment">
-          <MultiSelect
+          <SearchableSelect
             id="picker-equipment"
-            options={equipmentOptions}
-            selected={equipmentFilter}
+            options={[{ id: NO_FILTER, label: "All equipment" }, ...equipmentOptions]}
+            value={equipmentFilter}
             onChange={onEquipmentChange}
             placeholder="All equipment"
-            searchable
-            baseline={defaultEquipmentIds ?? []}
-            emptyLabel="Add equipment in Settings first"
+            emptyLabel="No equipment yet"
           />
         </Field>
       </div>

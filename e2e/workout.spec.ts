@@ -74,11 +74,11 @@ test("start → log → finish → history → analytics", async ({ page }) => {
   await expect(page.getByText("Exercise Progress")).toBeVisible();
 });
 
-test("exercise picker filters are searchable dropdowns, pre-filtered by the gym", async ({
+test("exercise picker filters are single-select searchable dropdowns", async ({
   page,
 }) => {
-  // Start at the seeded Home Gym, whose equipment is available everywhere, so the
-  // picker has a gym to pre-filter by.
+  // Start a workout with no split day, so the muscle-group filter falls back to
+  // all muscle groups (there is no focus to scope to).
   await page.goto("/workout/start/");
   await page.getByLabel("Gym", { exact: true }).selectOption({ label: "Home Gym" });
   await page.getByRole("button", { name: "Begin workout" }).click();
@@ -87,16 +87,13 @@ test("exercise picker filters are searchable dropdowns, pre-filtered by the gym"
   await page.getByRole("button", { name: "Add exercise" }).click();
   await expect(page.getByRole("heading", { name: "Add exercises" })).toBeVisible();
 
-  // §7.5: the equipment filter is pre-seeded from the workout's gym, not left at
-  // "All equipment".
-  await expect(page.getByLabel("Equipment")).toContainText("Barbell");
-  await expect(page.getByLabel("Equipment")).not.toContainText("All equipment");
+  // Equipment is single-select and starts at "All equipment".
+  await expect(page.getByLabel("Equipment")).toContainText("All equipment");
 
-  // One tap narrows that pre-seeded filter to just the tapped option (D-24).
+  // Picking an equipment replaces any previous choice.
   await page.getByLabel("Equipment").click();
   await page.getByRole("option", { name: "Cable" }).click();
   await expect(page.getByLabel("Equipment")).toHaveText("Cable");
-  await page.keyboard.press("Escape");
 
   // Type is a searchable single-select.
   await page.getByLabel("Type").click();
@@ -104,7 +101,7 @@ test("exercise picker filters are searchable dropdowns, pre-filtered by the gym"
   await page.getByRole("option", { name: "Cardio" }).click();
   await expect(page.getByLabel("Type")).toContainText("Cardio");
 
-  // Muscle group is a searchable multi-select.
+  // Muscle group is single-select; picking one replaces any prior choice.
   await page.getByLabel("Muscle group").click();
   await page.getByPlaceholder("Search…", { exact: true }).fill("chest");
   await page.getByRole("option", { name: "Chest" }).click();

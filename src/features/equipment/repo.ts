@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { createNamedEntityRepo } from "@/lib/named-entity-repo";
 import { listLive, putRow, softDeleteRowById } from "@/lib/repo";
 import { newRow } from "@/lib/row";
-import { nameEquals, sortByName } from "@/lib/sort";
+import { nameEquals } from "@/lib/sort";
 
 const TABLE = "equipment";
 
@@ -65,28 +65,6 @@ export async function updateEquipment(
   if (patch.gym_ids !== undefined) current.gym_ids = patch.gym_ids;
 
   return putRow(db.equipment, TABLE, current);
-}
-
-/**
- * §5/§7.5: equipment is available at a gym when `gym_ids` is empty (all gyms) or
- * contains the gym.
- */
-export function isAvailableAtGym(equipment: Equipment, gymId: string | null): boolean {
-  if (equipment.gym_ids.length === 0) return true;
-  if (!gymId) return false;
-  return equipment.gym_ids.includes(gymId);
-}
-
-/**
- * Equipment available at a gym, alphabetical.
- *
- * §7.5: when no gym (or an "Other" gym) is selected the picker applies **no**
- * equipment filter, which callers get by passing `null`.
- */
-export async function listEquipmentForGym(gymId: string | null): Promise<Equipment[]> {
-  const all = await listLive(db.equipment);
-  const filtered = gymId === null ? all : all.filter((item) => isAvailableAtGym(item, gymId));
-  return sortByName(filtered, (item) => item.name);
 }
 
 export { softDeleteRowById };

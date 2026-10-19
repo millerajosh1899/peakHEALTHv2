@@ -14,11 +14,9 @@ import { useExerciseFilters } from "../use-exercise-filters";
 /**
  * §7.5 Exercise Picker.
  *
- * Type, muscle group and equipment are searchable dropdowns, plus a free-text
- * search box. The list is pre-filtered per open: muscle group = the selected
- * split day's muscle groups (no filter for a custom focus); equipment = what the
- * selected gym has (an empty `gym_ids` means all gyms; no equipment filter at all
- * for Other/none, signalled by `defaultEquipmentIds === null`).
+ * Type, muscle group and equipment are single-select searchable dropdowns, plus a
+ * free-text search box. The muscle-group options are pre-filtered to the selected
+ * split day's muscle groups (all muscle groups for a custom focus).
  *
  * Tapping an exercise adds it straight away and closes the sheet — one tap, one
  * exercise. Filters reset per open (the caller remounts this on open), so the
@@ -28,13 +26,11 @@ export function ExercisePicker({
   open,
   onOpenChange,
   defaultMuscleGroupIds,
-  defaultEquipmentIds,
   onAdd,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultMuscleGroupIds: string[];
-  defaultEquipmentIds: string[] | null;
   onAdd: (exerciseId: string) => Promise<unknown>;
 }) {
   const exercises = useLiveQuery(
@@ -50,7 +46,7 @@ export function ExercisePicker({
     [],
   );
 
-  const filters = useExerciseFilters(defaultMuscleGroupIds, defaultEquipmentIds);
+  const filters = useExerciseFilters();
   const [busy, setBusy] = useState(false);
 
   /** Add one exercise, then close; the caller expands the new card (§7.3). */
@@ -67,7 +63,13 @@ export function ExercisePicker({
   if (!exercises || !muscleGroups || !equipment) return null;
 
   const visible = filters.apply(exercises);
-  const muscleGroupOptions = muscleGroups.map((group) => ({ id: group.id, label: group.name }));
+  // Muscle-group options are pre-filtered to the focus (split-day) muscle groups;
+  // fall back to all muscle groups when there is no focus.
+  const muscleGroupOptions = (
+    defaultMuscleGroupIds.length > 0
+      ? muscleGroups.filter((group) => defaultMuscleGroupIds.includes(group.id))
+      : muscleGroups
+  ).map((group) => ({ id: group.id, label: group.name }));
   const equipmentOptions = equipment.map((item) => ({ id: item.id, label: item.name }));
 
   return (
@@ -88,8 +90,6 @@ export function ExercisePicker({
             onQueryChange={filters.setQuery}
             muscleGroupOptions={muscleGroupOptions}
             equipmentOptions={equipmentOptions}
-            defaultMuscleGroupIds={defaultMuscleGroupIds}
-            defaultEquipmentIds={defaultEquipmentIds}
           />
 
           <div className="flex items-center justify-between gap-2">

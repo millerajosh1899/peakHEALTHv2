@@ -28,8 +28,8 @@ function exercise(overrides: Partial<Exercise> = {}): Exercise {
 function withCriteria(overrides: Partial<ExerciseFilterCriteria> = {}): ExerciseFilterCriteria {
   return {
     type: "all",
-    muscleGroupIds: [],
-    equipmentIds: [],
+    muscleGroupId: null,
+    equipmentId: null,
     query: "",
     ...overrides,
   };
@@ -59,7 +59,7 @@ describe("filterExercises (§7.5 Exercise Picker)", () => {
     ).toEqual(["c"]);
   });
 
-  it("matches an exercise that trains ANY of the selected muscle groups", () => {
+  it("matches an exercise that trains the selected muscle group", () => {
     const exercises = [
       exercise({ id: "chest", muscle_group_ids: ["mg-chest"] }),
       exercise({ id: "legs", muscle_group_ids: ["mg-quads", "mg-glutes"] }),
@@ -67,20 +67,19 @@ describe("filterExercises (§7.5 Exercise Picker)", () => {
     ];
 
     expect(
-      filterExercises(
-        exercises,
-        withCriteria({ muscleGroupIds: ["mg-chest", "mg-quads"] }),
-      ).map((item) => item.id),
-    ).toEqual(["chest", "legs"]);
+      filterExercises(exercises, withCriteria({ muscleGroupId: "mg-chest" })).map(
+        (item) => item.id,
+      ),
+    ).toEqual(["chest"]);
   });
 
-  it("treats an empty muscle-group selection as no filter", () => {
+  it("treats a null muscle-group as no filter", () => {
     const exercises = [exercise({ id: "unset", muscle_group_ids: [] })];
 
     expect(filterExercises(exercises, withCriteria())).toHaveLength(1);
   });
 
-  it("filters by the gym's available equipment and drops exercises with none", () => {
+  it("filters by equipment and drops exercises with none", () => {
     const exercises = [
       exercise({ id: "barbell", equipment_id: "eq-barbell" }),
       exercise({ id: "dumbbell", equipment_id: "eq-dumbbell" }),
@@ -88,13 +87,13 @@ describe("filterExercises (§7.5 Exercise Picker)", () => {
     ];
 
     expect(
-      filterExercises(exercises, withCriteria({ equipmentIds: ["eq-barbell"] })).map(
+      filterExercises(exercises, withCriteria({ equipmentId: "eq-barbell" })).map(
         (item) => item.id,
       ),
     ).toEqual(["barbell"]);
   });
 
-  it("treats an empty equipment selection as no filter", () => {
+  it("treats a null equipment as no filter", () => {
     const exercises = [
       exercise({ id: "barbell", equipment_id: "eq-barbell" }),
       exercise({ id: "bodyweight", equipment_id: null }),
@@ -142,8 +141,8 @@ describe("filterExercises (§7.5 Exercise Picker)", () => {
       filterExercises(
         exercises,
         withCriteria({
-          muscleGroupIds: ["mg-chest"],
-          equipmentIds: ["eq-barbell"],
+          muscleGroupId: "mg-chest",
+          equipmentId: "eq-barbell",
           query: "bench",
         }),
       ).map((item) => item.id),

@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
-import { listEquipmentForGym } from "@/features/equipment";
 import { ExercisePicker } from "@/features/exercises/components/ExercisePicker";
 import { ExerciseHistorySheet } from "@/features/history/components/ExerciseHistorySheet";
 import { emptyPlateConfig, PlateCalculatorSheet } from "@/features/plates";
@@ -99,13 +98,6 @@ export default function LiveWorkoutPage() {
     if (!workout?.split_day_id) return undefined;
     return db.split_days.get(workout.split_day_id);
   }, [workout?.split_day_id]);
-  // §7.5: the picker's equipment default is what the selected gym has. No gym (or
-  // an "Other" gym) yields `null`, which means "no equipment pre-filter".
-  const defaultEquipmentIds = useLiveQuery<string[] | null>(async () => {
-    if (!workout?.gym_id) return null;
-    const available = await listEquipmentForGym(workout.gym_id);
-    return available.map((item) => item.id);
-  }, [workout?.gym_id]);
 
   const unit = profile?.weight_unit ?? "lbs";
 
@@ -187,8 +179,7 @@ export default function LiveWorkoutPage() {
     !exercises ||
     !setTypes ||
     !muscleGroups ||
-    !gyms ||
-    defaultEquipmentIds === undefined
+    !gyms
   ) {
     return <Skeleton className="m-4 h-64" />;
   }
@@ -536,7 +527,6 @@ export default function LiveWorkoutPage() {
         open={pickerOpen}
         onOpenChange={setPickerOpen}
         defaultMuscleGroupIds={splitDay?.muscle_group_ids ?? []}
-        defaultEquipmentIds={defaultEquipmentIds}
         onAdd={handleAddExercise}
       />
 
@@ -546,7 +536,6 @@ export default function LiveWorkoutPage() {
         open={supersetOpen}
         onOpenChange={setSupersetOpen}
         defaultMuscleGroupIds={splitDay?.muscle_group_ids ?? []}
-        defaultEquipmentIds={defaultEquipmentIds}
         onCreate={handleCreateSuperset}
       />
 
