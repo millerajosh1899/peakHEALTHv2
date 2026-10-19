@@ -30,12 +30,16 @@ export function SideNav() {
         collapsed ? "w-16" : "w-60",
       )}
     >
-      <div className="flex items-center gap-2 px-3 py-4">
+      <Link
+        href="/"
+        aria-label="PeakHealth — go to dashboard"
+        className="flex items-center gap-2 px-3 py-4"
+      >
         <Dumbbell aria-hidden className="h-6 w-6 shrink-0 text-accent" />
         {!collapsed && (
           <span className="truncate text-sm font-semibold tracking-wide">PeakHealth</span>
         )}
-      </div>
+      </Link>
 
       <ul className="flex flex-1 flex-col gap-1 px-2">
         {NAV_ITEMS.map((item) => {

@@ -15,7 +15,7 @@ import { expect, test } from "@playwright/test";
 test("start → log → finish → history → analytics", async ({ page }) => {
   // ---- Dashboard: first paint seeds the database, then the shell renders.
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "PeakHealth" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /PeakHealth/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Start workout" })).toBeVisible();
 
   // ---- Settings → Exercise Library: create the movement the workout will use.
