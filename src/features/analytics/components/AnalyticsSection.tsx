@@ -22,7 +22,6 @@ import type { SectionState } from "../useSectionState";
  */
 export function AnalyticsSection({
   id,
-  code,
   title,
   description,
   filters,
@@ -34,8 +33,6 @@ export function AnalyticsSection({
   children,
 }: {
   id: string;
-  /** The A1…A8 label from the brief, so the mapping is obvious in the UI. */
-  code: string;
   title: string;
   description: string;
   filters: FilterKey[];
@@ -55,9 +52,6 @@ export function AnalyticsSection({
       <CollapsibleHeader
         trailing={
           <span className="flex shrink-0 items-center gap-2">
-            <span className="rounded-full border border-hairline px-2 py-0.5 font-mono text-[10px] text-muted">
-              {code}
-            </span>
             <ViewToggle
               value={state.view}
               onChange={(view) => onStateChange({ view })}

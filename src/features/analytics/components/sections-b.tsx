@@ -54,7 +54,6 @@ export function TrainingLoadSection({ snapshot, options, unit, today }: SectionP
   return (
     <AnalyticsSection
       id="a5"
-      code="A5"
       title="Training Load Trends"
       description="Workouts, volume and reps per period"
       filters={["date", "grain", "gym", "split", "muscle", "equipment"]}
@@ -84,7 +83,6 @@ export function EquipmentSection({ snapshot, options, names, unit, today }: Sect
   return (
     <AnalyticsSection
       id="a6"
-      code="A6"
       title="Equipment Usage"
       description="How much work each piece of equipment carries"
       filters={["date", "gym"]}
@@ -125,7 +123,6 @@ export function CardioSection({ snapshot, options, names, today }: SectionProps)
   return (
     <AnalyticsSection
       id="a7"
-      code="A7"
       title="Cardio"
       description="Duration and distance per period"
       filters={["date", "grain", "gym", "exercise"]}
@@ -164,7 +161,6 @@ export function BodyWeightSection({ options, unit, bodyWeights }: SectionProps) 
   return (
     <AnalyticsSection
       id="a8"
-      code="A8"
       title="Body Weight Trend"
       description="Raw entries with a 7-day rolling average"
       filters={["date"]}

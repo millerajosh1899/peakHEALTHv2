@@ -87,7 +87,6 @@ export function ExerciseProgressSection({ snapshot, options, names, unit, today 
   return (
     <AnalyticsSection
       id="a1"
-      code="A1"
       title="Exercise Progress"
       description="Top-set weight, estimated 1RM and session volume over time"
       filters={["date", "exercise", "gym", "setType"]}
@@ -133,7 +132,6 @@ export function PrBoardSection({ options, names, unit, prRecords }: SectionProps
   return (
     <AnalyticsSection
       id="a2"
-      code="A2"
       title="PR Board & History"
       description="Active records on the Pareto frontier, plus every PR ever set"
       filters={["exercise", "gym"]}
@@ -173,7 +171,6 @@ export function MuscleGroupsSection({ snapshot, options, names, unit, today }: S
   return (
     <AnalyticsSection
       id="a3"
-      code="A3"
       title="Muscle Groups"
       description="Where your volume actually goes, split evenly across each exercise's groups"
       filters={["date", "gym", "split", "equipment", "setType"]}
@@ -215,7 +212,6 @@ export function WorkoutMetricsSection({ snapshot, options, names, unit, today }:
   return (
     <AnalyticsSection
       id="a4"
-      code="A4"
       title="Workout Metrics"
       description="Volume, duration and reps for each session"
       filters={["date", "gym", "split"]}
