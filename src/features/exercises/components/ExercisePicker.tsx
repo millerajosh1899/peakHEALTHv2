@@ -46,7 +46,7 @@ export function ExercisePicker({
     [],
   );
 
-  const filters = useExerciseFilters();
+  const filters = useExerciseFilters(defaultMuscleGroupIds);
   const [busy, setBusy] = useState(false);
 
   /** Add one exercise, then close; the caller expands the new card (§7.3). */

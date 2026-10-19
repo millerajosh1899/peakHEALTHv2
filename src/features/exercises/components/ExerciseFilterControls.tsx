@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { Field, Input } from "@/components/ui/Input";
 import { SearchableSelect, type SearchableSelectOption } from "@/components/ui/SearchableSelect";
 import type { ExerciseTypeFilter } from "../logic/filter-exercises";
+import { FOCUS_FILTER, NO_FILTER } from "../use-exercise-filters";
 
 /** §7.5: the type filter is a single choice; "all" keeps every type. */
 const TYPE_OPTIONS: Array<{ id: ExerciseTypeFilter; label: string }> = [
@@ -11,9 +12,6 @@ const TYPE_OPTIONS: Array<{ id: ExerciseTypeFilter; label: string }> = [
   { id: "weight", label: "Weight Lifting" },
   { id: "cardio", label: "Cardio" },
 ];
-
-/** Sentinel shared with useExerciseFilters; "all" = no filter. */
-const NO_FILTER = "all";
 
 /**
  * §7.5 the shared filter controls — free-text search plus the type, muscle-group
@@ -46,12 +44,14 @@ export function ExerciseFilterControls({
   equipmentOptions: SearchableSelectOption[];
   focusMuscleGroupIds: string[];
 }) {
-  // "All muscle groups" clears the filter; the focus muscle groups sit in their
-  // own section at the top, with the rest below so every group stays reachable.
+  // "All focus muscle groups" (the default) filters to the split day's groups;
+  // "All muscle groups" clears the filter; the focus groups sit in their own
+  // section at the top with the rest below so every group stays reachable.
   const muscleOptions: SearchableSelectOption[] =
     focusMuscleGroupIds.length === 0
       ? [{ id: NO_FILTER, label: "All muscle groups" }, ...muscleGroupOptions]
       : [
+          { id: FOCUS_FILTER, label: "All focus muscle groups" },
           { id: NO_FILTER, label: "All muscle groups" },
           ...muscleGroupOptions
             .filter((option) => focusMuscleGroupIds.includes(option.id))

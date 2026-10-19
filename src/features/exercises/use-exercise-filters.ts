@@ -4,16 +4,18 @@ import { useState } from "react";
 import type { Exercise } from "@/lib/db-types";
 import { filterExercises, type ExerciseTypeFilter } from "./logic/filter-exercises";
 
-/** Sentinel value for the single-select muscle/equipment filters. */
-const NO_FILTER = "all";
+/** Sentinel meaning "no filter" for the single-select muscle/equipment filters. */
+export const NO_FILTER = "all";
+/** Muscle-only sentinel meaning "all focus muscle groups" (the split day's groups). */
+export const FOCUS_FILTER = "focus";
 
 export interface ExerciseFilters {
   typeFilter: ExerciseTypeFilter;
   setTypeFilter: (next: ExerciseTypeFilter) => void;
-  /** Selected muscle group id, or `"all"` for no muscle-group filter. */
+  /** `"focus"` (all focus groups), `"all"` (no filter), or a muscle group id. */
   muscleFilter: string;
   setMuscleFilter: (next: string) => void;
-  /** Selected equipment id, or `"all"` for no equipment filter. */
+  /** `"all"` (no filter) or an equipment id. */
   equipmentFilter: string;
   setEquipmentFilter: (next: string) => void;
   query: string;
@@ -26,18 +28,19 @@ export interface ExerciseFilters {
 
 /**
  * §7.5 picker filters — shared by the single-tap Exercise Picker and the superset
- * picker. Muscle group and equipment are single-select: picking one replaces the
- * previous choice (the `"all"` sentinel means no filter).
+ * picker. Muscle group and equipment are single-select, but the muscle filter
+ * defaults to `"focus"` (all of the split day's muscle groups) when there is one.
  */
-export function useExerciseFilters(): ExerciseFilters {
+export function useExerciseFilters(focusMuscleGroupIds: string[]): ExerciseFilters {
+  const defaultMuscle = focusMuscleGroupIds.length > 0 ? FOCUS_FILTER : NO_FILTER;
   const [typeFilter, setTypeFilter] = useState<ExerciseTypeFilter>("all");
-  const [muscleFilter, setMuscleFilter] = useState<string>(NO_FILTER);
+  const [muscleFilter, setMuscleFilter] = useState<string>(defaultMuscle);
   const [equipmentFilter, setEquipmentFilter] = useState<string>(NO_FILTER);
   const [query, setQuery] = useState("");
 
   const reset = () => {
     setTypeFilter("all");
-    setMuscleFilter(NO_FILTER);
+    setMuscleFilter(defaultMuscle);
     setEquipmentFilter(NO_FILTER);
     setQuery("");
   };
@@ -45,7 +48,12 @@ export function useExerciseFilters(): ExerciseFilters {
   const apply = (exercises: readonly Exercise[]): Exercise[] =>
     filterExercises(exercises, {
       type: typeFilter,
-      muscleGroupId: muscleFilter === NO_FILTER ? null : muscleFilter,
+      muscleGroupIds:
+        muscleFilter === FOCUS_FILTER
+          ? focusMuscleGroupIds
+          : muscleFilter === NO_FILTER
+            ? []
+            : [muscleFilter],
       equipmentId: equipmentFilter === NO_FILTER ? null : equipmentFilter,
       query,
     });

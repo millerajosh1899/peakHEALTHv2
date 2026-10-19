@@ -28,7 +28,7 @@ function exercise(overrides: Partial<Exercise> = {}): Exercise {
 function withCriteria(overrides: Partial<ExerciseFilterCriteria> = {}): ExerciseFilterCriteria {
   return {
     type: "all",
-    muscleGroupId: null,
+    muscleGroupIds: [],
     equipmentId: null,
     query: "",
     ...overrides,
@@ -59,7 +59,7 @@ describe("filterExercises (§7.5 Exercise Picker)", () => {
     ).toEqual(["c"]);
   });
 
-  it("matches an exercise that trains the selected muscle group", () => {
+  it("matches an exercise that trains ANY of the selected muscle groups", () => {
     const exercises = [
       exercise({ id: "chest", muscle_group_ids: ["mg-chest"] }),
       exercise({ id: "legs", muscle_group_ids: ["mg-quads", "mg-glutes"] }),
@@ -67,13 +67,14 @@ describe("filterExercises (§7.5 Exercise Picker)", () => {
     ];
 
     expect(
-      filterExercises(exercises, withCriteria({ muscleGroupId: "mg-chest" })).map(
-        (item) => item.id,
-      ),
-    ).toEqual(["chest"]);
+      filterExercises(
+        exercises,
+        withCriteria({ muscleGroupIds: ["mg-chest", "mg-quads"] }),
+      ).map((item) => item.id),
+    ).toEqual(["chest", "legs"]);
   });
 
-  it("treats a null muscle-group as no filter", () => {
+  it("treats an empty muscle-group selection as no filter", () => {
     const exercises = [exercise({ id: "unset", muscle_group_ids: [] })];
 
     expect(filterExercises(exercises, withCriteria())).toHaveLength(1);
@@ -141,7 +142,7 @@ describe("filterExercises (§7.5 Exercise Picker)", () => {
       filterExercises(
         exercises,
         withCriteria({
-          muscleGroupId: "mg-chest",
+          muscleGroupIds: ["mg-chest"],
           equipmentId: "eq-barbell",
           query: "bench",
         }),

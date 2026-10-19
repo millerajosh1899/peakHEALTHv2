@@ -43,7 +43,7 @@ export function SupersetSheet({
     [],
   );
 
-  const filters = useExerciseFilters();
+  const filters = useExerciseFilters(defaultMuscleGroupIds);
   const [selected, setSelected] = useState<string[]>([]);
   const [rounds, setRounds] = useState("3");
   const [error, setError] = useState<string | null>(null);

@@ -14,8 +14,8 @@ export type ExerciseTypeFilter = "all" | ExerciseType;
 
 export interface ExerciseFilterCriteria {
   type: ExerciseTypeFilter;
-  /** Null means no muscle-group filter; otherwise only that muscle group. */
-  muscleGroupId: string | null;
+  /** Empty means no muscle-group filter; otherwise an OR across the selection. */
+  muscleGroupIds: string[];
   /** Null means no equipment filter; otherwise the exercise's equipment must match. */
   equipmentId: string | null;
   /** Case-insensitive substring match on the exercise name. */
@@ -23,9 +23,10 @@ export interface ExerciseFilterCriteria {
 }
 
 /**
- * An exercise is visible when it matches every active filter. A null
- * muscle-group/equipment filter disables that filter entirely (it does not mean
- * "no muscle group" / "no equipment"). Results are alphabetical (AD-11).
+ * An exercise is visible when it matches every active filter. An empty
+ * muscle-group selection and a null equipment filter disable those filters
+ * entirely (they do not mean "no muscle group" / "no equipment"). Results are
+ * alphabetical (AD-11).
  */
 export function filterExercises(
   exercises: readonly Exercise[],
@@ -37,8 +38,8 @@ export function filterExercises(
     .filter((exercise) => criteria.type === "all" || exercise.type === criteria.type)
     .filter(
       (exercise) =>
-        criteria.muscleGroupId === null ||
-        exercise.muscle_group_ids.includes(criteria.muscleGroupId),
+        criteria.muscleGroupIds.length === 0 ||
+        exercise.muscle_group_ids.some((id) => criteria.muscleGroupIds.includes(id)),
     )
     .filter(
       (exercise) =>
