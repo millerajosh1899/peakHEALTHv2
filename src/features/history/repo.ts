@@ -4,8 +4,17 @@
  * Everything the list and the filter sheet need is assembled here, so the pages
  * stay presentational and all the arithmetic comes from pure functions.
  */
-import type { Workout, WorkoutSet } from "@/lib/db-types";
+import type {
+  Exercise,
+  Gym,
+  MuscleGroup,
+  PrRecord,
+  Workout,
+  WorkoutExercise,
+  WorkoutSet,
+} from "@/lib/db-types";
 import { db } from "@/lib/db";
+import { listLive, listLiveForKeys } from "@/lib/repo";
 import type { FilterableWorkout } from "./logic/filters";
 import { summarizeWorkout, type WorkoutSummary } from "./logic/summarize";
 
@@ -31,42 +40,66 @@ export interface HistoryListOptions {
 export async function listHistoryEntries(
   options: HistoryListOptions = {},
 ): Promise<HistoryEntry[]> {
-  const [workouts, links, sets, exercises, muscleGroups, gyms, records] = await Promise.all([
-    db.workouts
-      .where("deleted").equals(0)
-      .filter((row) => row.status === "completed")
-      .toArray(),
-    db.workout_exercises.where("deleted").equals(0).toArray(),
-    db.sets.where("deleted").equals(0).toArray(),
+  const completed = await db.workouts
+    .where("deleted").equals(0)
+    .filter((row) => row.status === "completed")
+    .toArray();
+  const ordered = completed.sort((a, b) => (a.started_at < b.started_at ? 1 : -1));
+
+  if (options.limit === undefined) {
+    // Full history: one pass over the live links/sets tables. Per-workout index
+    // seeks carry per-cursor overhead, so for "everything" a single scan is the
+    // right shape — see assembleEntries below.
+    return assembleEntries(
+      ordered,
+      await listLive(db.workout_exercises),
+      await listLive(db.sets),
+      await db.exercises.toArray(),
+      await listLive(db.muscle_groups),
+      await listLive(db.gyms),
+      await db.pr_records.toArray(),
+    );
+  }
+
+  // Recent window (dashboard): read only the rows for the newest N workouts.
+  // The `sets` table is the expensive one — a full scan is ~218 ms at 4,500 sets
+  // (4× CPU) where per-key seeks are ~2 ms, so never scan the whole table for a
+  // 3-card preview.
+  const selected = ordered.slice(0, options.limit);
+  if (selected.length === 0) return [];
+
+  const [links, exercises, muscleGroups, gyms, records] = await Promise.all([
+    listLiveForKeys(db.workout_exercises, "workout_id", selected.map((w) => w.id)),
     db.exercises.toArray(),
-    db.muscle_groups.where("deleted").equals(0).toArray(),
-    db.gyms.where("deleted").equals(0).toArray(),
+    listLive(db.muscle_groups),
+    listLive(db.gyms),
     db.pr_records.toArray(),
   ]);
+  const sets = await listLiveForKeys(
+    db.sets,
+    "workout_exercise_id",
+    links.map((link) => link.id),
+  );
 
-  /**
-   * Why this still reads every set, even when `limit` is 3.
-   *
-   * Narrowing with `db.sets.where("workout_exercise_id").anyOf(linkIds)` looks
-   * like the obvious win, and in a browser it probably is — a real IndexedDB
-   * resolves `anyOf` as a union of index cursors. But measured under
-   * `fake-indexeddb`, which implements `anyOf` as a separate index walk per key,
-   * it took **887 ms for ~30 keys against 276 ms for the full table scan**. Rather
-   * than ship a change that is 3× slower in the only environment we can measure,
-   * the scan stays and `limit` only skips the summary work.
-   *
-   * (That durable fix landed as D-18: the indexed `deleted` flag, which the
-   * reads above use. The remaining scan is over **live** rows only.)
-   */
-  const ordered = workouts.sort((a, b) => (a.started_at < b.started_at ? 1 : -1));
-  const selected = options.limit === undefined ? ordered : ordered.slice(0, options.limit);
+  return assembleEntries(selected, links, sets, exercises, muscleGroups, gyms, records);
+}
 
+/** Join a set of workouts with their children and build summaries. Pure over inputs. */
+function assembleEntries(
+  selected: Workout[],
+  links: WorkoutExercise[],
+  sets: WorkoutSet[],
+  exercises: Exercise[],
+  muscleGroups: MuscleGroup[],
+  gyms: Gym[],
+  records: PrRecord[],
+): HistoryEntry[] {
   const exerciseById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
   const gymById = new Map(gyms.map((gym) => [gym.id, gym]));
   const knownMuscleGroupIds = new Set(muscleGroups.map((group) => group.id));
   const prSetIds = new Set(records.map((record) => record.set_id));
 
-  const linksByWorkout = new Map<string, typeof links>();
+  const linksByWorkout = new Map<string, WorkoutExercise[]>();
   for (const link of links) {
     const list = linksByWorkout.get(link.workout_id) ?? [];
     list.push(link);
@@ -80,7 +113,7 @@ export async function listHistoryEntries(
     setsByLink.set(set.workout_exercise_id, list);
   }
 
-  const entries: HistoryEntry[] = selected.map((workout) => {
+  return selected.map((workout) => {
     const workoutLinks = (linksByWorkout.get(workout.id) ?? []).sort(
       (a, b) => a.position - b.position,
     );
@@ -129,7 +162,4 @@ export async function listHistoryEntries(
       },
     };
   });
-
-  // Already reverse chronological: `selected` was ordered before the child reads.
-  return entries;
 }
