@@ -3,7 +3,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import {
   Card,
@@ -17,6 +17,8 @@ import { Chip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useProfile } from "@/features/profile";
+import { rebuildBoardsForExercises } from "@/features/prs";
+import { deleteWorkout } from "@/features/workout";
 import { computeSetTotals } from "@/features/workout/logic/totals";
 import { db } from "@/lib/db";
 import { listLive, listLiveForKeys } from "@/lib/repo";
@@ -39,6 +41,8 @@ function SummaryContent() {
   const workoutId = searchParams.get("id");
   const profile = useProfile();
   const unit = profile?.weight_unit ?? "lbs";
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
 
   const data = useLiveQuery(async () => {
     if (!workoutId) return null;
@@ -84,6 +88,18 @@ function SummaryContent() {
 
   const { workout, links, sets, exercises, muscleGroups, gym } = data;
   const totals = computeSetTotals(sets);
+
+  /** Discard a finished workout: delete it and its sets, then go home. */
+  const handleDiscard = async () => {
+    setDiscarding(true);
+    try {
+      await deleteWorkout(workout.id);
+      await rebuildBoardsForExercises([...new Set(links.map((link) => link.exercise_id))]);
+      router.push("/");
+    } finally {
+      setDiscarding(false);
+    }
+  };
 
   /**
    * §10: a set's volume is split **evenly** across the exercise's muscle groups,
@@ -232,6 +248,43 @@ function SummaryContent() {
         <Button variant="outline" className="sm:flex-1" asChild>
           <Link href={`/history/view/?id=${workout.id}`}>Edit this workout</Link>
         </Button>
+      </div>
+
+      <div className="mt-3">
+        {confirmingDiscard ? (
+          <div className="space-y-2 rounded-card border border-danger/40 p-3">
+            <p className="text-xs text-danger">
+              Discard this workout? It will be deleted from your history.
+            </p>
+            <div className="flex gap-2">
+              <Button
+                variant="danger"
+                className="flex-1"
+                disabled={discarding}
+                onClick={() => void handleDiscard()}
+              >
+                Yes, discard
+              </Button>
+              <Button
+                variant="ghost"
+                className="flex-1"
+                disabled={discarding}
+                onClick={() => setConfirmingDiscard(false)}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button
+            variant="ghost"
+            className="w-full text-danger"
+            disabled={discarding}
+            onClick={() => setConfirmingDiscard(true)}
+          >
+            Discard workout
+          </Button>
+        )}
       </div>
     </div>
   );

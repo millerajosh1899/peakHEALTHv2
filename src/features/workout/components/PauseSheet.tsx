@@ -5,25 +5,29 @@ import { Button } from "@/components/ui/Button";
 import { Sheet, SheetContent } from "@/components/ui/Sheet";
 
 /**
- * §7.3 Pause modal: two choices.
+ * §7.3 Pause modal: continue, finish, or discard.
  *
  *  - **Continue**: adds `now − paused_at` to `paused_total_seconds`, clears
  *    `paused_at`, sets `status='active'`.
  *  - **Finish & Save**: sets `ended_at` and `duration_seconds = elapsed`, sets
  *    `status='completed'`, rebuilds PRs, then goes to the summary.
+ *  - **Discard**: deletes the workout and its logged sets, then returns home.
  */
 export function PauseSheet({
   open,
   onOpenChange,
   onContinue,
   onFinish,
+  onDiscard,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onContinue: () => Promise<unknown>;
   onFinish: () => Promise<unknown>;
+  onDiscard: () => Promise<unknown>;
 }) {
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
@@ -58,6 +62,42 @@ export function PauseSheet({
           >
             Finish &amp; save
           </Button>
+
+          {confirming ? (
+            <div className="space-y-2 rounded-card border border-danger/40 p-3">
+              <p className="text-xs text-danger">
+                Discard this workout? Your logged sets will be deleted and nothing will be saved.
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  variant="danger"
+                  className="flex-1"
+                  disabled={busy}
+                  onClick={() => void run(onDiscard)}
+                >
+                  Yes, discard
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="flex-1"
+                  disabled={busy}
+                  onClick={() => setConfirming(false)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button
+              className="w-full text-danger"
+              size="lg"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => setConfirming(true)}
+            >
+              Discard workout
+            </Button>
+          )}
         </div>
       </SheetContent>
     </Sheet>

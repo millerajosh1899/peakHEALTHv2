@@ -35,6 +35,7 @@ import {
   completeSuperset,
   createSuperset,
   deleteSet,
+  deleteWorkout,
   finishWorkout,
   listSetsForWorkout,
   listWorkoutExercises,
@@ -332,6 +333,14 @@ export default function LiveWorkoutPage() {
     router.push(`/workout/summary/?id=${workout.id}`);
   };
 
+  /** Discard: delete the workout and its sets without saving, then go home. */
+  const handleDiscard = async () => {
+    await deleteWorkout(workout.id);
+    await rebuildBoardsForExercises([...new Set(links.map((link) => link.exercise_id))]);
+    setPauseOpen(false);
+    router.push("/");
+  };
+
   const plateSet = plateSetId
     ? (sets ?? []).find((set) => set.id === plateSetId)
     : undefined;
@@ -581,6 +590,7 @@ export default function LiveWorkoutPage() {
         onOpenChange={setPauseOpen}
         onContinue={handleContinue}
         onFinish={handleFinish}
+        onDiscard={handleDiscard}
       />
     </div>
   );
