@@ -41,7 +41,7 @@ export function LiveWorkoutHeader({
 
   return (
     <header className="sticky top-0 z-30 border-b border-hairline bg-card/95 backdrop-blur">
-      <div className="mx-auto w-full max-w-3xl px-4 pb-3 pt-3">
+      <div className="mx-auto w-full max-w-xl px-4 pb-3 pt-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="truncate text-base font-semibold">{workout.focus_label}</h1>

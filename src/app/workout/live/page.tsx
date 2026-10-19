@@ -162,7 +162,7 @@ export default function LiveWorkoutPage() {
 
   if (!workout) {
     return (
-      <div className="mx-auto w-full max-w-2xl px-4 py-6">
+      <div className="mx-auto w-full max-w-xl px-4 py-6">
         <EmptyState
           title="No workout in progress"
           description="Start a workout to begin logging sets."
@@ -418,7 +418,7 @@ export default function LiveWorkoutPage() {
         onFinish={() => void handleFinish()}
       />
 
-      <div className="mx-auto w-full max-w-3xl space-y-3 px-4 py-4">
+      <div className="mx-auto w-full max-w-xl space-y-3 px-4 py-4">
         {links.length === 0 ? (
           <EmptyState
             title="No exercises yet"
