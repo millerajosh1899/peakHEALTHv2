@@ -263,13 +263,46 @@ export default function LiveWorkoutPage() {
   };
 
   /**
+   * AD-11 weight prefill, applied after the card is already visible. Only fills
+   * a pristine first set (0 × 0) so it never clobbers a value the user typed
+   * while the query was in flight.
+   */
+  const prefillFirstSet = async (exerciseId: string, setId: string) => {
+    const candidates = await loadPrefillCandidates(exerciseId, {
+      excludeWorkoutId: workout.id,
+    });
+    const prefill = resolvePrefill({
+      candidates,
+      setTypeId: firstSetTypeId,
+      currentGymId: workout.gym_id,
+    });
+    if (prefill.weight === "" && prefill.reps === "") return;
+
+    const current = await db.sets.get(setId);
+    if (!current || current.weight !== 0 || current.reps !== 0 || current.completed) return;
+
+    await updateSet(setId, {
+      weight: prefill.weight === "" ? 0 : prefill.weight,
+      reps: prefill.reps === "" ? 0 : prefill.reps,
+      plate_config: prefill.plateConfig,
+    });
+  };
+
+  /**
    * §7.3: a newly added exercise arrives ready to log — its first set is created
-   * straight away (a warm-up) and its card opens expanded.
+   * straight away (a warm-up) and its card opens expanded. The picker closes
+   * immediately; the weight prefill lands a beat later so it never blocks the tap.
    */
   const handleAddExercise = async (exerciseId: string) => {
     const link = await addExerciseToWorkout(workout.id, exerciseId);
-    await addSetForExercise(link.id, exerciseId);
+    const firstSet = await addSet({
+      workoutExerciseId: link.id,
+      setTypeId: firstSetTypeId,
+      weight: 0,
+      reps: 0,
+    });
     setOpenCards((current) => ({ ...current, [link.id]: true }));
+    void prefillFirstSet(link.exercise_id, firstSet.id);
   };
 
   /** §7.3: create a superset and open its first exercise. */
