@@ -1,8 +1,9 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useProfile } from "@/features/profile";
 import { localDayKey, nowIso } from "@/lib/dates";
@@ -25,6 +26,15 @@ import {
   EquipmentSection,
   TrainingLoadSection,
 } from "./sections-b";
+
+type AnalyticsTab = "overview" | "exercise" | "muscles" | "workouts";
+
+const TABS: ReadonlyArray<{ id: AnalyticsTab; label: string }> = [
+  { id: "overview", label: "Overview" },
+  { id: "exercise", label: "Exercise" },
+  { id: "muscles", label: "Muscle Groups" },
+  { id: "workouts", label: "Workouts" },
+];
 
 /**
  * §7.8 Analytics: A1–A8 as collapsible dashboards.
@@ -49,6 +59,7 @@ export function AnalyticsContent() {
 
   // Dashboard-wide scope for the overview KPI cards, persisted like the sections.
   const [globalState, setGlobalState] = useSectionState("global");
+  const [tab, setTab] = useState<AnalyticsTab>("overview");
   const globalFilters = useMemo(
     () => toAnalyticsFilters(globalState, today),
     [globalState, today],
@@ -88,21 +99,46 @@ export function AnalyticsContent() {
 
   return (
     <div className="space-y-3">
-      <GlobalFilterBar state={globalState} onChange={setGlobalState} options={props.options} />
-      <AnalyticsKpis
-        facts={globalFacts}
-        prRecords={props.prRecords}
-        unit={unit}
-        filters={globalFilters}
+      <SegmentedControl
+        options={TABS.map((item) => ({ value: item.id, label: item.label }))}
+        selected={tab}
+        onSelect={setTab}
       />
-      <ExerciseProgressSection {...props} />
-      <PrBoardSection {...props} />
-      <MuscleGroupsSection {...props} />
-      <WorkoutMetricsSection {...props} />
-      <TrainingLoadSection {...props} />
-      <EquipmentSection {...props} />
-      <CardioSection {...props} />
-      <BodyWeightSection {...props} />
+
+      {tab === "overview" && (
+        <>
+          <GlobalFilterBar state={globalState} onChange={setGlobalState} options={props.options} />
+          <AnalyticsKpis
+            facts={globalFacts}
+            prRecords={props.prRecords}
+            unit={unit}
+            filters={globalFilters}
+          />
+        </>
+      )}
+
+      {tab === "exercise" && (
+        <>
+          <ExerciseProgressSection {...props} />
+          <PrBoardSection {...props} />
+        </>
+      )}
+
+      {tab === "muscles" && (
+        <>
+          <MuscleGroupsSection {...props} />
+          <EquipmentSection {...props} />
+        </>
+      )}
+
+      {tab === "workouts" && (
+        <>
+          <WorkoutMetricsSection {...props} />
+          <TrainingLoadSection {...props} />
+          <CardioSection {...props} />
+          <BodyWeightSection {...props} />
+        </>
+      )}
     </div>
   );
 }

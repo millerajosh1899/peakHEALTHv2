@@ -115,7 +115,7 @@ export function ExerciseProgressSection({ snapshot, options, names, unit, today 
 /** A2 PR Board & History. */
 export function PrBoardSection({ options, names, unit, prRecords }: SectionProps) {
   const [state, setState] = useSectionState("a2");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
 
   // §7.8 A2: the gym filter selects Overall or one gym's board.
   const scope = state.gymId ?? "overall";
@@ -158,7 +158,7 @@ export function PrBoardSection({ options, names, unit, prRecords }: SectionProps
 /** A3 Muscle Groups. */
 export function MuscleGroupsSection({ snapshot, options, names, unit, today }: SectionProps) {
   const [state, setState] = useSectionState("a3");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
 
   const facts = useMemo(
     () => (open ? flattenSets(snapshot, toAnalyticsFilters(state, today)) : NO_FACTS),
@@ -194,7 +194,7 @@ export function MuscleGroupsSection({ snapshot, options, names, unit, today }: S
 /** A4 Workout Metrics. */
 export function WorkoutMetricsSection({ snapshot, options, names, unit, today }: SectionProps) {
   const [state, setState] = useSectionState("a4");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [metric, setMetric] = useState<"volume" | "duration" | "reps">("volume");
 
   const facts = useMemo(

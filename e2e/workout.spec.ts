@@ -68,9 +68,13 @@ test("start → log → finish → history → analytics", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
   await expect(page.getByText("1 workout", { exact: true })).toBeVisible();
 
-  // ---- Analytics renders with the workout present.
+  // ---- Analytics renders with the workout present (Overview tab first).
   await page.getByRole("link", { name: "Analytics" }).click();
   await expect(page.getByRole("heading", { name: "Analytics" })).toBeVisible();
+  // Overview shows the high-level KPI cards.
+  await expect(page.getByText("PRs", { exact: true })).toBeVisible();
+  // Drill into the Exercise tab for the progress chart.
+  await page.getByRole("button", { name: "Exercise" }).click();
   await expect(page.getByText("Exercise Progress")).toBeVisible();
 });
 
