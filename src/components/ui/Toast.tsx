@@ -65,13 +65,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             className={cn(
               "pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-card border bg-card p-3 shadow-lg",
               toast.tone === "pr"
-                ? "border-accent shadow-[0_0_24px_var(--accent-glow)]"
+                ? "border-pr-gold shadow-[0_0_24px_var(--accent-glow)]"
                 : "border-hairline",
               toast.tone === "error" && "border-danger",
             )}
           >
             {toast.tone === "pr" && (
-              <Trophy aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+              <Trophy aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-pr-gold" />
             )}
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold">{toast.title}</p>

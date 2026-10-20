@@ -2,6 +2,7 @@
 
 import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { plateColor } from "@/lib/theme";
 import type { WeightUnit } from "@/lib/db-types";
 import { formatWeightValue } from "@/lib/units";
 
@@ -19,8 +20,15 @@ export function PlateCounterRow({
 }) {
   return (
     <li className="flex items-center justify-between gap-3 rounded-card border border-hairline p-2">
-      <span className="tnum font-mono text-sm">
-        {formatWeightValue(plate, unit)} {unit}
+      <span className="flex min-w-0 items-center gap-2">
+        <span
+          aria-hidden
+          className="h-4 w-4 shrink-0 rounded-full"
+          style={{ backgroundColor: plateColor(plate) }}
+        />
+        <span className="tnum truncate font-mono text-sm">
+          {formatWeightValue(plate, unit)} {unit}
+        </span>
       </span>
       <div className="flex items-center gap-1">
         <Button

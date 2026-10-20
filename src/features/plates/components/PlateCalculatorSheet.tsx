@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Input";
 import { Sheet, SheetContent } from "@/components/ui/Sheet";
+import { plateColor } from "@/lib/theme";
 import type { PlateConfig, PlateMode, WeightUnit } from "@/lib/db-types";
 import { formatWeightValue } from "@/lib/units";
 import {
@@ -43,7 +44,6 @@ export function PlateCalculatorSheet({
   const [target, setTarget] = useState("");
   const [solved, setSolved] = useState(false);
 
-  const total = computePlateTotal(value);
   const perSide = countPlatesPerSide(value);
   const descending = [...new Set(plateWeights)].sort((a, b) => b - a);
   const mode: PlateMode = value.mode;
@@ -58,16 +58,9 @@ export function PlateCalculatorSheet({
         description={`Counts are per side. Mode: ${mode === "per_side" ? "per side" : "total"}.`}
       >
         <div className="space-y-5">
-          <div className="flex items-end justify-between gap-3 rounded-card border border-hairline bg-raised p-3">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wider text-muted">
-                Total
-              </p>
-              <p className="tnum mt-1 font-mono text-3xl font-semibold leading-none">
-                {formatWeightValue(total, unit)}
-              </p>
-            </div>
-            <p className="text-xs text-muted">
+          <div className="rounded-card border border-hairline bg-raised p-3">
+            <BarbellGraphic value={value} unit={unit} />
+            <p className="mt-2 text-center text-xs text-muted">
               {perSide} plate{perSide === 1 ? "" : "s"} per side
             </p>
           </div>
@@ -157,5 +150,43 @@ export function PlateCalculatorSheet({
         </div>
       </SheetContent>
     </Sheet>
+  );
+}
+
+/**
+ * §7.3 a visual barbell: stacked plate-colored plates on both sides, the bar and
+ * the running total in the center. Updates live as counters change.
+ */
+function BarbellGraphic({ value, unit }: { value: PlateConfigLike; unit: WeightUnit }) {
+  const plates = Object.entries(value.plates)
+    .map(([weight, count]) => ({ weight: Number(weight), count }))
+    .filter((entry) => entry.count > 0)
+    .sort((a, b) => b.weight - a.weight);
+  const total = computePlateTotal(value);
+
+  const renderPlates = () =>
+    plates.map((entry) =>
+      Array.from({ length: entry.count }).map((_, index) => (
+        <span
+          key={`${entry.weight}-${index}`}
+          className="h-12 shrink-0 rounded-[3px]"
+          style={{
+            width: `${Math.max(4, Math.round(entry.weight / 5))}px`,
+            backgroundColor: plateColor(entry.weight),
+          }}
+        />
+      )),
+    );
+
+  return (
+    <div className="flex items-center justify-center gap-1 overflow-x-auto py-1">
+      <span className="flex items-center gap-[1px]">{renderPlates()}</span>
+      <span className="h-2.5 w-14 shrink-0 rounded-full bg-muted" />
+      <span className="tnum shrink-0 font-display text-xl font-bold">
+        {formatWeightValue(total, unit)} {unit}
+      </span>
+      <span className="h-2.5 w-14 shrink-0 rounded-full bg-muted" />
+      <span className="flex items-center gap-[1px]">{renderPlates()}</span>
+    </div>
   );
 }

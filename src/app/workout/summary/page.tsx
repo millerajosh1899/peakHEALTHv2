@@ -4,6 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { Trophy } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import {
   Card,
@@ -13,17 +14,17 @@ import {
   MetricLabel,
   MetricValue,
 } from "@/components/ui/Card";
-import { Chip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useProfile } from "@/features/profile";
-import { rebuildBoardsForExercises } from "@/features/prs";
+import { rebuildBoardsForExercises, usePrRecordsBySetId } from "@/features/prs";
 import { deleteWorkout } from "@/features/workout";
 import { computeSetTotals } from "@/features/workout/logic/totals";
 import { db } from "@/lib/db";
 import { listLive, listLiveForKeys } from "@/lib/repo";
 import { formatDateMedium, formatDuration } from "@/lib/dates";
 import { formatWeight } from "@/lib/units";
+import type { PrRecord } from "@/lib/db-types";
 
 /**
  * §7.6 Workout Summary.
@@ -43,6 +44,7 @@ function SummaryContent() {
   const unit = profile?.weight_unit ?? "lbs";
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const [discarding, setDiscarding] = useState(false);
+  const prBySetId = usePrRecordsBySetId();
 
   const data = useLiveQuery(async () => {
     if (!workoutId) return null;
@@ -89,6 +91,15 @@ function SummaryContent() {
   const { workout, links, sets, exercises, muscleGroups, gym } = data;
   const totals = computeSetTotals(sets);
 
+  // PRs earned this session: the records whose creating set belongs to this workout.
+  const setIds = new Set(sets.map((set) => set.id));
+  const sessionPrs: PrRecord[] = [];
+  if (prBySetId) {
+    for (const [setId, records] of prBySetId) {
+      if (setIds.has(setId)) sessionPrs.push(...records);
+    }
+  }
+
   /** Discard a finished workout: delete it and its sets, then go home. */
   const handleDiscard = async () => {
     setDiscarding(true);
@@ -129,12 +140,13 @@ function SummaryContent() {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-6 pt-6">
-      <header>
-        <p className="text-xs font-medium uppercase tracking-wider text-muted">
-          Workout complete
-        </p>
-        <h1 className="mt-1 text-xl font-semibold tracking-tight">{workout.title}</h1>
-        <p className="mt-1 text-sm text-muted">
+      <header className="text-center">
+        <Trophy aria-hidden className="mx-auto h-12 w-12 text-pr-gold" />
+        <h1 className="mt-2 font-display text-2xl font-bold tracking-tight">
+          Great work{profile?.username ? `, ${profile.username}` : ""}!
+        </h1>
+        <p className="mt-1 text-sm text-muted">{workout.title} complete</p>
+        <p className="mt-1 text-xs text-muted">
           {formatDateMedium(workout.started_at)}
           {gym ? ` · ${gym.name}` : workout.gym_other ? ` · ${workout.gym_other}` : ""}
         </p>
@@ -236,10 +248,33 @@ function SummaryContent() {
         </CardContent>
       </Card>
 
-      <p className="mt-3 flex flex-wrap items-center gap-1 text-xs text-muted">
-        <Chip>PRs this session</Chip>
-        <span>arrives with the PR engine in Phase 4.</span>
-      </p>
+      {sessionPrs.length > 0 ? (
+        <section className="mt-3 rounded-card border border-pr-gold/50 bg-card p-4 shadow-[0_0_24px_var(--accent-glow)]">
+          <h2 className="flex items-center gap-2 font-display text-base font-bold text-pr-gold">
+            <Trophy aria-hidden className="h-5 w-5" />
+            {sessionPrs.length} New Personal Record{sessionPrs.length === 1 ? "" : "s"}!
+          </h2>
+          <ul className="mt-3 space-y-2">
+            {sessionPrs.map((record) => {
+              const name =
+                exercises.find((item) => item.id === record.exercise_id)?.name ?? "Exercise";
+              return (
+                <li
+                  key={record.id}
+                  className="flex items-center justify-between gap-2 rounded-card border border-hairline px-3 py-2"
+                >
+                  <span className="min-w-0 truncate text-sm font-medium">{name}</span>
+                  <span className="tnum shrink-0 font-display text-sm font-semibold">
+                    {record.weight} × {record.reps}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : (
+        <p className="mt-3 text-xs text-muted">No personal records this session.</p>
+      )}
 
       <div className="mt-6 flex flex-col gap-2 sm:flex-row">
         <Button className="sm:flex-1" onClick={() => router.push("/")}>

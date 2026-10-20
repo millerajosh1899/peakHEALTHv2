@@ -3,6 +3,7 @@
 import { Calculator, Check, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { cn } from "@/lib/cn";
 import type { PlateConfig, PrRecord, SetType, WeightUnit, WorkoutSet } from "@/lib/db-types";
 import type { PlateConfigLike } from "@/features/plates";
 import { PrBadge } from "@/features/prs";
@@ -67,7 +68,7 @@ export function SetRow({
             disabled={disabled}
             onChange={(event) => onUpdate({ set_type_id: event.target.value })}
             aria-label={`Set type for set ${index + 1}`}
-            className="min-h-12 w-full min-w-0 rounded-card border border-hairline bg-raised px-1 text-xs text-fg disabled:opacity-50"
+            className="min-h-12 w-full min-w-0 rounded-full border border-hairline bg-raised px-3 text-xs text-fg disabled:opacity-50"
           >
             {setType === undefined && <option value={set.set_type_id}>—</option>}
             {setTypes.map((type) => (
@@ -142,8 +143,14 @@ export function SetRow({
 
         <Button
           size="icon"
-          variant={set.completed ? "primary" : "outline"}
-          className={plateCalcEnabled ? undefined : "ml-auto"}
+          variant="ghost"
+          className={cn(
+            "rounded-full border",
+            plateCalcEnabled ? undefined : "ml-auto",
+            set.completed
+              ? "border-success bg-success/15 text-success"
+              : "border-hairline text-transparent",
+          )}
           aria-label={
             set.completed ? `Mark set ${index + 1} incomplete` : `Complete set ${index + 1}`
           }

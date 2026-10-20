@@ -14,7 +14,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-accent text-accent-fg hover:brightness-110 active:brightness-95",
+        primary: "text-accent-fg [background-image:var(--accent-gradient)] hover:brightness-110 active:brightness-95",
         secondary: "bg-raised text-fg hover:brightness-105 active:brightness-95",
         outline:
           "border border-hairline bg-transparent text-fg hover:bg-raised active:brightness-95",

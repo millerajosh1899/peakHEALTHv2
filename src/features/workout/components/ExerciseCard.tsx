@@ -135,9 +135,10 @@ export function ExerciseCard({
             {complete && (
               <span
                 aria-label="All sets complete"
-                className="flex h-5 w-5 items-center justify-center rounded-full bg-accent"
+                className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-xs font-medium text-success"
               >
-                <Check aria-hidden className="h-3 w-3" style={{ color: "var(--accent-fg)" }} />
+                <Check aria-hidden className="h-3 w-3" />
+                Complete
               </span>
             )}
           </span>

@@ -58,7 +58,7 @@ export function Field({
   className,
 }: {
   label: string;
-  htmlFor: string;
+  htmlFor?: string;
   hint?: string;
   children: React.ReactNode;
   className?: string;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { Play } from "lucide-react";
+import { MapPin, Play } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -15,6 +15,7 @@ import { startWorkout, useActiveWorkout, type StartWorkoutInput } from "@/featur
 import { db } from "@/lib/db";
 import { listLive } from "@/lib/repo";
 import { compareAlphabetical } from "@/lib/sort";
+import { cn } from "@/lib/cn";
 
 const OTHER = "__other__";
 const CUSTOM = "__custom__";
@@ -106,20 +107,26 @@ export default function StartWorkoutPage() {
         }}
       >
         <Field label="Gym" htmlFor="start-gym">
-          <select
-            id="start-gym"
-            value={resolvedGymId}
-            onChange={(event) => setGymChoice(event.target.value)}
-            className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
-          >
-            <option value="">No gym</option>
-            {sortedGyms.map((gym) => (
-              <option key={gym.id} value={gym.id}>
-                {gym.name}
-              </option>
-            ))}
-            <option value={OTHER}>Other…</option>
-          </select>
+          <div className="relative">
+            <MapPin
+              aria-hidden
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+            />
+            <select
+              id="start-gym"
+              value={resolvedGymId}
+              onChange={(event) => setGymChoice(event.target.value)}
+              className="min-h-12 w-full rounded-card border border-hairline bg-raised pl-9 pr-3 text-sm text-fg"
+            >
+              <option value="">No gym</option>
+              {sortedGyms.map((gym) => (
+                <option key={gym.id} value={gym.id}>
+                  {gym.name}
+                </option>
+              ))}
+              <option value={OTHER}>Other…</option>
+            </select>
+          </div>
         </Field>
 
         {resolvedGymId === OTHER && (
@@ -135,28 +142,47 @@ export default function StartWorkoutPage() {
 
         <Field
           label="Focus"
-          htmlFor="start-focus"
           hint={
             nextDay
               ? `Next up in your split: ${nextDay.name}`
               : "No split is active, so this will be a custom workout."
           }
         >
-          <select
-            id="start-focus"
-            value={resolvedFocusDayId}
-            onChange={(event) => setFocusChoice(event.target.value)}
-            className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
-          >
-            {splitDays.length === 0 && <option value="">Custom workout</option>}
-            {splitDays.map((day) => (
-              <option key={day.id} value={day.id}>
-                {day.name}
-                {day.id === nextDay?.id ? " (next up)" : ""}
-              </option>
-            ))}
-            <option value={CUSTOM}>Custom…</option>
-          </select>
+          <div className="grid grid-cols-3 gap-2">
+            {splitDays.map((day) => {
+              const selected = resolvedFocusDayId === day.id;
+              return (
+                <button
+                  key={day.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setFocusChoice(day.id)}
+                  className={cn(
+                    "flex min-h-12 items-center justify-center rounded-full border px-2 text-center text-sm font-medium",
+                    selected
+                      ? "border-accent bg-accent text-accent-fg"
+                      : "border-hairline bg-raised text-fg hover:border-accent",
+                  )}
+                >
+                  {day.name}
+                  {day.id === nextDay?.id && <span className="text-xs opacity-80">· next</span>}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              aria-pressed={resolvedFocusDayId === CUSTOM}
+              onClick={() => setFocusChoice(CUSTOM)}
+              className={cn(
+                "flex min-h-12 items-center justify-center rounded-full border px-2 text-sm font-medium",
+                resolvedFocusDayId === CUSTOM
+                  ? "border-accent bg-accent text-accent-fg"
+                  : "border-hairline bg-raised text-fg hover:border-accent",
+              )}
+            >
+              Custom
+            </button>
+          </div>
         </Field>
 
         {resolvedFocusDayId === CUSTOM && (

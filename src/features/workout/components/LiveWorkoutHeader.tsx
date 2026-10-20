@@ -49,7 +49,7 @@ export function LiveWorkoutHeader({
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <Button
-              variant="outline"
+              variant="danger"
               size="sm"
               onClick={onPause}
               disabled={workout.status === "paused"}
@@ -63,30 +63,30 @@ export function LiveWorkoutHeader({
           </div>
         </div>
 
+        {/* §2: the timer is the hero — huge, centered, accent-gradient text. */}
+        <div className="mt-3 flex flex-col items-center">
+          <p className="text-[10px] font-medium uppercase tracking-wider text-muted">Elapsed</p>
+          <p className="text-accent-gradient tnum font-display text-5xl font-bold leading-tight">
+            {formatDuration(elapsed)}
+          </p>
+        </div>
+
         <dl className="mt-3 grid grid-cols-3 gap-2">
-          <div>
-            <dt className="text-[10px] font-medium uppercase tracking-wider text-muted">
-              Time
-            </dt>
-            <dd className="tnum font-mono text-lg font-semibold leading-tight">
-              {formatDuration(elapsed)}
+          <div className="rounded-card border border-hairline bg-raised p-2 text-center">
+            <dt className="text-[10px] font-medium uppercase tracking-wider text-muted">Sets</dt>
+            <dd className="tnum font-display text-lg font-semibold leading-tight">
+              {totals.completedSets}/{totals.totalSets}
             </dd>
           </div>
-          <div>
-            <dt className="text-[10px] font-medium uppercase tracking-wider text-muted">
-              Volume
-            </dt>
-            <dd className="tnum font-mono text-lg font-semibold leading-tight">
+          <div className="rounded-card border border-hairline bg-raised p-2 text-center">
+            <dt className="text-[10px] font-medium uppercase tracking-wider text-muted">Volume</dt>
+            <dd className="tnum font-display text-lg font-semibold leading-tight">
               {formatWeight(totals.volume, unit)}
             </dd>
           </div>
-          <div>
-            <dt className="text-[10px] font-medium uppercase tracking-wider text-muted">
-              Sets
-            </dt>
-            <dd className="tnum font-mono text-lg font-semibold leading-tight">
-              {totals.completedSets}/{totals.totalSets}
-            </dd>
+          <div className="rounded-card border border-hairline bg-raised p-2 text-center">
+            <dt className="text-[10px] font-medium uppercase tracking-wider text-muted">Reps</dt>
+            <dd className="tnum font-display text-lg font-semibold leading-tight">{totals.reps}</dd>
           </div>
         </dl>
 
