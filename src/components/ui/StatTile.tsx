@@ -2,13 +2,14 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-type StatTone = "accent" | "success" | "danger" | "warning";
+type StatTone = "accent" | "success" | "danger" | "warning" | "gold";
 
 const TONES: Record<StatTone, string> = {
   accent: "text-accent",
   success: "text-success",
   danger: "text-danger",
   warning: "text-warning",
+  gold: "text-pr-gold",
 };
 
 /**

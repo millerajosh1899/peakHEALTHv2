@@ -7,6 +7,11 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useProfile } from "@/features/profile";
 import { localDayKey, nowIso } from "@/lib/dates";
 import { loadAnalyticsData } from "../repo";
+import { flattenSets, type SetFact } from "../logic/flatten";
+import { toAnalyticsFilters } from "../logic/section-filters";
+import { useSectionState } from "../useSectionState";
+import { AnalyticsKpis } from "./AnalyticsKpis";
+import { GlobalFilterBar } from "./GlobalFilterBar";
 import {
   ExerciseProgressSection,
   MuscleGroupsSection,
@@ -42,6 +47,17 @@ export function AnalyticsContent() {
   // Resolved once so every section agrees on "today" for its date presets.
   const today = localDayKey(nowIso());
 
+  // Dashboard-wide scope for the overview KPI cards, persisted like the sections.
+  const [globalState, setGlobalState] = useSectionState("global");
+  const globalFilters = useMemo(
+    () => toAnalyticsFilters(globalState, today),
+    [globalState, today],
+  );
+  const globalFacts = useMemo<SetFact[]>(() => {
+    if (!data) return [];
+    return flattenSets(data.snapshot, globalFilters);
+  }, [data, globalFilters]);
+
   const props = useMemo<SectionProps | null>(() => {
     if (!data) return null;
     return {
@@ -72,6 +88,13 @@ export function AnalyticsContent() {
 
   return (
     <div className="space-y-3">
+      <GlobalFilterBar state={globalState} onChange={setGlobalState} options={props.options} />
+      <AnalyticsKpis
+        facts={globalFacts}
+        prRecords={props.prRecords}
+        unit={unit}
+        filters={globalFilters}
+      />
       <ExerciseProgressSection {...props} />
       <PrBoardSection {...props} />
       <MuscleGroupsSection {...props} />
