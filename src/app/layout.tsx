@@ -1,6 +1,6 @@
 import { SerwistProvider } from "@serwist/next/react";
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
 import { AppBootstrap } from "@/components/layout/AppBootstrap";
 import { AppShell } from "@/components/layout/AppShell";
@@ -21,6 +21,13 @@ const inter = Inter({
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains",
+  display: "swap",
+});
+
+// §2: bold geometric display font for big metrics, stat tiles and the timer.
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-space-grotesk",
   display: "swap",
 });
 
@@ -50,7 +57,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Draw under the notch and rely on env(safe-area-inset-*) instead (§6).
   viewportFit: "cover",
-  themeColor: "#0B0D10",
+  themeColor: "#070D1A",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -61,7 +68,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="en"
       data-mode="dark"
       data-accent="indigo"
-      className={`${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${inter.variable} ${jetbrainsMono.variable} ${spaceGrotesk.variable}`}
       suppressHydrationWarning
     >
       <body className="min-h-dvh bg-bg text-fg antialiased">

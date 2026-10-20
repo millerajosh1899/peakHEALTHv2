@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Dumbbell, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { ActiveWorkoutPill } from "./ActiveWorkoutPill";
 import { NAV_ITEMS, isActiveRoute } from "./nav-items";
 import { Button } from "@/components/ui/Button";
+import { Logo } from "@/components/ui/Logo";
 import { cn } from "@/lib/cn";
 import { useLocalStorageFlag } from "@/lib/use-local-storage-flag";
 
@@ -35,10 +36,7 @@ export function SideNav() {
         aria-label="PeakHealth — go to dashboard"
         className="flex items-center gap-2 px-3 py-4"
       >
-        <Dumbbell aria-hidden className="h-6 w-6 shrink-0 text-accent" />
-        {!collapsed && (
-          <span className="truncate text-sm font-semibold tracking-wide">PeakHealth</span>
-        )}
+        <Logo showWordmark={!collapsed} />
       </Link>
 
       <ul className="flex flex-1 flex-col gap-1 px-2">

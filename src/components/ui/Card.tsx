@@ -41,7 +41,7 @@ export function CardContent({ className, ...props }: HTMLAttributes<HTMLDivEleme
 export function MetricValue({ className, ...props }: HTMLAttributes<HTMLParagraphElement>) {
   return (
     <p
-      className={cn("tnum font-mono text-metric font-semibold leading-none", className)}
+      className={cn("tnum font-display text-metric font-bold leading-none", className)}
       {...props}
     />
   );

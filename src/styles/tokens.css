@@ -1,110 +1,29 @@
 /**
- * PeakHealth — design tokens.
+ * PeakHealth — design tokens (§11).
  *
  * §11: "No hard-coded colors in components." Every color a component uses comes
  * from one of these variables, which is what lets the accent setting re-theme
- * the entire app (including charts) with a single attribute change.
+ * the entire app (including charts) at runtime.
+ *
+ * Accent values are DERIVED at runtime by `lib/theme/accent.ts`; the `:root`
+ * block below is only the prerendered fallback so a cold load never flashes an
+ * unthemed frame (D-7).
  */
 
 /* ------------------------------------------------------------------ *
- * Accent presets. Each provides the base accent and a foreground that
- * meets WCAG AA against it (amber/amber-adjacent hues are light, so they
- * take a dark foreground).
+ * Accent fallback (default "indigo" = #2F6BFF). The accent engine in
+ * lib/theme/accent.ts overwrites these on <html> before the first paint.
  * ------------------------------------------------------------------ */
-[data-accent="indigo"] {
-  --accent: #4f46e5;
-  --accent-fg: #ffffff;
-  --chart-1: #4f46e5;
-  --chart-2: #7c3aed;
-  --chart-3: #0ea5e9;
-  --chart-4: #14b8a6;
-  --chart-5: #f59e0b;
-  --chart-6: #e11d48;
-}
-
-[data-accent="violet"] {
-  --accent: #7c3aed;
-  --accent-fg: #ffffff;
-  --chart-1: #7c3aed;
-  --chart-2: #a855f7;
-  --chart-3: #6366f1;
-  --chart-4: #0ea5e9;
-  --chart-5: #f59e0b;
-  --chart-6: #10b981;
-}
-
-[data-accent="emerald"] {
-  --accent: #047857;
-  --accent-fg: #ffffff;
-  --chart-1: #047857;
-  --chart-2: #10b981;
-  --chart-3: #14b8a6;
-  --chart-4: #84cc16;
-  --chart-5: #0ea5e9;
-  --chart-6: #f59e0b;
-}
-
-[data-accent="teal"] {
-  --accent: #0f766e;
-  --accent-fg: #ffffff;
-  --chart-1: #0f766e;
-  --chart-2: #14b8a6;
-  --chart-3: #06b6d4;
-  --chart-4: #0ea5e9;
-  --chart-5: #84cc16;
-  --chart-6: #f59e0b;
-}
-
-[data-accent="amber"] {
-  --accent: #f59e0b;
-  --accent-fg: #1c1207;
-  --chart-1: #f59e0b;
-  --chart-2: #d97706;
-  --chart-3: #fbbf24;
-  --chart-4: #ea580c;
-  --chart-5: #84cc16;
-  --chart-6: #0ea5e9;
-}
-
-[data-accent="orange"] {
-  --accent: #c2410c;
-  --accent-fg: #ffffff;
-  --chart-1: #c2410c;
-  --chart-2: #ea580c;
-  --chart-3: #f97316;
-  --chart-4: #f59e0b;
-  --chart-5: #e11d48;
-  --chart-6: #0ea5e9;
-}
-
-[data-accent="rose"] {
-  --accent: #e11d48;
-  --accent-fg: #ffffff;
-  --chart-1: #e11d48;
-  --chart-2: #f43f5e;
-  --chart-3: #ec4899;
-  --chart-4: #a855f7;
-  --chart-5: #f59e0b;
-  --chart-6: #0ea5e9;
-}
-
-[data-accent="sky"] {
-  --accent: #0284c7;
-  --accent-fg: #ffffff;
-  --chart-1: #0284c7;
-  --chart-2: #0ea5e9;
-  --chart-3: #38bdf8;
-  --chart-4: #06b6d4;
-  --chart-5: #14b8a6;
-  --chart-6: #f59e0b;
-}
-
-/* Derived accent shades. `color-mix()` is supported by every browser this app
- * targets (Chrome 111+, Firefox 113+, Safari 16.2+). */
 :root {
+  --accent: #2f6bff;
+  --accent-2: #1ea8ff;
+  --accent-strong: #2156d6;
+  --on-accent: #ffffff;
+  --accent-fg: var(--on-accent);
   --accent-soft: color-mix(in oklab, var(--accent) 14%, transparent);
   --accent-ring: color-mix(in oklab, var(--accent) 45%, transparent);
-  --accent-glow: color-mix(in oklab, var(--accent) 28%, transparent);
+  --accent-glow: color-mix(in oklab, var(--accent) 35%, transparent);
+  --accent-gradient: linear-gradient(135deg, var(--accent), var(--accent-2));
 }
 
 /* ------------------------------------------------------------------ *
@@ -113,25 +32,83 @@
  * ------------------------------------------------------------------ */
 :root,
 [data-mode="dark"] {
-  --bg: #0b0d10;
-  --card: #12151a;
-  --raised: #1a1f26;
-  --hairline: #232a33;
-  --fg: #e8eaed;
-  --muted: #9aa3ae;
-  --danger: #f87171;
-  --success: #34d399;
+  --bg: #070d1a;
+  --surface-1: #0e1626;
+  --surface-2: #131d31;
+  --border: #1e2a44;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+
+  --success: #22c55e;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --pr-gold: #f5b70a;
+
+  /* Backward-compatible aliases. */
+  --card: var(--surface-1);
+  --raised: var(--surface-2);
+  --hairline: var(--border);
+  --fg: var(--text-primary);
+  --muted: var(--text-secondary);
+
   color-scheme: dark;
 }
 
 [data-mode="light"] {
-  --bg: #f6f7f9;
-  --card: #ffffff;
-  --raised: #eef1f4;
-  --hairline: #e2e6eb;
-  --fg: #14171c;
-  --muted: #5a6470;
-  --danger: #b91c1c;
-  --success: #047857;
+  --bg: #f4f7fb;
+  --surface-1: #ffffff;
+  --surface-2: #f1f5f9;
+  --border: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+
+  --success: #16a34a;
+  --danger: #dc2626;
+  --warning: #d97706;
+  --pr-gold: #d4a000;
+
+  --card: var(--surface-1);
+  --raised: var(--surface-2);
+  --hairline: var(--border);
+  --fg: var(--text-primary);
+  --muted: var(--text-secondary);
+
   color-scheme: light;
+}
+
+/* ------------------------------------------------------------------ *
+ * Fixed semantic palettes (§2, Layer 3) — muscle groups and plates.
+ * These do NOT follow the accent.
+ * ------------------------------------------------------------------ */
+:root {
+  --muscle-chest: #f97316;
+  --muscle-back: #8b5cf6;
+  --muscle-legs: #3b82f6;
+  --muscle-shoulders: #22c55e;
+  --muscle-arms: #ef4444;
+  --muscle-other: #64748b;
+  --muscle-extra-1: #ec4899;
+  --muscle-extra-2: #14b8a6;
+  --muscle-extra-3: #a855f7;
+  --muscle-extra-4: #0ea5e9;
+
+  --plate-45: #3b82f6;
+  --plate-25: #22c55e;
+  --plate-10: #f59e0b;
+  --plate-5: #ef4444;
+  --plate-2-5: #94a3b8;
+  --plate-custom: #64748b;
+
+  /* Chart series follow the accent for the lead hue and use fixed companions
+     for the rest (multi-series charts). */
+  --chart-1: var(--accent);
+  --chart-2: var(--accent-2);
+  --chart-3: #22c55e;
+  --chart-4: #f59e0b;
+  --chart-5: #8b5cf6;
+  --chart-6: #ef4444;
 }

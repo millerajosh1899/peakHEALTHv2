@@ -13,6 +13,8 @@ import {
   type ThemeMode,
 } from "../types";
 import { cn } from "@/lib/cn";
+import { ACCENT_BASES, onAccentFor } from "@/lib/theme";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
 const MODE_LABELS: Record<ThemeMode, string> = {
   light: "Light",
@@ -37,20 +39,28 @@ export function AppearanceSettings() {
 
   return (
     <div className="space-y-6">
-      <SegmentedRow
-        legend="Theme"
-        options={THEME_MODES.map((mode) => ({ value: mode, label: MODE_LABELS[mode] }))}
-        selected={profile?.theme_mode}
-        onSelect={(value) => void setThemeMode(value)}
-      />
+      <fieldset>
+        <legend className="text-xs font-medium text-muted">Theme</legend>
+        <SegmentedControl
+          className="mt-2"
+          options={THEME_MODES.map((mode) => ({ value: mode, label: MODE_LABELS[mode] }))}
+          selected={profile?.theme_mode}
+          onSelect={(value) => void setThemeMode(value)}
+        />
+      </fieldset>
 
-      <SegmentedRow
-        legend="Menu orientation"
-        hint="Side rail is the default on wide screens until you choose."
-        options={NAV_ORIENTATIONS.map((nav) => ({ value: nav, label: NAV_LABELS[nav] }))}
-        selected={profile?.nav_orientation}
-        onSelect={(value) => void setNavOrientation(value)}
-      />
+      <fieldset>
+        <legend className="text-xs font-medium text-muted">Menu orientation</legend>
+        <SegmentedControl
+          className="mt-2"
+          options={NAV_ORIENTATIONS.map((nav) => ({ value: nav, label: NAV_LABELS[nav] }))}
+          selected={profile?.nav_orientation}
+          onSelect={(value) => void setNavOrientation(value)}
+        />
+        <p className="mt-1 text-xs text-muted">
+          Side rail is the default on wide screens until you choose.
+        </p>
+      </fieldset>
 
       <fieldset>
         <legend className="text-xs font-medium text-muted">Accent color</legend>
@@ -62,70 +72,33 @@ export function AppearanceSettings() {
               aria-label={accent}
               aria-pressed={profile?.accent === accent}
               onClick={() => void setAccent(accent as AccentName)}
-              // The swatch previews the accent via a scoped data attribute, so
-              // the token layer resolves the right color for this button only.
-              data-accent={accent}
               className={cn(
                 "flex h-12 w-12 items-center justify-center rounded-full border-2",
                 profile?.accent === accent ? "border-fg" : "border-transparent",
               )}
-              style={{ backgroundColor: "var(--accent)" }}
+              style={{ backgroundColor: ACCENT_BASES[accent] }}
             >
               {profile?.accent === accent && (
-                <Check aria-hidden className="h-5 w-5" style={{ color: "var(--accent-fg)" }} />
+                <Check aria-hidden className="h-5 w-5" style={{ color: onAccentFor(accent) }} />
               )}
             </button>
           ))}
         </div>
       </fieldset>
 
-      <SegmentedRow
-        legend="Weight unit"
-        hint="Weights are stored in lbs; this only changes how they are displayed."
-        options={WEIGHT_UNITS.map((unit) => ({ value: unit, label: unit }))}
-        selected={profile?.weight_unit}
-        onSelect={(value) => void setWeightUnit(value)}
-      />
+      <fieldset>
+        <legend className="text-xs font-medium text-muted">Weight unit</legend>
+        <SegmentedControl
+          className="mt-2"
+          options={WEIGHT_UNITS.map((unit) => ({ value: unit, label: unit }))}
+          selected={profile?.weight_unit}
+          onSelect={(value) => void setWeightUnit(value)}
+        />
+        <p className="mt-1 text-xs text-muted">
+          Weights are stored in lbs; this only changes how they are displayed.
+        </p>
+      </fieldset>
     </div>
   );
 }
 
-/** A labelled set of mutually exclusive buttons, sized for thumbs (§6). */
-function SegmentedRow<T extends string>({
-  legend,
-  hint,
-  options,
-  selected,
-  onSelect,
-}: {
-  legend: string;
-  hint?: string;
-  options: ReadonlyArray<{ value: T; label: string }>;
-  selected: T | undefined;
-  onSelect: (value: T) => void;
-}) {
-  return (
-    <fieldset>
-      <legend className="text-xs font-medium text-muted">{legend}</legend>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {options.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={selected === option.value}
-            onClick={() => onSelect(option.value)}
-            className={cn(
-              "min-h-12 rounded-card border px-4 text-sm font-medium capitalize",
-              selected === option.value
-                ? "border-accent bg-accent-soft text-accent"
-                : "border-hairline text-fg hover:bg-raised",
-            )}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
-    </fieldset>
-  );
-}
