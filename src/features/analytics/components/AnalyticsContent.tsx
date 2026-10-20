@@ -62,15 +62,14 @@ export function AnalyticsContent() {
     if (!data) return null;
     return {
       snapshot: data.snapshot,
-      facts: globalFacts,
-      filters: globalFilters,
       options: data.options,
       names: data.names,
       unit,
+      today,
       prRecords: data.prRecords,
       bodyWeights: data.bodyWeights,
     };
-  }, [data, unit, globalFacts, globalFilters]);
+  }, [data, unit, today]);
 
   if (!props) return <Skeleton className="m-4 h-96" />;
 
