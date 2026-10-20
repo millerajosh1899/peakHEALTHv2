@@ -29,8 +29,8 @@ export function ActiveWorkoutPill({ className }: { className?: string }) {
     <Link
       href="/workout/live/"
       className={cn(
-        "inline-flex h-12 items-center gap-2 rounded-full border border-hairline bg-raised px-3",
-        "text-sm font-medium text-fg transition-colors hover:border-accent active:border-accent",
+        "inline-flex h-12 items-center gap-2 rounded-full border border-accent/40 bg-accent-soft px-3",
+        "text-sm font-medium text-accent shadow-[0_0_14px_var(--accent-glow)] transition-colors hover:border-accent active:border-accent",
         className,
       )}
       aria-label={`Live workout, ${workout.focus_label}, ${isPaused ? "paused" : "running"}`}

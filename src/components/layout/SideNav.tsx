@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useProfile } from "@/features/profile";
 import { ActiveWorkoutPill } from "./ActiveWorkoutPill";
 import { NAV_ITEMS, isActiveRoute } from "./nav-items";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
 import { cn } from "@/lib/cn";
@@ -19,6 +21,7 @@ const COLLAPSED_KEY = "peakhealth.navCollapsed";
  */
 export function SideNav() {
   const pathname = usePathname();
+  const profile = useProfile();
   const [collapsed, setCollapsed] = useLocalStorageFlag(COLLAPSED_KEY);
 
   const toggle = () => setCollapsed(!collapsed);
@@ -52,8 +55,8 @@ export function SideNav() {
                 className={cn(
                   "flex min-h-12 items-center gap-3 rounded-card px-3 text-sm font-medium active:bg-raised",
                   active
-                    ? "bg-accent-soft text-accent"
-                    : "text-muted hover:bg-raised hover:text-fg",
+                    ? "border-l-2 border-l-accent bg-accent-soft text-accent shadow-[0_0_14px_var(--accent-glow)]"
+                    : "border-l-2 border-l-transparent text-muted hover:bg-raised hover:text-fg",
                 )}
               >
                 <Icon aria-hidden className="h-5 w-5 shrink-0" />
@@ -81,6 +84,16 @@ export function SideNav() {
             </>
           )}
         </Button>
+
+        {/* §2: the user's avatar and username, pinned at the bottom. */}
+        <div className="flex items-center gap-2 border-t border-hairline px-1 pt-3">
+          <Avatar src={profile?.avatar_url ?? null} name={profile?.username ?? ""} />
+          {!collapsed && (
+            <span className="min-w-0 flex-1 truncate text-sm font-medium">
+              {profile?.username || "PeakHealth"}
+            </span>
+          )}
+        </div>
       </div>
     </nav>
   );

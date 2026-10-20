@@ -1,13 +1,13 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { Dumbbell } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useProfile } from "@/features/profile";
 import { META_KEYS, getMeta } from "@/lib/meta";
 import { useMediaQuery } from "@/lib/use-media-query";
+import { Logo } from "@/components/ui/Logo";
 import { BottomBar } from "./BottomBar";
 import { SideNav } from "./SideNav";
 
@@ -48,8 +48,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 aria-label="PeakHealth — go to dashboard"
                 className="flex items-center gap-2 py-3"
               >
-                <Dumbbell aria-hidden className="h-6 w-6 text-accent" />
-                <span className="text-sm font-semibold tracking-wide">PeakHealth</span>
+                <Logo />
               </Link>
             </div>
           </header>
