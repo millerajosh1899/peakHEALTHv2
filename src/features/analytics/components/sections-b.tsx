@@ -7,11 +7,9 @@ import { AnalyticsSection } from "./AnalyticsSection";
 import { useSectionState } from "../useSectionState";
 import { cardioByPeriod, equipmentUsage, trainingLoad } from "../logic/aggregations-load";
 import { buildBodyWeightSeries } from "../logic/body-weight";
-import { flattenSets, NO_FACTS } from "../logic/flatten";
-import { toAnalyticsFilters } from "../logic/section-filters";
 import type { SectionProps } from "./sections-a";
 
-/** See sections-a: chart panels (recharts) load on first expand, not upfront. */
+/** See sections-a: chart panels (recharts) load on first render. */
 const chartFallback = () => <Skeleton className="h-64 w-full" />;
 
 const BodyWeightPanel = dynamic(
@@ -32,14 +30,9 @@ const TrainingLoadPanel = dynamic(
 );
 
 /** A5 Training Load Trends. */
-export function TrainingLoadSection({ snapshot, options, unit, today }: SectionProps) {
+export function TrainingLoadSection({ snapshot, facts, unit }: SectionProps) {
   const [state, setState] = useSectionState("a5");
-  const [open, setOpen] = useState(false);
-
-  const facts = useMemo(
-    () => (open ? flattenSets(snapshot, toAnalyticsFilters(state, today)) : NO_FACTS),
-    [open, snapshot, state, today],
-  );
+  const [open, setOpen] = useState(true);
 
   const durations = useMemo(
     () => new Map(snapshot.workouts.map((workout) => [workout.id, workout.duration_seconds])),
@@ -53,11 +46,8 @@ export function TrainingLoadSection({ snapshot, options, unit, today }: SectionP
 
   return (
     <AnalyticsSection
-      id="a5"
       title="Training Load Trends"
       description="Workouts, volume and reps per period"
-      filters={["date", "grain", "gym", "split", "muscle", "equipment"]}
-      options={options}
       state={state}
       onStateChange={setState}
       open={open}
@@ -69,24 +59,17 @@ export function TrainingLoadSection({ snapshot, options, unit, today }: SectionP
 }
 
 /** A6 Equipment Usage. */
-export function EquipmentSection({ snapshot, options, names, unit, today }: SectionProps) {
+export function EquipmentSection({ facts, names, unit }: SectionProps) {
   const [state, setState] = useSectionState("a6");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [metric, setMetric] = useState<"sets" | "volume">("sets");
 
-  const facts = useMemo(
-    () => (open ? flattenSets(snapshot, toAnalyticsFilters(state, today)) : NO_FACTS),
-    [open, snapshot, state, today],
-  );
   const rows = useMemo(() => equipmentUsage(facts), [facts]);
 
   return (
     <AnalyticsSection
-      id="a6"
       title="Equipment Usage"
       description="How much work each piece of equipment carries"
-      filters={["date", "gym"]}
-      options={options}
       state={state}
       onStateChange={setState}
       open={open}
@@ -105,28 +88,19 @@ export function EquipmentSection({ snapshot, options, names, unit, today }: Sect
 }
 
 /** A7 Cardio. */
-export function CardioSection({ snapshot, options, names, today }: SectionProps) {
+export function CardioSection({ facts, names }: SectionProps) {
   const [state, setState] = useSectionState("a7");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
 
-  const facts = useMemo(
-    () =>
-      open
-        ? flattenSets(snapshot, toAnalyticsFilters(state, today)).filter(
-            (fact) => fact.exerciseType === "cardio",
-          )
-        : NO_FACTS,
-    [open, snapshot, state, today],
+  const rows = useMemo(
+    () => cardioByPeriod(facts.filter((fact) => fact.exerciseType === "cardio"), state.grain),
+    [facts, state.grain],
   );
-  const rows = useMemo(() => cardioByPeriod(facts, state.grain), [facts, state.grain]);
 
   return (
     <AnalyticsSection
-      id="a7"
       title="Cardio"
       description="Duration and distance per period"
-      filters={["date", "grain", "gym", "exercise"]}
-      options={options}
       state={state}
       onStateChange={setState}
       open={open}
@@ -138,33 +112,25 @@ export function CardioSection({ snapshot, options, names, today }: SectionProps)
 }
 
 /** A8 Body Weight Trend. */
-export function BodyWeightSection({ options, unit, bodyWeights }: SectionProps) {
+export function BodyWeightSection({ filters, unit, bodyWeights }: SectionProps) {
   const [state, setState] = useSectionState("a8");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
 
-  // §7.8 A8: a date range only — body weight is not a training metric.
   const points = useMemo(() => {
     if (!open) return [];
-
     const inRange = bodyWeights.filter((entry) => {
       const day = entry.measuredAt.slice(0, 10);
-      if (state.preset === "Custom") {
-        if (state.from && day < state.from) return false;
-        if (state.to && day > state.to) return false;
-        return true;
-      }
+      if (filters.from && day < filters.from) return false;
+      if (filters.to && day > filters.to) return false;
       return true;
     });
     return buildBodyWeightSeries(inRange);
-  }, [open, bodyWeights, state.preset, state.from, state.to]);
+  }, [open, bodyWeights, filters.from, filters.to]);
 
   return (
     <AnalyticsSection
-      id="a8"
       title="Body Weight Trend"
       description="Raw entries with a 7-day rolling average"
-      filters={["date"]}
-      options={options}
       state={state}
       onStateChange={setState}
       open={open}
