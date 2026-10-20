@@ -2,11 +2,13 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { Play, Trophy } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FeaturedCard } from "@/components/ui/FeaturedCard";
+import { IconTile } from "@/components/ui/IconTile";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
   buildBodyWeightSeries,
@@ -22,7 +24,7 @@ import { getNextDayForActiveSplit } from "@/features/splits";
 import { listCompletedWorkoutDays } from "@/features/workout";
 import { db } from "@/lib/db";
 import { listLive } from "@/lib/repo";
-import { localDayKey, localMonthKey, nowIso } from "@/lib/dates";
+import { formatDateMedium, localDayKey, localMonthKey, nowIso } from "@/lib/dates";
 
 /** §7.1 Dashboard: metric tiles, Start Workout, and the 3 most recent workouts. */
 export default function DashboardPage() {
@@ -94,11 +96,24 @@ export default function DashboardPage() {
     muscleGroups.map((group) => [group.id, group.name]),
   );
 
+  const nextDayMuscles = (nextDay?.muscle_group_ids ?? [])
+    .map((id) => muscleGroupNames[id])
+    .filter((name): name is string => Boolean(name));
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
-      {profile?.username && (
-        <h1 className="text-xl font-semibold tracking-tight">Hey, {profile.username}</h1>
-      )}
+      <header className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight">
+            {greeting}
+            {profile?.username ? `, ${profile.username}` : ""}
+          </h1>
+          <p className="mt-1 text-sm text-muted">Ready for your next session?</p>
+        </div>
+        <p className="shrink-0 text-sm text-muted">{formatDateMedium(nowIso())}</p>
+      </header>
 
       <div className="mt-6">
         <MetricTiles
@@ -112,27 +127,35 @@ export default function DashboardPage() {
         />
       </div>
 
-      <Card className="mt-3">
-        <CardHeader>
-          <CardTitle>Start a workout</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <p className="text-sm text-muted">
-            Next up:{" "}
-            <span className="font-medium text-fg">
+      <FeaturedCard className="mt-6 p-5">
+        <div className="flex items-center gap-3">
+          <IconTile icon={Play} />
+          <div className="min-w-0">
+            <p className="text-xs font-medium uppercase tracking-wider text-muted">
+              Your next workout
+            </p>
+            <h2 className="mt-1 truncate font-display text-2xl font-bold leading-tight">
               {nextDay?.name ?? "Custom workout"}
-            </span>
-            {!nextDay && " — no split is active"}
-          </p>
-          <Button size="lg" className="w-full" onClick={() => router.push("/workout/start/")}>
-            <Play aria-hidden className="h-5 w-5" />
-            Start workout
-          </Button>
-        </CardContent>
-      </Card>
+            </h2>
+          </div>
+        </div>
+        {nextDayMuscles.length > 0 && (
+          <p className="mt-3 text-sm text-muted">{nextDayMuscles.join(" • ")}</p>
+        )}
+        {!nextDay && <p className="mt-1 text-xs text-muted">No split is active.</p>}
+        <Button size="lg" className="mt-4 w-full" onClick={() => router.push("/workout/start/")}>
+          <Play aria-hidden className="h-5 w-5" />
+          Start New Workout
+        </Button>
+      </FeaturedCard>
 
       <section className="mt-6">
-        <h2 className="text-sm font-semibold">Recent workouts</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold">Recent workouts</h2>
+          <Link href="/history/" className="text-xs font-medium text-accent">
+            View All →
+          </Link>
+        </div>
         {recent.length === 0 ? (
           <div className="mt-3">
             <EmptyState
@@ -156,15 +179,6 @@ export default function DashboardPage() {
                 muscleGroupNames={muscleGroupNames}
               />
             ))}
-            {completedWorkouts.length > 3 && (
-              <Button
-                variant="ghost"
-                className="w-full"
-                onClick={() => router.push("/history/")}
-              >
-                View all {completedWorkouts.length} workouts
-              </Button>
-            )}
           </div>
         )}
       </section>

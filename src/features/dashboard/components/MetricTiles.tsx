@@ -1,8 +1,9 @@
 "use client";
 
-import { Dumbbell, Flame, Scale } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, BarChart3, Flame, Scale } from "lucide-react";
 import { Card, CardContent, MetricLabel, MetricValue } from "@/components/ui/Card";
 import { Sparkline } from "@/components/ui/Sparkline";
+import { cn } from "@/lib/cn";
 import type { WeightUnit } from "@/lib/db-types";
 import { formatWeight } from "@/lib/units";
 
@@ -34,7 +35,7 @@ export function MetricTiles({
       <Card>
         <CardContent className="pt-4">
           <MetricLabel className="flex items-center gap-1">
-            <Flame aria-hidden className="h-3 w-3" />
+            <Flame aria-hidden className="h-3 w-3 text-warning" />
             Streak
           </MetricLabel>
           <p className="mt-1 flex items-baseline gap-1">
@@ -47,7 +48,7 @@ export function MetricTiles({
       <Card>
         <CardContent className="pt-4">
           <MetricLabel className="flex items-center gap-1">
-            <Dumbbell aria-hidden className="h-3 w-3" />
+            <BarChart3 aria-hidden className="h-3 w-3 text-accent" />
             This month
           </MetricLabel>
           <p className="mt-1 flex items-baseline gap-1">
@@ -82,12 +83,20 @@ export function MetricTiles({
             <span className="text-xs text-muted">No 7-day comparison yet</span>
           ) : (
             <span
-              className={
+              className={cn(
+                "tnum inline-flex items-center gap-0.5 font-mono text-xs",
                 changeFromSevenDaysAgo < 0
-                  ? "tnum font-mono text-xs text-success"
-                  : "tnum font-mono text-xs text-muted"
-              }
+                  ? "text-success"
+                  : changeFromSevenDaysAgo > 0
+                    ? "text-danger"
+                    : "text-muted",
+              )}
             >
+              {changeFromSevenDaysAgo < 0 ? (
+                <ArrowDownRight aria-hidden className="h-3.5 w-3.5" />
+              ) : changeFromSevenDaysAgo > 0 ? (
+                <ArrowUpRight aria-hidden className="h-3.5 w-3.5" />
+              ) : null}
               {changeFromSevenDaysAgo > 0 ? "+" : ""}
               {formatWeight(changeFromSevenDaysAgo, unit)} {unit} vs 7d ago
             </span>
