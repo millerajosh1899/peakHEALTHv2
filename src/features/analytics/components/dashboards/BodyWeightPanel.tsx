@@ -100,16 +100,17 @@ export function BodyWeightPanel({
             type="monotone"
             dataKey="weight"
             name="weight"
-            stroke="var(--chart-3)"
+            stroke="var(--chart-1)"
             strokeWidth={0}
-            dot={{ r: 3, fill: "var(--chart-3)" }}
+            dot={{ r: 3, fill: "var(--chart-1)" }}
           />
           <Line
             type="monotone"
             dataKey="average"
             name="average"
-            stroke="var(--chart-1)"
+            stroke="var(--chart-2)"
             strokeWidth={2}
+            strokeDasharray="6 3"
             dot={false}
           />
         </LineChart>

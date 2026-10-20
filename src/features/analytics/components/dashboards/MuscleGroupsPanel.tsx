@@ -16,18 +16,10 @@ import {
 import { ChartFrame } from "@/components/ui/ChartFrame";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import type { AnalyticsView } from "@/components/ui/ViewToggle";
+import { muscleColor } from "@/lib/theme";
 import type { WeightUnit } from "@/lib/db-types";
 import { formatWeight } from "@/lib/units";
 import type { MuscleRow } from "../../logic/aggregations";
-
-const PALETTE = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-  "var(--chart-6)",
-];
 
 /**
  * A3 Muscle Groups.
@@ -120,13 +112,13 @@ export function MuscleGroupsPanel({
                   fontSize: 12,
                 }}
               />
-              {muscleIds.map((muscleId, index) => (
+              {muscleIds.map((muscleId) => (
                 <Bar
                   key={muscleId}
                   dataKey={muscleId}
                   stackId="volume"
                   name={muscleNames[muscleId] ?? "Unknown"}
-                  fill={PALETTE[index % PALETTE.length]}
+                  fill={muscleColor(muscleNames[muscleId] ?? muscleId)}
                 />
               ))}
             </BarChart>
@@ -147,12 +139,20 @@ export function MuscleGroupsPanel({
                 outerRadius="85%"
                 paddingAngle={1}
               >
-                {rows.map((row, index) => (
-                  <Cell key={row.muscleGroupId} fill={PALETTE[index % PALETTE.length]} />
+                {rows.map((row) => (
+                  <Cell
+                    key={row.muscleGroupId}
+                    fill={muscleColor(muscleNames[row.muscleGroupId] ?? row.muscleGroupId)}
+                  />
                 ))}
               </Pie>
               <Legend
-                formatter={(value: string) => muscleNames[value] ?? value}
+                iconType="circle"
+                formatter={(value: string) => {
+                  const row = rows.find((entry) => entry.muscleGroupId === value);
+                  const name = muscleNames[value] ?? value;
+                  return row ? `${name} · ${row.percent.toFixed(1)}%` : name;
+                }}
                 wrapperStyle={{ fontSize: 11 }}
               />
               <Tooltip
