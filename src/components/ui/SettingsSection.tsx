@@ -2,29 +2,31 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleHeader,
 } from "@/components/ui/Collapsible";
+import { IconTile } from "@/components/ui/IconTile";
+import { cn } from "@/lib/cn";
 import { META_KEYS, getMeta, setMeta } from "@/lib/meta";
 
 /**
- * §7.9: every Settings subsection is a collapsible card, all collapsed by
- * default, and the last one opened is remembered.
- *
- * The open state is **derived from the database** rather than held in local
- * state, which is what "the last one opened is remembered" means literally: it
- * survives a reload, and only one section is open at a time.
+ * §7.9: every Settings subsection is a collapsible list row — an icon tile, bold
+ * title, one-line description and chevron. The expanded row uses --accent-soft
+ * with a glow, and the last one opened is remembered.
  */
 export function SettingsSection({
   id,
+  icon,
   title,
   description,
   children,
   trailing,
 }: {
   id: string;
+  icon?: LucideIcon;
   title: string;
   description?: string;
   children: ReactNode;
@@ -39,15 +41,23 @@ export function SettingsSection({
       onOpenChange={(next) => {
         void setMeta(META_KEYS.lastSettingsSection, next ? id : "");
       }}
-      className="rounded-card border border-hairline bg-card card-edge"
+      className={cn(
+        "card-edge rounded-card border bg-card",
+        open ? "border-accent/40 shadow-[0_0_20px_var(--accent-glow)]" : "border-hairline",
+      )}
     >
       <CollapsibleHeader trailing={trailing}>
-        <span className="block">{title}</span>
-        {description && (
-          <span className="mt-0.5 block text-xs font-normal text-muted">
-            {description}
+        <span className="flex items-center gap-3">
+          {icon && <IconTile icon={icon} />}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold">{title}</span>
+            {description && (
+              <span className="mt-0.5 block truncate text-xs font-normal text-muted">
+                {description}
+              </span>
+            )}
           </span>
-        )}
+        </span>
       </CollapsibleHeader>
       <CollapsibleContent className="border-t border-hairline p-4">
         {children}

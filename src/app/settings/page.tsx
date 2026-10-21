@@ -1,6 +1,18 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import {
+  Activity,
+  CalendarDays,
+  CircleDot,
+  Database,
+  Dumbbell,
+  MapPin,
+  Palette,
+  Repeat,
+  User,
+  Wrench,
+} from "lucide-react";
 import { SettingsSection } from "@/components/ui/SettingsSection";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { AppearanceSettings } from "@/features/appearance";
@@ -47,6 +59,7 @@ export default function SettingsPage() {
       <div className="mt-6 space-y-3">
         <SettingsSection
           id="profile"
+          icon={User}
           title="User Profile"
           description="Name, avatar, date of birth and gender"
         >
@@ -55,6 +68,7 @@ export default function SettingsPage() {
 
         <SettingsSection
           id="appearance"
+          icon={Palette}
           title="Appearance"
           description="Theme, accent color, menu orientation and weight unit"
         >
@@ -63,6 +77,7 @@ export default function SettingsPage() {
 
         <SettingsSection
           id="exercises"
+          icon={Dumbbell}
           title="Exercise Library"
           description="The movements you train, with equipment and muscle groups"
         >
@@ -71,6 +86,7 @@ export default function SettingsPage() {
 
         <SettingsSection
           id="splits"
+          icon={CalendarDays}
           title="Workout Splits"
           description="Ordered training days and which split is active"
         >
@@ -79,6 +95,7 @@ export default function SettingsPage() {
 
         <SettingsSection
           id="gyms"
+          icon={MapPin}
           title="Gym Locations"
           description="Where you train, so PRs can be tracked per gym"
         >
@@ -87,6 +104,7 @@ export default function SettingsPage() {
 
         <SettingsSection
           id="equipment"
+          icon={Wrench}
           title="Equipment"
           description="What each gym has available"
         >
@@ -95,6 +113,7 @@ export default function SettingsPage() {
 
         <SettingsSection
           id="plates"
+          icon={CircleDot}
           title="Weight Plates"
           description="The plates available for the plate calculator"
         >
@@ -103,6 +122,7 @@ export default function SettingsPage() {
 
         <SettingsSection
           id="muscle-groups"
+          icon={Activity}
           title="Muscle Groups"
           description="Used by exercises, split days and the distribution bars"
         >
@@ -111,6 +131,7 @@ export default function SettingsPage() {
 
         <SettingsSection
           id="set-types"
+          icon={Repeat}
           title="Rep Types"
           description="Set types and which ones count toward PRs"
         >
@@ -119,6 +140,7 @@ export default function SettingsPage() {
 
         <SettingsSection
           id="data-management"
+          icon={Database}
           title="Data Management"
           description="Export a backup, import a history, or erase everything"
         >

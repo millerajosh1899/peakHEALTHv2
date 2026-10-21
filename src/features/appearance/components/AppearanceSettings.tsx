@@ -60,6 +60,7 @@ export function AppearanceSettings() {
         <p className="mt-1 text-xs text-muted">
           Side rail is the default on wide screens until you choose.
         </p>
+        <OrientationPreview orientation={profile?.nav_orientation} />
       </fieldset>
 
       <fieldset>
@@ -98,6 +99,46 @@ export function AppearanceSettings() {
           Weights are stored in lbs; this only changes how they are displayed.
         </p>
       </fieldset>
+    </div>
+  );
+}
+
+/** A live schematic of the app shell for the chosen menu orientation (§7.9). */
+function OrientationPreview({ orientation }: { orientation: NavOrientation | undefined }) {
+  const isSide = orientation === "side";
+  return (
+    <div
+      aria-hidden
+      className="relative mt-2 h-28 overflow-hidden rounded-card border border-hairline bg-bg p-2"
+    >
+      {isSide ? (
+        <div className="flex h-full gap-1.5">
+          <div className="flex w-1/4 flex-col gap-1 rounded-md border border-hairline bg-card p-1.5">
+            <div className="h-2 w-3/4 rounded bg-accent-soft" />
+            <div className="h-2 w-2/3 rounded bg-raised" />
+            <div className="h-2 w-2/3 rounded bg-raised" />
+            <div className="h-2 w-2/3 rounded bg-raised" />
+          </div>
+          <div className="flex-1 space-y-1.5 rounded-md border border-hairline bg-card p-2">
+            <div className="h-2 w-1/2 rounded bg-raised" />
+            <div className="h-2 w-2/3 rounded bg-raised" />
+            <div className="h-2 w-1/3 rounded bg-raised" />
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="h-full space-y-1.5 rounded-md border border-hairline bg-card p-2">
+            <div className="h-2 w-1/2 rounded bg-raised" />
+            <div className="h-2 w-2/3 rounded bg-raised" />
+          </div>
+          <div className="absolute inset-x-2 bottom-2 flex h-7 items-center justify-around gap-1 rounded-md border border-hairline bg-card px-2">
+            <div className="h-2 w-5 rounded bg-accent-soft" />
+            <div className="h-2 w-5 rounded bg-raised" />
+            <div className="h-2 w-5 rounded bg-raised" />
+            <div className="h-2 w-5 rounded bg-raised" />
+          </div>
+        </>
+      )}
     </div>
   );
 }
