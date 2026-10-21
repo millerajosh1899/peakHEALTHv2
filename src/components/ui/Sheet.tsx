@@ -27,7 +27,7 @@ export function SheetContent({
 }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim backdrop-blur-sm" />
       <DialogPrimitive.Content
         className={cn(
           "fixed z-50 flex flex-col border border-hairline bg-card text-fg shadow-xl",
@@ -100,7 +100,7 @@ export function ConfirmSheet({
                 onConfirm();
                 onOpenChange(false);
               }}
-              className="h-12 rounded-card bg-danger px-4 text-sm font-medium text-white hover:brightness-110 active:brightness-95"
+              className="h-12 rounded-card bg-danger px-4 text-sm font-medium text-on-danger hover:brightness-110 active:brightness-95"
             >
               {confirmLabel}
             </button>

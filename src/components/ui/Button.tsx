@@ -19,7 +19,7 @@ const buttonVariants = cva(
         outline:
           "border border-hairline bg-transparent text-fg hover:bg-raised active:brightness-95",
         ghost: "bg-transparent text-fg hover:bg-raised active:brightness-95",
-        danger: "bg-danger text-white hover:brightness-110 active:brightness-95",
+        danger: "bg-danger text-on-danger hover:brightness-110 active:brightness-95",
       },
       size: {
         sm: "h-12 px-3 text-sm",

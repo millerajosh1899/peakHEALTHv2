@@ -31,6 +31,8 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-ring: var(--accent-ring);
   --color-on-accent: var(--on-accent);
+  --color-on-danger: var(--on-danger);
+  --color-scrim: var(--scrim);
 
   --color-danger: var(--danger);
   --color-success: var(--success);

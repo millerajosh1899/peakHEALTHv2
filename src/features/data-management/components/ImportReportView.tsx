@@ -38,7 +38,7 @@ function NoteList({
   if (items.length === 0) return null;
 
   const Icon = tone === "error" ? CircleAlert : tone === "warn" ? AlertTriangle : Info;
-  const color = tone === "error" ? "text-danger" : tone === "warn" ? "text-amber-500" : "text-muted";
+  const color = tone === "error" ? "text-danger" : tone === "warn" ? "text-warning" : "text-muted";
 
   return (
     <details className="rounded-card border border-hairline">

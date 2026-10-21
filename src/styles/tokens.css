@@ -103,6 +103,10 @@
   --plate-2-5: #94a3b8;
   --plate-custom: #64748b;
 
+  /* Fixed "on" colors for filled semantic surfaces. */
+  --on-danger: #ffffff;
+  --scrim: rgba(0, 0, 0, 0.6);
+
   /* Chart series follow the accent for the lead hue and use fixed companions
      for the rest (multi-series charts). */
   --chart-1: var(--accent);
