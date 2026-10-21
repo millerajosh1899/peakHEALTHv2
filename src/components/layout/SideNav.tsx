@@ -15,7 +15,7 @@ import { useLocalStorageFlag } from "@/lib/use-local-storage-flag";
 const COLLAPSED_KEY = "peakhealth.navCollapsed";
 
 /**
- * §6: the collapsible left rail, used at >=1024px when the user has not picked
+ * §6: the collapsible left rail, used at >=768px when the user has not picked
  * an orientation. Collapse state is ephemeral UI state, so it lives in
  * localStorage rather than the database.
  */
@@ -30,7 +30,7 @@ export function SideNav() {
     <nav
       aria-label="Main"
       className={cn(
-        "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-hairline bg-card lg:flex",
+        "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-hairline bg-card md:flex",
         collapsed ? "w-16" : "w-60",
       )}
     >
