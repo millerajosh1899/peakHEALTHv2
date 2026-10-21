@@ -115,7 +115,7 @@ export function ExerciseProgressSection({ snapshot, options, names, unit, today 
 /** A2 PR Board & History. */
 export function PrBoardSection({ options, names, unit, prRecords }: SectionProps) {
   const [state, setState] = useSectionState("a2");
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
 
   // §7.8 A2: the gym filter selects Overall or one gym's board.
   const scope = state.gymId ?? "overall";

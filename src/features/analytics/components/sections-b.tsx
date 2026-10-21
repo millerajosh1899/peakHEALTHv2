@@ -34,7 +34,7 @@ const TrainingLoadPanel = dynamic(
 /** A5 Training Load Trends. */
 export function TrainingLoadSection({ snapshot, options, unit, today }: SectionProps) {
   const [state, setState] = useSectionState("a5");
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
 
   const facts = useMemo(
     () => (open ? flattenSets(snapshot, toAnalyticsFilters(state, today)) : NO_FACTS),
@@ -71,7 +71,7 @@ export function TrainingLoadSection({ snapshot, options, unit, today }: SectionP
 /** A6 Equipment Usage. */
 export function EquipmentSection({ snapshot, options, names, unit, today }: SectionProps) {
   const [state, setState] = useSectionState("a6");
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const [metric, setMetric] = useState<"sets" | "volume">("sets");
 
   const facts = useMemo(
@@ -107,7 +107,7 @@ export function EquipmentSection({ snapshot, options, names, unit, today }: Sect
 /** A7 Cardio. */
 export function CardioSection({ snapshot, options, names, today }: SectionProps) {
   const [state, setState] = useSectionState("a7");
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
 
   const facts = useMemo(
     () =>
@@ -140,7 +140,7 @@ export function CardioSection({ snapshot, options, names, today }: SectionProps)
 /** A8 Body Weight Trend. */
 export function BodyWeightSection({ options, unit, bodyWeights }: SectionProps) {
   const [state, setState] = useSectionState("a8");
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
 
   // §7.8 A8: a date range only — body weight is not a training metric.
   const points = useMemo(() => {
