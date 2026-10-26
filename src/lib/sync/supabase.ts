@@ -53,9 +53,12 @@ export interface ConnectionTestResult {
 }
 
 /**
- * Validate a URL + anon key against the project without needing to know the
- * schema: GET the PostgREST root. A valid key returns 200 (OpenAPI spec), an
- * invalid key 401, and an unreachable host throws.
+ * Validate a URL + anon key against the project: GET the GoTrue health
+ * endpoint, which accepts the anon key and returns 200 when it is valid.
+ *
+ * Deliberately not the PostgREST root (`/rest/v1/`): that endpoint now rejects
+ * the anon key with "service_role required", so it can no longer validate a
+ * user's public key.
  */
 export async function testSupabaseConnection(
   credentials: SupabaseCredentials,
@@ -63,7 +66,7 @@ export async function testSupabaseConnection(
   const url = credentials.url.trim().replace(/\/+$/, "");
   const key = credentials.anonKey.trim();
   try {
-    const response = await fetch(`${url}/rest/v1/`, {
+    const response = await fetch(`${url}/auth/v1/health`, {
       headers: { apikey: key, Authorization: `Bearer ${key}` },
     });
     if (response.ok) return { ok: true };

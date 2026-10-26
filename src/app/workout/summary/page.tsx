@@ -76,7 +76,7 @@ function SummaryContent() {
 
   if (!workoutId) {
     return (
-      <div className="mx-auto w-full max-w-2xl px-4 py-6">
+      <div className="mx-auto w-full max-w-5xl px-4 py-6">
         <EmptyState
           title="No workout selected"
           description="Open a workout from your history to see its summary."
@@ -139,7 +139,7 @@ function SummaryContent() {
   const distributionTotal = distributionRows.reduce((sum, row) => sum + row.volume, 0);
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pb-6 pt-6">
+    <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
       <header className="text-center">
         <Trophy aria-hidden className="mx-auto h-12 w-12 text-pr-gold" />
         <h1 className="mt-2 font-display text-2xl font-bold tracking-tight">

@@ -22,7 +22,7 @@ export function ActiveWorkoutPrompt({ workout }: { workout: Workout }) {
   const [busy, setBusy] = useState(false);
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 pb-6 pt-6">
+    <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
       <h1 className="text-xl font-semibold tracking-tight">Workout in progress</h1>
 
       <div className="card-edge mt-4 rounded-card border border-hairline bg-card p-4">

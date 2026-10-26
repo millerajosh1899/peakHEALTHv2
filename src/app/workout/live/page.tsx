@@ -3,7 +3,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { Check, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -27,7 +27,7 @@ import { ExerciseCard } from "@/features/workout/components/ExerciseCard";
 import { LiveWorkoutHeader } from "@/features/workout/components/LiveWorkoutHeader";
 import { PauseSheet } from "@/features/workout/components/PauseSheet";
 import { SupersetSheet } from "@/features/workout/components/SupersetSheet";
-import { defaultSetTypeId, resolvePrefill } from "@/features/workout/logic/prefill";
+import { defaultSetTypeId, pickFirstSetOfExercise, resolvePrefill } from "@/features/workout/logic/prefill";
 import { computeSetTotals } from "@/features/workout/logic/totals";
 import {
   addExerciseToWorkout,
@@ -46,6 +46,8 @@ import {
   resumeWorkout,
   setSetCompleted,
   updateSet,
+  updateWorkout,
+  updateWorkoutExerciseNotes,
   useActiveWorkout,
   warmupSetTypeId,
 } from "@/features/workout";
@@ -65,6 +67,10 @@ export default function LiveWorkoutPage() {
   const [plateSetId, setPlateSetId] = useState<string | null>(null);
   const [historyExerciseId, setHistoryExerciseId] = useState<string | null>(null);
   const [supersetOpen, setSupersetOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [firstSetPlateConfigs, setFirstSetPlateConfigs] = useState<Map<string, PlateConfig | null>>(
+    new Map(),
+  );
 
   const links = useLiveQuery(async () => {
     if (!workout) return [];
@@ -129,6 +135,38 @@ export default function LiveWorkoutPage() {
 
   const totals = useMemo(() => computeSetTotals(sets ?? []), [sets]);
 
+  // Preload each exercise's first-set plate config from its most recent
+  // completed workout at this gym, so the plate calculator pre-populates with
+  // the warm-up / first set rather than starting empty.
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      if (!workout) return;
+      const exerciseIds = [...new Set((links ?? []).map((link) => link.exercise_id))];
+      if (exerciseIds.length === 0) return;
+      const results = await Promise.all(
+        exerciseIds.map(async (exerciseId) => {
+          const candidates = await loadPrefillCandidates(exerciseId, {
+            excludeWorkoutId: workout.id,
+          });
+          const picked = pickFirstSetOfExercise({
+            candidates,
+            currentGymId: workout.gym_id ?? null,
+          });
+          return [exerciseId, picked?.plateConfig ?? null] as [
+            string,
+            PlateConfig | null,
+          ];
+        }),
+      );
+      if (!cancelled) setFirstSetPlateConfigs(new Map(results));
+    };
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [workout, links]);
+
   // §7.3: superset members grouped by their shared id, ordered by position.
   const supersetGroups = useMemo(() => {
     const groups = new Map<string, WorkoutExercise[]>();
@@ -161,8 +199,9 @@ export default function LiveWorkoutPage() {
   }, [links]);
 
   if (!workout) {
+    if (leaving) return <Skeleton className="m-4 h-64" />;
     return (
-      <div className="mx-auto w-full max-w-xl px-4 py-6">
+      <div className="mx-auto w-full max-w-5xl px-4 py-6">
         <EmptyState
           title="No workout in progress"
           description="Start a workout to begin logging sets."
@@ -210,6 +249,8 @@ export default function LiveWorkoutPage() {
         item.id ===
         links.find((link) => link.id === set.workout_exercise_id)?.exercise_id,
     );
+    const historyConfig = firstSetPlateConfigs.get(exercise?.id ?? "");
+    if (historyConfig) return historyConfig;
     return emptyPlateConfig(
       exercise?.bar_weight || DEFAULT_BAR,
       exercise?.plate_mode ?? "per_side",
@@ -325,12 +366,14 @@ export default function LiveWorkoutPage() {
   };
 
   const handleFinish = async () => {
-    await finishWorkout(workout.id);
-    // PR-11: finishing a workout rebuilds the boards of every exercise it touched,
-    // because the workout is only now "completed" (AD-11 ranks completed workouts).
-    await rebuildBoardsForExercises(links.map((link) => link.exercise_id));
+    setLeaving(true);
     setPauseOpen(false);
-    router.push(`/workout/summary/?id=${workout.id}`);
+    const id = workout.id;
+    const exerciseIds = links.map((link) => link.exercise_id);
+    await finishWorkout(id);
+    // Navigate immediately; PR-11 rebuilds the boards in the background.
+    router.push(`/workout/summary/?id=${id}`);
+    await rebuildBoardsForExercises(exerciseIds);
   };
 
   /** Discard: delete the workout and its sets without saving, then go home. */
@@ -416,9 +459,10 @@ export default function LiveWorkoutPage() {
         unit={unit}
         onPause={() => void handlePause()}
         onFinish={() => void handleFinish()}
+        onSaveNotes={(notes) => void updateWorkout(workout.id, { notes })}
       />
 
-      <div className="mx-auto w-full max-w-xl space-y-3 px-4 py-4">
+      <div className="mx-auto w-full max-w-5xl space-y-3 px-4 py-4">
         {links.length === 0 ? (
           <EmptyState
             title="No exercises yet"
@@ -472,6 +516,7 @@ export default function LiveWorkoutPage() {
                     prBySetId={prBySetId}
                     scopeLabels={scopeLabels}
                     onOpenHistory={() => setHistoryExerciseId(exercise.id)}
+                    onUpdateNotes={(notes) => void updateWorkoutExerciseNotes(link.id, notes)}
                     superset={
                       superset
                         ? {

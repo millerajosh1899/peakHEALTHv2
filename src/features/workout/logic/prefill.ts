@@ -74,6 +74,31 @@ export function pickPrefillSet({
   return [...matchingType].sort(compareCandidates)[0];
 }
 
+/**
+ * The exercise's very first set in its most recent completed workout, preferring
+ * the current gym. Unlike `pickPrefillSet`, it does not filter by set type — the
+ * first set is usually a warm-up, but when history only has working sets the
+ * first set still wins. This is what the plate calculator pre-populates with.
+ */
+export function pickFirstSetOfExercise({
+  candidates,
+  currentGymId,
+}: {
+  candidates: PriorSetCandidate[];
+  currentGymId: string | null;
+}): PriorSetCandidate | undefined {
+  if (candidates.length === 0) return undefined;
+
+  // Prefer the same gym...
+  if (currentGymId !== null) {
+    const sameGym = candidates.filter((candidate) => candidate.gymId === currentGymId);
+    if (sameGym.length > 0) return [...sameGym].sort(compareCandidates)[0];
+  }
+
+  // ...otherwise fall back to any gym.
+  return [...candidates].sort(compareCandidates)[0];
+}
+
 /** The fields the set-type defaulting rules need from a `SetType` row. */
 export interface SetTypeLike {
   id: string;

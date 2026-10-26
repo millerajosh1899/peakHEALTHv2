@@ -115,7 +115,7 @@ export default function HistoryPage() {
     // Keep the static chrome in the prerendered HTML so LCP settles on the
     // header instead of post-query list content (see dashboard for details).
     return (
-      <div className="mx-auto w-full max-w-3xl px-4 pb-6 pt-6">
+      <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
         <header className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold tracking-tight">History</h1>
@@ -182,7 +182,7 @@ export default function HistoryPage() {
     );
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pb-6 pt-6">
+    <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
       <header className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">History</h1>

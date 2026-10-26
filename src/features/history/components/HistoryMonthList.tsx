@@ -1,7 +1,7 @@
 "use client";
 
 import { HistoryCard } from "./HistoryCard";
-import { formatDateMedium } from "@/lib/dates";
+import { formatMonthYear } from "@/lib/dates";
 import type { WeightUnit } from "@/lib/db-types";
 import type { HistoryEntry } from "../repo";
 
@@ -62,7 +62,7 @@ export function HistoryMonthList({
       {slices.map((month) => (
         <section key={month.monthKey}>
           <h2 className="pt-3 text-xs font-semibold uppercase tracking-wider text-muted">
-            {formatDateMedium(`${month.monthKey}-01T12:00:00.000Z`).replace(/^\w+ /, "")}
+            {formatMonthYear(month.monthKey)}
           </h2>
           <div className="mt-2 space-y-2">
             {month.entries.map((entry) => (

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   defaultSetTypeId,
+  pickFirstSetOfExercise,
   pickPrefillSet,
   resolvePrefill,
   warmupSetTypeId,
@@ -129,6 +130,52 @@ describe("pickPrefillSet (AD-11)", () => {
       currentGymId: GYM_A,
     });
     expect(picked?.plateConfig).toEqual(plateConfig);
+  });
+});
+
+describe("pickFirstSetOfExercise", () => {
+  it("takes the first set of the most recent workout regardless of type", () => {
+    const warmup = candidate({ setTypeId: WARMUP, weight: 45, setPosition: 0 });
+    const working = candidate({ setTypeId: WORKING, weight: 135, setPosition: 1 });
+    const picked = pickFirstSetOfExercise({
+      candidates: [working, warmup],
+      currentGymId: GYM_A,
+    });
+    expect(picked?.weight).toBe(45);
+  });
+
+  it("uses the first set even when it is not a warm-up", () => {
+    const first = candidate({ setTypeId: WORKING, weight: 135, setPosition: 0 });
+    const second = candidate({ setTypeId: WORKING, weight: 155, setPosition: 1 });
+    const picked = pickFirstSetOfExercise({
+      candidates: [second, first],
+      currentGymId: GYM_A,
+    });
+    expect(picked?.weight).toBe(135);
+  });
+
+  it("prefers the same gym even when another gym is more recent", () => {
+    const otherGymNewer = candidate({
+      weight: 999,
+      gymId: GYM_B,
+      workoutStartedAt: "2026-04-01T10:00:00.000Z",
+    });
+    const sameGymOlder = candidate({
+      weight: 155,
+      gymId: GYM_A,
+      workoutStartedAt: "2026-03-01T10:00:00.000Z",
+    });
+    const picked = pickFirstSetOfExercise({
+      candidates: [otherGymNewer, sameGymOlder],
+      currentGymId: GYM_A,
+    });
+    expect(picked?.weight).toBe(155);
+  });
+
+  it("returns undefined with no history", () => {
+    expect(
+      pickFirstSetOfExercise({ candidates: [], currentGymId: GYM_A }),
+    ).toBeUndefined();
   });
 });
 

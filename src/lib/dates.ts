@@ -14,6 +14,20 @@
  */
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_FULL = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const pad2 = (value: number) => (value < 10 ? "0" : "") + value;
@@ -99,6 +113,18 @@ export function formatMonthDay(input: Date | string): string {
 export function formatDateMedium(input: Date | string): string {
   const date = toDate(input);
   return `${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+}
+
+/**
+ * `January 2026` from a `yyyy-MM` month key (see `localMonthKey`).
+ *
+ * The history month header (§7.7) groups by `localMonthKey`, so it formats the
+ * key directly rather than round-tripping through a `Date` — that keeps the
+ * month immune to time-zone or DST edge cases at the UTC midnight boundary.
+ */
+export function formatMonthYear(monthKey: string): string {
+  const [year, month] = monthKey.split("-").map(Number);
+  return `${MONTHS_FULL[month - 1]} ${year}`;
 }
 
 /** Short weekday + date, e.g. "Wed, Mar 4". */

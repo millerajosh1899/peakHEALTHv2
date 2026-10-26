@@ -2,7 +2,7 @@
 
 import { Calculator, Check, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import { Input, NumberDraftInput } from "@/components/ui/Input";
 import { cn } from "@/lib/cn";
 import type { PlateConfig, PrRecord, SetType, WeightUnit, WorkoutSet } from "@/lib/db-types";
 import type { PlateConfigLike } from "@/features/plates";
@@ -93,7 +93,8 @@ export function SetRow({
               const parsed = Number.parseFloat(raw);
               // Ignore transient non-numeric input rather than fighting the user.
               if (raw !== "" && !Number.isFinite(parsed)) return;
-              onUpdate({ reps: raw === "" ? 0 : parsed });
+              // Reps are always whole numbers.
+              onUpdate({ reps: raw === "" ? 0 : Math.round(parsed) });
             }}
             // 16px minimum so iOS Safari does not zoom when the field is focused.
             className="tnum px-1 text-center font-mono text-base"
@@ -102,23 +103,21 @@ export function SetRow({
 
         <label className="flex w-12 shrink-0 flex-col gap-1">
           <span className="text-xs font-medium text-muted">Weight</span>
-          <Input
+          <NumberDraftInput
             selectOnFocus
             type="text"
             inputMode="decimal"
             disabled={disabled}
             aria-label={`Weight for set ${index + 1}`}
-            value={String(set.weight)}
-            onChange={(event) => {
-              const raw = event.target.value.trim();
-              const parsed = Number.parseFloat(raw);
-              // Ignore transient non-numeric input rather than fighting the user.
-              if (raw !== "" && !Number.isFinite(parsed)) return;
-              const next = raw === "" ? 0 : parsed;
-              const patch: Partial<WorkoutSet> = { weight: next };
+            value={set.weight}
+            onCommit={(next) => {
+              // Decimals are allowed (e.g. a half-pound plate); round to 2 dp to
+              // avoid floating-point noise like 45.5000000001.
+              const rounded = Math.round(next * 100) / 100;
+              const patch: Partial<WorkoutSet> = { weight: rounded };
               // §7.3: "Typing a weight manually clears that set's plate_config
               // unless the typed value equals the computed total."
-              if (raw !== "" && next !== plateConfigTotal(plateConfig)) {
+              if (rounded !== plateConfigTotal(plateConfig)) {
                 patch.plate_config = null;
               }
               onUpdate(patch);

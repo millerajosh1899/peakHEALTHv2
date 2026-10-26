@@ -8,6 +8,7 @@ export { buildWorkoutTitle, focusLabelFromTitle } from "./logic/title";
 export { computeSetTotals, isExerciseComplete, type SetTotals } from "./logic/totals";
 export {
   defaultSetTypeId,
+  pickFirstSetOfExercise,
   pickPrefillSet,
   resolvePrefill,
   warmupSetTypeId,

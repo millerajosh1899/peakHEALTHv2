@@ -69,7 +69,7 @@ function WorkoutViewContent() {
 
   if (!workoutId) {
     return (
-      <div className="mx-auto w-full max-w-2xl px-4 py-6">
+      <div className="mx-auto w-full max-w-5xl px-4 py-6">
         <EmptyState
           title="No workout selected"
           description="Open a workout from your history."
@@ -128,7 +128,7 @@ function WorkoutViewContent() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pb-6 pt-6">
+    <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
       <Link
         href="/history/"
         className="inline-flex items-center gap-1 text-xs font-medium text-accent"

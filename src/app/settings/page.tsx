@@ -50,7 +50,7 @@ const DataManagementSettings = dynamic(
  */
 export default function SettingsPage() {
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pb-6 pt-6">
+    <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
       <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
       <p className="mt-1 text-sm text-muted">
         Your library is stored on this device. Nothing leaves it unless you turn on sync.

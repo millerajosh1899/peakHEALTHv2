@@ -69,7 +69,7 @@ export default tseslint.config(
       // it; tell the rule rather than making it guess from the element name.
       "jsx-a11y/label-has-associated-control": [
         "error",
-        { controlComponents: ["Input"] },
+        { controlComponents: ["Input", "NumberDraftInput"] },
       ],
 
       // Rule 6 of the build brief: no `any` unless the line is commented.

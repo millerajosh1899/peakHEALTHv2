@@ -1,8 +1,10 @@
 "use client";
 
-import { Check, ChevronDown, ChevronUp, History, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, History, Plus, StickyNote, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
+import { NotesSheet } from "@/components/ui/NotesSheet";
 import {
   Collapsible,
   CollapsibleContent,
@@ -32,6 +34,7 @@ import { SetRow } from "./SetRow";
  * (D-25), which `onOpenHistory` opens, so the card stays about logging.
  */
 export function ExerciseCard({
+  link,
   exercise,
   sets,
   setTypes,
@@ -47,6 +50,7 @@ export function ExerciseCard({
   onOpenPlateCalculator,
   plateConfigFor,
   onOpenHistory,
+  onUpdateNotes,
   superset,
   prBySetId,
   scopeLabels,
@@ -68,6 +72,8 @@ export function ExerciseCard({
   plateConfigFor: (set: WorkoutSet) => PlateConfigLike;
   /** Opens the exercise history sheet: PRs and past sessions (§7.3, D-25). */
   onOpenHistory: () => void;
+  /** Persists the workout-specific note for this exercise (`link.notes`). */
+  onUpdateNotes: (notes: string) => void;
   /** Present when this card is a member of a superset, for reordering. */
   superset?: {
     index: number;
@@ -82,16 +88,18 @@ export function ExerciseCard({
 }) {
   const complete = isExerciseComplete(sets);
   const completedCount = sets.filter((set) => set.completed).length;
+  const [notesOpen, setNotesOpen] = useState(false);
   const muscleLabels = exercise.muscle_group_ids
     .map((id) => muscleGroups.find((group) => group.id === id)?.name)
     .filter((label): label is string => Boolean(label));
 
   return (
-    <Collapsible
-      open={open}
-      onOpenChange={onOpenChange}
-      className="card-edge rounded-card border border-hairline bg-card"
-    >
+    <>
+      <Collapsible
+        open={open}
+        onOpenChange={onOpenChange}
+        className="card-edge rounded-card border border-hairline bg-card"
+      >
       <CollapsibleHeader
         action={
           <span className="flex items-center gap-1">
@@ -117,6 +125,14 @@ export function ExerciseCard({
                 </Button>
               </>
             )}
+            <Button
+              variant={link.notes.trim() ? "secondary" : "ghost"}
+              size="icon"
+              onClick={() => setNotesOpen(true)}
+              aria-label={`Note for ${exercise.name}`}
+            >
+              <StickyNote aria-hidden className="h-5 w-5" />
+            </Button>
             <Button
               variant="ghost"
               size="icon"
@@ -203,7 +219,16 @@ export function ExerciseCard({
           </Button>
         </div>
       </CollapsibleContent>
-    </Collapsible>
+      </Collapsible>
+
+      <NotesSheet
+        open={notesOpen}
+        onOpenChange={setNotesOpen}
+        title={`Note — ${exercise.name}`}
+        value={link.notes}
+        onSave={onUpdateNotes}
+      />
+    </>
   );
 }
 

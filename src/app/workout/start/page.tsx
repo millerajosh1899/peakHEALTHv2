@@ -46,11 +46,11 @@ export default function StartWorkoutPage() {
   const [focusCustom, setFocusCustom] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (activeWorkout) return <ActiveWorkoutPrompt workout={activeWorkout} />;
+  if (activeWorkout && !busy) return <ActiveWorkoutPrompt workout={activeWorkout} />;
   if (!gyms || !splitDays || !profile) {
     // Static chrome prerenders; only the form waits on data (see dashboard).
     return (
-      <div className="mx-auto w-full max-w-2xl px-4 pb-6 pt-6">
+      <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
         <h1 className="text-xl font-semibold tracking-tight">Start workout</h1>
         <p className="mt-1 text-sm text-muted">
           Pick where you are and what you are training.
@@ -93,7 +93,7 @@ export default function StartWorkoutPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 pb-6 pt-6">
+    <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
       <h1 className="text-xl font-semibold tracking-tight">Start workout</h1>
       <p className="mt-1 text-sm text-muted">
         Pick where you are and what you are training.

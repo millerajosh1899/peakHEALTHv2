@@ -15,6 +15,7 @@ import {
   formatDateMedium,
   formatDateShort,
   formatMonthDay,
+  formatMonthYear,
   formatTimeOfDay,
   localDayKey,
   localMonthKey,
@@ -179,6 +180,20 @@ describe("display formatters", () => {
       expect(formatDateMedium(iso)).toBe(format(date, "MMM d, yyyy"));
       expect(formatDateShort(iso)).toBe(format(date, "EEE, MMM d"));
       expect(formatTimeOfDay(iso)).toBe(format(date, "h:mm a"));
+    }
+  });
+});
+
+describe("formatMonthYear", () => {
+  it("renders a `yyyy-MM` key as a full month name plus year", () => {
+    expect(formatMonthYear("2026-01")).toBe("January 2026");
+    expect(formatMonthYear("2026-12")).toBe("December 2026");
+    expect(formatMonthYear("2027-06")).toBe("June 2027");
+  });
+
+  it("matches date-fns `MMMM yyyy` for every local month key", () => {
+    for (const iso of INSTANTS) {
+      expect(formatMonthYear(localMonthKey(iso))).toBe(format(parseISO(iso), "MMMM yyyy"));
     }
   });
 });
