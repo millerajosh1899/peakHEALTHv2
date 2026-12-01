@@ -222,5 +222,109 @@ npx next dev        → GET / , /settings/ , /history/ , /analytics/ all 200 (lo
 
 ## Phase 3 — SyncEngine on the new protocol
 
-**Status:** not started. Expect a build rather than a port: no engine, no triggers and no
-single-flight guard exist today (see APP_DISCOVERY §4).
+**Status:** complete. Built from scratch, as flagged in APP_DISCOVERY §4 — there was no
+engine, no trigger and no single-flight guard to keep.
+
+### Files changed
+
+| File | Change |
+|---|---|
+| `src/lib/sync/engine.ts` | **new** — `createSyncEngine({ getClient })`: push, pull, LWW merge, PR rebuild, status, single-flight |
+| `src/lib/sync/runtime.ts` | **new** — the app-wide engine singleton, `syncNow()`, and `startSyncTriggers()` |
+| `src/lib/sync/syncBus.ts` | **new** — write-notification bus (breaks the outbox ⇄ engine import cycle) |
+| `src/lib/sync/useSync.ts` | **new** — `useSync()`: status, mode, pending count, issues, last sync, signed-in user, `syncNow` |
+| `src/lib/sync/engine.test.ts` | **new** — 15 tests against a fake client |
+| `src/lib/sync/outbox.ts` | `enqueueOutbox` emits the write notification after queueing |
+| `src/components/layout/AppBootstrap.tsx` | starts the triggers on mount, cleans them up on unmount |
+| `scripts/dev-mock-api.mjs` | a clear message when the port is already taken (instead of an `EADDRINUSE` stack) |
+
+### Decisions made
+
+1. **The engine is UI-agnostic and takes a `getClient` factory.** Tests inject a fake
+   directly; the app passes a factory that reads `meta.serverUrl` each run, so changing
+   servers needs no re-wiring and no address is hard-coded.
+2. **The single-flight guard lives inside the factory, not at module scope.** Concurrent
+   triggers share one pass (`inFlight`), and separate engine instances in tests cannot
+   interfere with each other.
+3. **`run()` never rejects.** Every failure becomes a status, so a trigger can call
+   `void syncEngine.sync()` from a timer or an event listener without an unhandled
+   rejection.
+4. **Push order** is `SYNC_TABLES` order, then `queued_at` inside a table; batches are
+   ≤ 200 across that single ordered stream. When the server settles a row id, **every**
+   outbox entry for that row goes — a row written three times is one row on the server.
+   Entries the server does not mention stay for the next run.
+5. **An unreadable outbox payload is dropped and recorded as an issue.** It can never
+   succeed, and leaving it would wedge the queue behind it forever.
+6. **Pull applies rows and the cursor in one transaction per page**, so an interrupted
+   pull can never skip a page. A tie on `updated_at` applies the server's copy, matching
+   the server's "ties accepted" rule on push.
+7. **A non-advancing cursor ends the pull**, even if the server still says `hasMore`.
+   Without that guard a misbehaving server is an infinite loop.
+8. **PR boards are rebuilt once, after the last page**, from the pulled sets → their
+   `workout_exercises` links → exercise ids, via `rebuildBoardsForExercises` (PR-11).
+9. **Counts come from live Dexie queries, not from the engine.** `useSync` reads
+   `pendingOutboxCount`, `getSyncIssues`, `getLastSyncAt` and `getAuthUser` through
+   `useLiveQuery`, so a local write updates the badge with no polling; the engine's own
+   state is only `status` + `error`.
+10. **`unauthorized` clears the token only.** `authUser` and every row stay, and the
+    status becomes `signed_out` — the brief's "never delete data automatically".
+11. **AD-10 deviation (flag for review):** the engine imports
+    `@/features/prs/repo`, not the `@/features/prs` barrel. The barrel also re-exports
+    the PR React components, and the engine is reachable from the root layout through
+    `AppBootstrap`, so the barrel would pull those components into every route's first
+    load. `features/data-management/repo.ts` already imports the same module this way.
+
+### Verification
+
+```
+npm run lint        → exit 0
+npm run typecheck   → exit 0
+npm test            → 39 files, 442 tests passed  (427 + 15 engine)
+npm run build       → exit 0, 12 static pages, sw 79 URLs / 2.49 MB
+```
+
+Every test the brief asks for is present in `engine.test.ts`:
+
+| Brief's test | Test name |
+|---|---|
+| push ordering and batching (450 sets → 3 batches) | "sends in SYNC_TABLES order, in batches of at most 200" (452 rows → 200/200/52) |
+| accepted / stale / rejected handling | "clears accepted, stale and rejected rows, and records only the rejections" + "keeps entries the server did not mention" |
+| pull paging with the cursor persisted per page | "walks every page, persisting the cursor after each one" (cursors 0 → 10 → 20, final 30) |
+| LWW (older incoming row ignored) | "keeps the newer row (last write wins on updated_at)" |
+| 401 → signed_out with data intact | "signs out on 401, clears the token, and keeps every row" |
+| no sync in local mode | "does nothing in local mode" |
+
+Also covered: starting from a stored cursor, PR rebuild wiring, non-advancing-cursor guard,
+unreadable payload, unlisted-entry retention, `signed_out` with no token, offline keeps the
+outbox, concurrent triggers share one pass, and subscribers are notified.
+
+**End-to-end against the real dev mock** (a temporary test, since deleted — a suite that
+needs a live server is a flaky suite): login → push 3 rows (outbox drained) → queue a gym
+whose name duplicates `Home Gym` (one sync issue recorded, outbox drained) → clear the
+local tables, reset the cursor to 0, sync again → both gyms and the set came back and the
+cursor advanced. That is the whole push/reject/pull cycle through the real HTTP client.
+
+### Anything uncertain
+
+- **The engine is dormant in the running app until Phase 4.** There is no sign-in UI yet,
+  so no device is in `server` mode; the triggers start, see `local`, and return without a
+  request. That is the intended state after this phase, not a bug.
+- Nothing yet consumes `useSync()`; Phase 4's Settings section and Phase 5's Coach screen
+  are its consumers. The sync-issue list has storage and a cap, but no viewer.
+- The 60 s interval ticks in local mode too. It is a single indexed read that returns
+  immediately; gating the timer on the mode would add bookkeeping for no measurable gain.
+- Dev note found while verifying: a forgotten `npm run mock:api` leaves the port taken and
+  the next mock dies with `EADDRINUSE`. It now says so in plain language and suggests
+  `PORT=8788`.
+
+### Josh must do
+
+- **Nothing blocking.** There is no UI to click yet — Phase 4 adds the Server connection
+  section that makes this engine reachable.
+- Optional: say whether you want the AD-10 barrel deviation above kept.
+
+---
+
+## Phase 4 — Settings: Server connection, sign-in, migration, avatars
+
+**Status:** not started. Expect a build: no auth UI has ever existed (APP_DISCOVERY §7).

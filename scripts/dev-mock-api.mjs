@@ -590,6 +590,17 @@ server.listen(PORT, () => {
   console.log("  stop:    Ctrl+C");
 });
 
+// A forgotten mock is the usual reason a second one will not start, so say that
+// instead of a bare EADDRINUSE stack trace.
+server.on("error", (error) => {
+  if (error.code === "EADDRINUSE") {
+    console.error(`Port ${PORT} is already in use — another mock server is probably running.`);
+    console.error("Stop it, or start this one on another port: PORT=8788 npm run mock:api");
+    process.exit(1);
+  }
+  throw error;
+});
+
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => {
     server.close(() => process.exit(0));

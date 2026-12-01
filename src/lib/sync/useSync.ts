@@ -1,0 +1,58 @@
+"use client";
+
+/**
+ * Sync status for the UI (v3 Phase 3).
+ *
+ * Two sources, deliberately: the engine owns the in-flight status (it is not in
+ * the database), while the counts and timestamps are `meta`/`outbox` queries, so
+ * they stay live through Dexie's own change tracking rather than polling.
+ */
+import { useLiveQuery } from "dexie-react-hooks";
+import { useSyncExternalStore } from "react";
+import { getAuthUser, getLastSyncAt, getSyncIssues, type SyncIssue } from "../meta";
+import { getStorageMode, pendingOutboxCount, type StorageMode } from "./outbox";
+import { syncEngine, syncNow } from "./runtime";
+import type { SyncStatus } from "./engine";
+import type { ApiErrorKind } from "./serverClient";
+import type { ServerUser } from "./apiTypes";
+
+export interface SyncStatusView {
+  /** `local` is this device only; `server` mirrors every write. */
+  mode: StorageMode;
+  status: SyncStatus;
+  /** Why the last pass failed, when `status === "error"`. */
+  error: ApiErrorKind | null;
+  /** Rows waiting to be pushed. */
+  pending: number;
+  /** Rows the server refused, oldest first (capped at 50). */
+  issues: SyncIssue[];
+  lastSyncAt: string | null;
+  /** The user from the last successful sign-in, or null. */
+  user: ServerUser | null;
+  syncNow: () => Promise<void>;
+}
+
+export function useSync(): SyncStatusView {
+  const state = useSyncExternalStore(
+    syncEngine.subscribe,
+    syncEngine.getState,
+    syncEngine.getState,
+  );
+
+  const mode = useLiveQuery(() => getStorageMode(), []);
+  const pending = useLiveQuery(() => pendingOutboxCount(), []);
+  const issues = useLiveQuery(() => getSyncIssues(), []);
+  const lastSyncAt = useLiveQuery(() => getLastSyncAt(), []);
+  const user = useLiveQuery(() => getAuthUser(), []);
+
+  return {
+    mode: mode ?? "local",
+    status: state.status,
+    error: state.error ?? null,
+    pending: pending ?? 0,
+    issues: issues ?? [],
+    lastSyncAt: lastSyncAt ?? null,
+    user: user ?? null,
+    syncNow,
+  };
+}

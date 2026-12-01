@@ -12,6 +12,7 @@ import { nowIso } from "../dates";
 import { db } from "../db";
 import { newId } from "../ids";
 import { META_KEYS } from "../meta";
+import { notifyLocalWrite } from "./syncBus";
 
 /** `'local'` is this device only; `'server'` mirrors every write to the server. */
 export type StorageMode = "local" | "server";
@@ -50,6 +51,10 @@ export async function enqueueOutbox(
     payload: JSON.stringify(payload),
     queued_at: nowIso(),
   });
+
+  // AD-2's write trigger. Listeners only start a 2 s timer — never a query,
+  // because this still runs inside the caller's write transaction (D-11).
+  notifyLocalWrite();
 }
 
 /** How many rows are waiting to be pushed. Shown in the sync status indicator. */
