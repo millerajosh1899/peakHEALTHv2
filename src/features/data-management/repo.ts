@@ -184,7 +184,7 @@ export async function applyPlan(
 
         // Queue for push only in cloud mode; local-only has nothing to converge
         // with, and an 8,000-row outbox would be pure overhead (§7.9).
-        if (storageMode === "supabase") {
+        if (storageMode === "server") {
           for (const row of rows as Array<{ id: string }>) {
             await enqueueOutbox(name, row.id, "put", row);
           }

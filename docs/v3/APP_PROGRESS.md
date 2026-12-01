@@ -135,4 +135,92 @@ OPTIONS (http://localhost:3000)  204 access-control-allow-origin echoed
 
 ## Phase 2 — Remove Supabase; storage-mode migration
 
-**Status:** not started.
+**Status:** complete.
+
+### Files changed
+
+| File | Change |
+|---|---|
+| `src/lib/sync/supabase.ts` | **deleted** — the only module that imported the SDK |
+| `src/lib/sync/supabase.test.ts` | **deleted** |
+| `src/lib/db.ts` | added `version(4)` with the storage-mode upgrade; retired key names collected in `LEGACY_CLOUD_META_KEYS`; header comment |
+| `src/lib/meta.ts` | six new keys (`serverUrl`, `authToken`, `authUser`, `pullCursor`, `syncIssues`, `lastSyncAt`) plus `needsServerSetup`, with typed accessors (`null` clears a key; the issue list is capped at 50) |
+| `src/lib/sync/outbox.ts` | `StorageMode` is now `'local' \| 'server'`; reads `META_KEYS.storageMode`; wording |
+| `src/lib/sync/rowMapping.ts` | **new** — `toServerRow` / `fromServerRow` |
+| `src/features/data-management/components/DataManagementSettings.tsx` | removed the whole cloud-connection block (inputs, connect/test/disconnect handlers, `useLiveQuery` wiring) and put the "Home server sign-in coming soon" placeholder where it was |
+| `src/features/data-management/repo.ts` | import apply queues only when `storageMode === 'server'` |
+| `src/features/profile/components/ProfileSettings.tsx` | Account panel no longer mentions the old provider |
+| `src/features/splits/repo.ts`, `src/features/splits/components/SplitsSettings.tsx` | comments only |
+| `src/lib/ids.ts`, `src/lib/zod-schemas.ts`, `src/lib/repo.test.ts` | comments and one test value |
+| `src/lib/db-migration.test.ts` | added the v3 → v4 migration suite |
+| `src/lib/sync/outbox.test.ts` | **new** — replaces the deleted provider tests (mode default, round-trip, local queues nothing) |
+| `src/lib/sync/rowMapping.test.ts` | **new** |
+| `package.json`, `package-lock.json` | `npm uninstall @supabase/supabase-js` |
+
+### Decisions made
+
+1. **`needsServerSetup` is set only when the stored mode was not `'local'`.** A device
+   that never turned cloud sync on gets no "cloud sync has moved" banner, because
+   nothing moved for it. The comparison is `!== 'local'` rather than `=== '<old value>'`,
+   so any legacy mode value is retired the same way.
+2. **`version(4)` re-declares the identical store map.** The schema does not change;
+   Dexie still requires every store in each `stores()` call, and a shipped version is
+   never edited.
+3. **The migration deletes no user data.** It only rewrites `meta.storageMode`, adds
+   `needsServerSetup`, and deletes the three retired meta keys. `gyms`/`outbox` rows are
+   asserted intact in the test.
+4. **`rowMapping.ts` is new, not renamed.** Discovery found no mapping functions — rows
+   already use the server's column names, so `toServerRow` copies the full row and
+   `fromServerRow` re-derives `deleted` when the wire omits it. That flag powers
+   `where('deleted').equals(0)`, so a pulled row without it would silently vanish from
+   every screen.
+5. **`setStorageMode` is currently unused by the UI** (only Phase 4 will call it). It is
+   kept because the migration and Phase 3 both depend on the mode being writable.
+6. **The placeholder lives where the old section was** (inside Data Management), so no
+   other Settings row moves.
+
+### Verification
+
+```
+npm run typecheck   → exit 0
+npm run lint        → exit 0
+npm test            → 38 files, 427 tests passed
+                      (417 − 3 deleted provider tests + 5 outbox + 6 rowMapping + 2 migration)
+npm run build       → exit 0, 12 static pages, sw 80 URLs / 2.51 MB
+npx next dev        → GET / , /settings/ , /history/ , /analytics/ all 200 (local mode)
+```
+
+### Anything uncertain
+
+- **The phase's done-when cannot hold literally.** `grep -rn -i supabase src` returns
+  **5 lines**, and they are unavoidable: the v4 upgrade must name the retired keys to
+  delete them, and the migration test must name them to assert they are gone.
+
+  ```
+  src/lib/db.ts:42                  LEGACY_CLOUD_META_KEYS = ["supabaseUrl", "supabaseAnonKey", "lastPulledAt"]
+  src/lib/db-migration.test.ts:141  LEGACY_KEYS = ["supabaseUrl", "supabaseAnonKey", "lastPulledAt"]
+  src/lib/db-migration.test.ts:172  { key: "storageMode", value: "supabase" }
+  src/lib/db-migration.test.ts:173  { key: "supabaseUrl", value: "https://abc.supabase.co" }
+  src/lib/db-migration.test.ts:174  { key: "supabaseAnonKey", value: "anon-key" }
+  ```
+
+  There is **no import, dependency or runtime code path** left: `src/lib/sync/supabase.ts`
+  is gone and the SDK is uninstalled. The alternatives are to obfuscate the literals
+  (`["supa", "base"].join("")`), which makes the migration unreadable, or to delete the
+  migration test, which removes the proof the upgrade works. Josh's call.
+- `docs/SYSTEM_DESIGN.md` and `DECISIONS.md` still describe the old cloud backend. Phase 6
+  updates them.
+- The avatar copy still describes a data URL only; server avatars arrive in Phase 4.
+
+### Josh must do
+
+- **Nothing blocking.** Worth a look: the wording of the Data Management placeholder.
+- Confirm you are happy with the 5 remaining `supabase` strings above; if not, say which
+  way you want them handled.
+
+---
+
+## Phase 3 — SyncEngine on the new protocol
+
+**Status:** not started. Expect a build rather than a port: no engine, no triggers and no
+single-flight guard exist today (see APP_DISCOVERY §4).

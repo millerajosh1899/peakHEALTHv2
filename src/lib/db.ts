@@ -1,5 +1,5 @@
 /**
- * AD-1: the UI always reads and writes Dexie. Supabase is never queried
+ * AD-1: the UI always reads and writes Dexie. The home server is never queried
  * directly by components, which gives exactly one code path for offline mode,
  * local-only mode and cloud mode.
  *
@@ -33,6 +33,14 @@ import type {
  * migration (which back-fills `deleted` from `deleted_at`). `pr_records`, `outbox`
  * and `meta` are not synced user data and are deliberately absent.
  */
+/**
+ * Meta keys from the pre-v3 cloud connection.
+ *
+ * Nothing reads them any more; the v4 upgrade names them here only so it can
+ * delete them, which keeps the legacy spelling in exactly one place.
+ */
+const LEGACY_CLOUD_META_KEYS = ["supabaseUrl", "supabaseAnonKey", "lastPulledAt"];
+
 export const SYNCED_TABLE_NAMES = [
   "profiles",
   "gyms",
@@ -169,6 +177,58 @@ export class PeakHealthDB extends Dexie {
           .modify((row: { superset_id: string | null }) => {
             row.superset_id = null;
           });
+      });
+
+    /**
+     * v4 (v3, Phase 2): the cloud connection moves to a self-hosted server.
+     *
+     * A device that was mirroring to the old cloud project drops back to
+     * local-only and is told, once, to point the app at its server. No user row
+     * and no outbox entry is touched — this migration deletes no data.
+     *
+     * Additive, as always: v1-v3 are shipped and are never edited.
+     */
+    this.version(4)
+      .stores({
+        profiles: "id, user_id, deleted, deleted_at",
+        gyms: "id, user_id, name, deleted, deleted_at",
+        equipment: "id, user_id, name, *gym_ids, deleted, deleted_at",
+        muscle_groups: "id, user_id, name, deleted, deleted_at",
+        set_types: "id, user_id, name, sort_order, deleted, deleted_at",
+        plates: "id, user_id, weight, deleted, deleted_at",
+        exercises:
+          "id, user_id, name, type, equipment_id, *muscle_group_ids, deleted, deleted_at",
+        splits: "id, user_id, name, is_active, deleted, deleted_at",
+        split_days: "id, user_id, split_id, position, deleted, deleted_at",
+        workouts:
+          "id, user_id, status, started_at, gym_id, split_day_id, deleted, deleted_at",
+        workout_exercises:
+          "id, user_id, workout_id, exercise_id, position, superset_id, deleted, deleted_at",
+        sets: "id, user_id, workout_exercise_id, position, set_type_id, deleted, deleted_at",
+        body_weights: "id, user_id, measured_at, deleted, deleted_at",
+        pr_records: "id, exercise_id, scope, set_id, last_matched_set_id, retired_at",
+        outbox: "id, table, row_id, queued_at",
+        meta: "key",
+      })
+      .upgrade(async (tx) => {
+        const meta = tx.table("meta");
+        const storedMode = (await meta.get("storageMode")) as
+          | { key: string; value: string }
+          | undefined;
+
+        // Any non-local legacy value means the device was mirroring to the old
+        // cloud project, so it falls back to local-only and asks for a server.
+        // A device that never enabled sync is left alone (no banner).
+        if (storedMode && storedMode.value !== "local") {
+          await meta.put({ key: "storageMode", value: "local" });
+          await meta.put({ key: "needsServerSetup", value: "1" });
+        }
+
+        // The address and key pointed at the old project, and the old pull
+        // cursor was an ISO timestamp the cursor-based pull cannot use.
+        for (const key of LEGACY_CLOUD_META_KEYS) {
+          await meta.delete(key);
+        }
       });
   }
 }

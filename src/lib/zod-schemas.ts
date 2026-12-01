@@ -2,8 +2,8 @@
  * Zod schemas (§4, §12.7).
  *
  * Used by every form and by the import pipeline. §12.7 caps notes at 5,000
- * characters and names at 100; those limits are enforced here as well as in the
- * Supabase DDL, so invalid data cannot be created by either path.
+ * characters and names at 100; those limits are enforced here as well as by the
+ * server's own columns, so invalid data cannot be created by either path.
  */
 import { z } from "zod";
 

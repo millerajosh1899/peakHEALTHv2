@@ -1,27 +1,30 @@
 /**
  * AD-2 — the push side of the sync engine.
  *
- * Every local write appends to `outbox`. The SyncEngine flushes it to Supabase
- * with `upsert` in batches, on a 2 s debounce, on reconnect and on app focus.
+ * Every local write appends to `outbox`. The SyncEngine drains it to the home
+ * server in batches, on a 2 s debounce, on reconnect and on app focus.
  *
- * Phase 1 provides the queue; the flush/retry loop lands in Phase 8.
+ * Phase 3 adds the flush/retry loop; this module owns only the queue and the
+ * storage mode it depends on.
  */
 import type { OutboxOp } from "../db-types";
 import { nowIso } from "../dates";
 import { db } from "../db";
 import { newId } from "../ids";
+import { META_KEYS } from "../meta";
 
-/** Meta key holding `'local' | 'supabase'` (§5, §7.9 Data Management). */
-export const STORAGE_MODE_KEY = "storageMode";
+/** `'local'` is this device only; `'server'` mirrors every write to the server. */
+export type StorageMode = "local" | "server";
 
-export async function getStorageMode(): Promise<"local" | "supabase"> {
-  const entry = await db.meta.get(STORAGE_MODE_KEY);
-  return entry?.value === "supabase" ? "supabase" : "local";
+/** Read the mode. Anything unrecognised (or missing) means local-only. */
+export async function getStorageMode(): Promise<StorageMode> {
+  const entry = await db.meta.get(META_KEYS.storageMode);
+  return entry?.value === "server" ? "server" : "local";
 }
 
-/** Flip between local-only and cloud (Supabase) mode from Settings. */
-export async function setStorageMode(mode: "local" | "supabase"): Promise<void> {
-  await db.meta.put({ key: STORAGE_MODE_KEY, value: mode });
+/** Flip between local-only and server mode. Settings owns the user-facing flow. */
+export async function setStorageMode(mode: StorageMode): Promise<void> {
+  await db.meta.put({ key: META_KEYS.storageMode, value: mode });
 }
 
 /**
@@ -29,8 +32,8 @@ export async function setStorageMode(mode: "local" | "supabase"): Promise<void> 
  *
  * In local-only mode nothing is queued: there is no remote to converge with,
  * and an unbounded outbox would grow forever on a device that never syncs.
- * Switching Local -> Supabase performs an explicit bulk upload instead, which
- * is exactly what §7.9 describes ("Upload local data to cloud").
+ * Switching Local -> Server performs an explicit bulk upload instead, which is
+ * exactly what §7.9 describes ("Upload local data to cloud").
  */
 export async function enqueueOutbox(
   table: string,
@@ -38,7 +41,7 @@ export async function enqueueOutbox(
   op: OutboxOp,
   payload: unknown,
 ): Promise<void> {
-  if ((await getStorageMode()) !== "supabase") return;
+  if ((await getStorageMode()) !== "server") return;
   await db.outbox.add({
     id: newId(),
     table,

@@ -14,11 +14,11 @@ import { profileFormSchema } from "@/lib/zod-schemas";
 /**
  * §7.9 User Profile.
  *
- * In local mode the avatar is a data URL resized to 256px; in cloud mode it goes
- * to the private `avatars` bucket and is shown via a signed URL.
+ * In local mode the avatar is a data URL resized to 256px. Once the app is
+ * connected to a home server it is uploaded there instead and shown from it.
  *
- * Password management (change password, sign out, reset email) is cloud-only and
- * is therefore hidden in local mode, exactly as §7.9 specifies.
+ * Account management (server address, sign in, sign out) lives in Data
+ * Management, so this section looks the same in both modes.
  */
 export function ProfileSettings() {
   const { show } = useToast();
@@ -149,8 +149,7 @@ export function ProfileSettings() {
         </p>
         <p className="mt-1 text-sm text-muted">
           You are in <strong className="text-fg">local-only</strong> mode, so there is no
-          account to manage. Sign-in, password changes and password resets appear here
-          once Supabase sync is enabled in Data Management.
+          account to manage. Home server sign-in lives in Data Management.
         </p>
       </div>
     </div>

@@ -1,6 +1,6 @@
 /**
  * AD-9: every row id is a UUID v4 generated on the client, so rows created
- * offline can never collide when they are later pushed to Supabase.
+ * offline can never collide when they are later pushed to the server.
  */
 
 /**
@@ -30,7 +30,7 @@ export function newId(): string {
   ].join("-");
 }
 
-/** The sentinel `user_id` used until the user signs in to Supabase (AD-1). */
+/** The sentinel `user_id` used until the user signs in to a server (AD-1). */
 export const LOCAL_USER_ID = "local";
 
 /** True when a string looks like a UUID. Used by the v1 importers (AD-9). */

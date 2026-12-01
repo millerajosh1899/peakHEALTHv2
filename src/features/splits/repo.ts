@@ -2,8 +2,8 @@
  * Workout Splits (§7.9 Workout Splits).
  *
  * I-5 / AD-11: at most one split is active per user. Activating one deactivates
- * the others in a single transaction. Supabase enforces the same rule with a
- * partial unique index (§12.2), so the repo and the database agree.
+ * the others in a single transaction. The home server enforces the same rule
+ * with a partial unique index (§12.2), so the repo and the server agree.
  */
 import type { Split, SplitDay } from "@/lib/db-types";
 import { db } from "@/lib/db";
