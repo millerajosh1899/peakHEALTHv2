@@ -325,6 +325,68 @@ cursor advanced. That is the whole push/reject/pull cycle through the real HTTP 
 
 ---
 
+## Freebuff Sites preview (publishing, not a phase)
+
+**Status:** deployed and published. No app source changed.
+
+### What changed
+
+| File | Change |
+|---|---|
+| `next.config.ts` | the static export is off **only** when OpenNext sets `NEXT_PRIVATE_STANDALONE`; every other `npm run build` is unchanged |
+| `package.json` | `next` 16.4.0 → **16.4.1 (exact)**; `@opennextjs/cloudflare@1.20.12` + `wrangler@4.148.0` devDependencies; `@aws-sdk/credential-provider-ini` override to 3.973.32 |
+| `package-lock.json` | lockfile for the above |
+| `.gitignore` | `/.open-next/`, `/.wrangler/`, the two generated Freebuff configs |
+
+### Why
+
+- The adapter supports no older 16.x (the Publish button's error), so Next moves
+  to 16.4.1 — the app builds, lints, typechecks and tests the same on it.
+- OpenNext packages `.next/standalone`; a static export leaves nothing to package.
+  Its build step sets `NEXT_PRIVATE_STANDALONE` (its own standalone switch)
+  before running `next build`, which is the only signal the config can see.
+- The adapter install aborted on a registry race: npm serves metadata for
+  `@aws-sdk/credential-provider-ini@3.973.33` before its tarball (HTTP **404**,
+  reproducible). The override pins 3.973.32, whose tarball downloads.
+
+### Verification
+
+```
+npm ci               → exit 0 (override honoured, adapter 1.20.12 installed)
+npm test             → 39 files, 442 tests passed
+npm run build        → exit 0, static export intact: out/index.html, out/sw.js,
+                       79 URLs / 2.49 MB — the Netlify artifact is unchanged
+workerd (wrangler dev,
+  local bindings)    → /, /settings/, /history/, /analytics/,
+                       /manifest.webmanifest all 200 on the packaged Worker
+```
+
+Deployed preview (published, framework R2 cache auto-provisioned; **no** user
+DB, storage or secrets existed and nothing was touched):
+https://peakhealth-uy3rb5-preview.freebuff.site
+
+On the live origin: HTML/JS/CSS/manifest content types correct, the client DB
+opens with all 16 stores, and Settings → Data Management shows the
+"Home server sign-in coming soon" placeholder with export/import and no old
+provider copy.
+
+### Still open
+
+- **`/sw.js` is 404 on the Sites origin** (one console error), so the PWA does
+  not install or work offline there. The service worker comes from the static
+  export (`out/sw.js`), and the Worker build has no `out/` to precache. Netlify
+  is unaffected.
+
+### Josh must do
+
+- Decide the PWA story for Sites: serve the service worker from the Worker
+  (a separate piece of work), keep offline install Netlify-only, or drop the
+  3.973.32 override once the registry publishes 3.973.33 (`npm uninstall
+  --save-dev @opennextjs/cloudflare wrangler` too, if you don't want to keep
+  republishing from this machine).
+
+---
+
 ## Phase 4 — Settings: Server connection, sign-in, migration, avatars
 
 **Status:** not started. Expect a build: no auth UI has ever existed (APP_DISCOVERY §7).
