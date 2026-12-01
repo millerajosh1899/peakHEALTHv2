@@ -389,4 +389,109 @@ provider copy.
 
 ## Phase 4 — Settings: Server connection, sign-in, migration, avatars
 
-**Status:** not started. Expect a build: no auth UI has ever existed (APP_DISCOVERY §7).
+**Status:** complete. A build, not a port: no auth UI existed (APP_DISCOVERY §7).
+
+### Files changed
+
+| File | Change |
+|---|---|
+| `src/lib/sync/connection.ts` | **new** — Test connection, save/forget the address, sign in/out, move this device's data onto the account in one Dexie transaction |
+| `src/lib/sync/connection.test.ts` | **new** — 24 tests |
+| `src/lib/sync/avatar.ts` | **new** — `server:<version>` avatars: upload (≤ 2 MB, the 3 contract types, resized), display through a cached object URL, delete |
+| `src/lib/sync/avatar.test.ts` | **new** — 12 tests |
+| `src/lib/sync/useServerAvatar.ts` | **new** — resolves a `server:` avatar to a blob URL, falling back to the initial |
+| `src/lib/sync/useSync.ts` | added `useStorageMode()` for screens that need only the mode |
+| `src/lib/image.ts` | added `resizeImageToBlob` (512 px); both sizes share one square-crop pipeline |
+| `src/components/ui/Avatar.tsx` | resolves server avatars; now a client component |
+| `src/features/profile/components/ProfileSettings.tsx` | the avatar uploads to the server in server mode and is deleted there; the account panel points at Server connection |
+| `src/features/data-management/repo.ts` | added `clearUserData()` — sign-out erase keeps `meta` |
+| `src/features/data-management/components/ServerConnectionSettings.tsx` | **new** — the whole section |
+| `src/features/data-management/components/ServerConnectionSettings.test.tsx` | **new** — 10 component tests |
+| `src/features/data-management/components/DataManagementSettings.tsx` | the "coming soon" placeholder is now a button that opens the new section |
+| `src/app/settings/page.tsx` | new "Server connection" section, after Data Management |
+| `eslint.config.mjs` | ignores the Sites build outputs — lint OOM'd parsing `.open-next/` |
+
+### Decisions made
+
+1. **Every connection function takes a client factory** (`createClient`), as the sync
+   engine's `getClient` does, so tests drive it with a fake and the app passes
+   nothing. The component takes the same optional prop.
+2. **Test connection maps failures to the brief's four messages:** an unroutable
+   or unreachable host is "can't reach"; a reachable host that is not this API
+   (404, 400, a non-JSON 200, or OpenNext's `not_peakhealth`) is "doesn't look
+   like a peakHEALTH server"; a 5xx from a proxy is "can't reach" rather than a
+   strange product.
+3. **`cancelMoveToAccount` also clears `authUser`,** not just the token. The
+   brief says logout + clear the token + stay local; keeping the user would show
+   "Signed out of <server>" the instant the dialog was dismissed. Flagged.
+4. **A "Save address" button exists.** The brief requires trimming before
+   saving and a "Forget server (shown when signed out but an address is saved)",
+   which needs a way to save without signing in. It appears only when the typed
+   address is valid and differs from the saved one.
+5. **`clearUserData()` is a new repo function, separate from `resetDatabase()`.**
+   "Also erase workout data on this device" must not wipe the theme, nav
+   orientation, weight unit or the seed flag, so it clears the 13 synced tables,
+   `pr_records` and `outbox` inside one transaction and leaves `meta` alone.
+6. **`Avatar` became a client component** so every avatar (SideNav, Profile,
+   lists) resolves `server:` in one place. Only those two files import it.
+7. **The server-avatar cache holds one version,** revoking the old object URL
+   when a new version arrives and on sign-out. One account has one avatar, so
+   reference counting would be bookkeeping without a reader.
+8. **The address field keeps `edited` apart from `meta.serverUrl`.** Typing,
+   signing in and "Change server" (which pre-fills the old address for editing)
+   then never fight each other, and no effect has to reset the input.
+9. **No new dependencies.** The 256 px data URL and the 512 px upload share one
+   canvas pipeline; the component tests use the already-installed testing library.
+10. **Placing it after Data Management** keeps the brief's Settings order and
+    puts the section directly under the button that opens it.
+
+### Verification
+
+```
+npm run typecheck   → exit 0
+npm run lint        → exit 0
+npm test            → 42 files, 488 tests passed (was 39/442)
+npm run build       → exit 0, 12 static pages, sw 79 URLs / 2.49 MB
+```
+
+The brief's test list, and where each lives:
+
+| Brief's test | Where |
+|---|---|
+| URL validation UI | `ServerConnectionSettings.test.tsx` — the message and the disabled Sign in |
+| Test connection states (ok, db down, unreachable, not a peakHEALTH server) | 4 component tests + 3 module tests |
+| change-server flow (pending warning, data kept, cursor reset, re-upload) | `connection.test.ts` sign-out/sign-in tests |
+| forget server | `connection.test.ts` "forgets the address and its user, keeping every row" |
+| sign-in success (rows rewritten and queued, mode switched) | `connection.test.ts` + the connected-status component test |
+| different-account confirm and cancel | `connection.test.ts` both paths |
+| sign out with and without erase | `connection.test.ts` both paths |
+| signed_out state | `connection.test.ts` + the pre-filled username component test |
+| avatar server display path | `avatar.test.ts` with a fake client |
+
+### Anything uncertain
+
+- **`Save address` is my reading of two brief lines** ("trim spaces and trailing
+  slashes before saving", "Forget server (shown when signed out but an address is
+  saved)"). If you meant "the address is only ever saved by signing in", say so and
+  the button goes.
+- **Signing in writes every row twice** (one `put` plus one outbox `add` per row)
+  inside the single transaction the brief asks for. A large library makes the first
+  upload long; the engine still pushes in batches of 200.
+- **The change-server, sign-out and move dialogs are module-tested, not
+  UI-clicked.** Radix Dialog needs a `ResizeObserver` that jsdom does not have;
+  the inline states (validation, Test, sign-in, signed-out pre-fill, banner) are
+  the component tests.
+- `grep -rn -i supabase src` still matches only `db.ts` and the v4 migration
+  test, as Phase 2 recorded. No user-facing copy mentions it, `publishable` keys,
+  sign-up or email confirmation.
+- The migration flag clears on a successful sign-in and when the banner is
+  dismissed (the brief's two triggers).
+
+### Josh must do
+
+- With `npm run mock:api` and `npm run dev`: Test connection
+  (`http://localhost:8787`) → sign in as `josh` / `devpassword123` → log a workout
+  and watch pending reach 0. Then a wrong address (`http://localhost:9999`) for
+  the friendly "can't reach" message, and `wife` / `devpassword123` for the
+  different-account dialog.
+- Nothing blocking; decide whether you want the `Save address` button kept.

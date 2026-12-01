@@ -1,7 +1,7 @@
 "use client";
 
-import { User } from "lucide-react";
 import { useState } from "react";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -9,20 +9,28 @@ import { useToast } from "@/components/ui/Toast";
 import { GENDERS, GENDER_LABELS, useProfile, updateProfile } from "@/features/profile";
 import type { Gender } from "@/lib/db-types";
 import { resizeImageToDataUrl } from "@/lib/image";
+import {
+  isServerAvatar,
+  removeServerAvatar,
+  serverAvatarUrl,
+  uploadServerAvatar,
+} from "@/lib/sync/avatar";
+import { useSync } from "@/lib/sync/useSync";
 import { profileFormSchema } from "@/lib/zod-schemas";
 
 /**
  * §7.9 User Profile.
  *
  * In local mode the avatar is a data URL resized to 256px. Once the app is
- * connected to a home server it is uploaded there instead and shown from it.
+ * connected to a home server it is uploaded there and shown from it (Phase 4).
  *
- * Account management (server address, sign in, sign out) lives in Data
- * Management, so this section looks the same in both modes.
+ * Account management (server address, sign in, sign out) lives in Settings →
+ * Server connection, so this section looks the same in both modes.
  */
 export function ProfileSettings() {
   const { show } = useToast();
   const profile = useProfile();
+  const sync = useSync();
   const [busy, setBusy] = useState(false);
 
   if (!profile) return <Skeleton className="h-32 w-full" />;
@@ -42,23 +50,55 @@ export function ProfileSettings() {
     }
   };
 
+  const changeAvatar = async (file: File) => {
+    setBusy(true);
+    try {
+      // Server mode: upload and store `server:<version>`. Local mode: keep the
+      // data URL anyone can read straight from this device.
+      const avatarUrl =
+        sync.mode === "server"
+          ? serverAvatarUrl(await uploadServerAvatar(file))
+          : await resizeImageToDataUrl(file);
+      await updateProfile({ avatar_url: avatarUrl });
+      show({ title: "Avatar updated" });
+    } catch (error) {
+      show({
+        title: "Could not use that image",
+        description: error instanceof Error ? error.message : "Unknown error",
+        tone: "error",
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeAvatar = async () => {
+    setBusy(true);
+    try {
+      // A server avatar must go from the server too, or every device keeps
+      // fetching an image the profile no longer points at.
+      if (isServerAvatar(profile.avatar_url)) await removeServerAvatar();
+      await updateProfile({ avatar_url: null });
+      show({ title: "Avatar removed" });
+    } catch (error) {
+      show({
+        title: "Could not remove the avatar",
+        description: error instanceof Error ? error.message : "Unknown error",
+        tone: "error",
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-4">
-        <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-hairline bg-raised">
-          {profile.avatar_url ? (
-            // A data URL (local mode) or a signed URL (cloud mode). `next/image`
-            // is set to `unoptimized` for the static export, so a plain img is
-            // equivalent here and avoids the loader entirely.
-            <img
-              src={profile.avatar_url}
-              alt="Your avatar"
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <User aria-hidden className="h-7 w-7 text-muted" />
-          )}
-        </span>
+        <Avatar
+          src={profile.avatar_url}
+          name={profile.username || "You"}
+          className="h-16 w-16 text-lg"
+        />
         <div className="min-w-0 flex-1 space-y-1">
           <label
             className="block text-xs font-medium text-muted"
@@ -71,23 +111,11 @@ export function ProfileSettings() {
             type="file"
             accept="image/*"
             className="block w-full text-xs text-muted file:mr-3 file:min-h-12 file:rounded-card file:border file:border-hairline file:bg-raised file:px-3 file:text-sm file:text-fg"
-            onChange={async (event) => {
+            onChange={(event) => {
               const file = event.target.files?.[0];
-              if (!file) return;
-              setBusy(true);
-              try {
-                const dataUrl = await resizeImageToDataUrl(file);
-                await updateProfile({ avatar_url: dataUrl });
-                show({ title: "Avatar updated" });
-              } catch (error) {
-                show({
-                  title: "Could not use that image",
-                  description: error instanceof Error ? error.message : "Unknown error",
-                  tone: "error",
-                });
-              } finally {
-                setBusy(false);
-              }
+              // Allow re-picking the same file after a failed upload.
+              if (file) void changeAvatar(file);
+              event.target.value = "";
             }}
           />
           {profile.avatar_url && (
@@ -95,7 +123,7 @@ export function ProfileSettings() {
               variant="ghost"
               size="sm"
               disabled={busy}
-              onClick={() => void save({ avatar_url: null })}
+              onClick={() => void removeAvatar()}
             >
               Remove avatar
             </Button>
@@ -147,10 +175,21 @@ export function ProfileSettings() {
         <p className="text-xs font-medium uppercase tracking-wider text-muted">
           Account
         </p>
-        <p className="mt-1 text-sm text-muted">
-          You are in <strong className="text-fg">local-only</strong> mode, so there is no
-          account to manage. Home server sign-in lives in Data Management.
-        </p>
+        {sync.user ? (
+          <p className="mt-1 text-sm text-muted">
+            Signed in as{" "}
+            <strong className="text-fg">
+              {sync.user.displayName || sync.user.username}
+            </strong>
+            . Sign out in Settings → Server connection.
+          </p>
+        ) : (
+          <p className="mt-1 text-sm text-muted">
+            You are in <strong className="text-fg">local-only</strong> mode, so there is
+            no account to manage. Sign in to your home server in Settings → Server
+            connection.
+          </p>
+        )}
       </div>
     </div>
   );

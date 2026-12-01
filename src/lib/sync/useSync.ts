@@ -32,6 +32,11 @@ export interface SyncStatusView {
   syncNow: () => Promise<void>;
 }
 
+/** The live storage mode, for screens that need only the mode (§7.9). */
+export function useStorageMode(): StorageMode {
+  return useLiveQuery(() => getStorageMode(), []) ?? "local";
+}
+
 export function useSync(): SyncStatusView {
   const state = useSyncExternalStore(
     syncEngine.subscribe,

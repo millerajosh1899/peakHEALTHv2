@@ -204,6 +204,26 @@ export async function applyPlan(
   return { written, prRecords };
 }
 
+/**
+ * Erase every user-data row but keep `meta` (Phase 4's "also erase workout
+ * data" on sign-out).
+ *
+ * Unlike {@link resetDatabase}, the user's preferences (theme, nav
+ * orientation, weight unit) and the seeded flag survive, so the device comes
+ * back up in local mode as the app it was, minus the library.
+ */
+export async function clearUserData(): Promise<void> {
+  await db.transaction(
+    "rw",
+    [...IMPORT_TABLES.map((name) => db.table(name)), db.pr_records, db.outbox],
+    async () => {
+      await clearImportTables();
+      await db.pr_records.clear();
+      await db.outbox.clear();
+    },
+  );
+}
+
 /** Erase all user data, leaving the app installed. Used by "Delete all data". */
 export async function resetDatabase(): Promise<void> {
   await db.transaction(

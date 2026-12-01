@@ -10,6 +10,7 @@ import {
   MapPin,
   Palette,
   Repeat,
+  Server,
   User,
   Wrench,
 } from "lucide-react";
@@ -26,6 +27,7 @@ import { MuscleGroupsSettings } from "@/features/muscle-groups";
 import { PlatesSettings } from "@/features/plates/components/PlatesSettings";
 import { ProfileSettings } from "@/features/profile/components/ProfileSettings";
 import { SetTypesSettings } from "@/features/set-types/components/SetTypesSettings";
+import { ServerConnectionSettings } from "@/features/data-management/components/ServerConnectionSettings";
 import { SplitsSettings } from "@/features/splits/components/SplitsSettings";
 
 /**
@@ -146,6 +148,19 @@ export default function SettingsPage() {
         >
           <DataManagementSettings />
         </SettingsSection>
+
+        {/* The wrapper exists even while the section is collapsed, so Data
+            Management's "Open" button can scroll to it. */}
+        <div id="server-connection-panel">
+          <SettingsSection
+            id="server-connection"
+            icon={Server}
+            title="Server connection"
+            description="Your home server, sign-in and sync status"
+          >
+            <ServerConnectionSettings />
+          </SettingsSection>
+        </div>
       </div>
     </div>
   );

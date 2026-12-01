@@ -1,10 +1,11 @@
 "use client";
 
-import { Download, FileUp, Trash2 } from "lucide-react";
+import { Download, FileUp, Server, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { nowIso } from "@/lib/dates";
+import { META_KEYS, setMeta } from "@/lib/meta";
 import { buildV2Csv, v2CsvFilename } from "../logic/v2-csv-export";
 import { buildV2Json, serialiseV2Json, v2JsonFilename } from "../logic/v2-json-export";
 import { formatLabel, planImport } from "../logic/plan-import";
@@ -165,6 +166,20 @@ export function DataManagementSettings() {
     }
   };
 
+  /**
+   * Open the Server connection section (v3 Phase 4).
+   *
+   * `SettingsSection` opens the section whose id is remembered in `meta`, so
+   * setting that id opens it, and the wrapper in `settings/page.tsx` gives us
+   * something to scroll to even while the section is collapsed.
+   */
+  const openServerConnection = async () => {
+    await setMeta(META_KEYS.lastSettingsSection, "server-connection");
+    document
+      .getElementById("server-connection-panel")
+      ?.scrollIntoView({ block: "center" });
+  };
+
   const wipe = async () => {
     setBusy(true);
     try {
@@ -201,10 +216,14 @@ export function DataManagementSettings() {
 
       <section className="space-y-2">
         <h3 className="text-sm font-medium">Home server</h3>
-        <p className="rounded-card border border-hairline bg-raised p-3 text-xs text-muted">
-          Home server sign-in coming soon. Until then your workouts stay on this device — a
-          server connection will upload them from here once it arrives.
+        <p className="text-xs text-muted">
+          Your server address, sign-in and sync status live in Settings → Server
+          connection.
         </p>
+        <Button variant="secondary" onClick={() => void openServerConnection()}>
+          <Server aria-hidden className="h-4 w-4" />
+          Open Server connection
+        </Button>
       </section>
 
       <section className="space-y-2">
