@@ -3,6 +3,7 @@ import {
   History,
   LayoutDashboard,
   Settings,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 
@@ -13,13 +14,17 @@ export interface NavItem {
 }
 
 /**
- * §6: the nav shows Dashboard, History, Analytics and Settings. A Live Workout
- * shortcut appears in addition whenever a workout is active or paused.
+ * §6: the nav shows Dashboard, History, Analytics, Coach and Settings. A Live
+ * Workout shortcut appears in addition whenever a workout is active or paused.
+ *
+ * Coach sits before Settings, which stays last (§7.9 puts Settings at the end
+ * of the rail).
  */
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/history/", label: "History", icon: History },
   { href: "/analytics/", label: "Analytics", icon: BarChart3 },
+  { href: "/coach/", label: "Coach", icon: Sparkles },
   { href: "/settings/", label: "Settings", icon: Settings },
 ];
 

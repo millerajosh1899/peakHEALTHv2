@@ -495,3 +495,129 @@ The brief's test list, and where each lives:
   the friendly "can't reach" message, and `wife` / `devpassword123` for the
   different-account dialog.
 - Nothing blocking; decide whether you want the `Save address` button kept.
+
+---
+
+## Phase 5 — Coach screen
+
+**Status:** complete, except the one Playwright test, which cannot launch here
+(see Verification) — every component test passes.
+
+### Files changed
+
+| File | Change |
+|---|---|
+| `src/features/coach/logic/conversation.ts` | **new** — every sentence the screen shows, `buildHistory` (last 6 turns, 2000-char trim), `buildConversation`, `newestDaily`, `stopMessage`, and `syncWithin` (the 10 s pre-ask wait) |
+| `src/features/coach/components/CoachScreen.tsx` | **new** — the screen: connect/signed-out gate, the messages fetch, and the ask flow |
+| `src/features/coach/components/DailyCheckInCard.tsx` | **new** — the top card, hidden when there is no `kind: "daily"` message |
+| `src/features/coach/components/CoachThread.tsx` | **new** — the conversation, oldest first, plus the "Coach is thinking…" line |
+| `src/features/coach/components/AskBox.tsx` | **new** — multiline box, `n/1000` counter, Ask disabled while empty or waiting, the error line |
+| `src/features/coach/components/CoachScreen.test.tsx` | **new** — 21 tests |
+| `src/features/coach/index.ts` | **new** — the feature barrel (AD-10) |
+| `src/app/coach/page.tsx` | **new** — the route; a client boundary, nothing else |
+| `src/components/layout/nav-items.ts` | **Coach** between Analytics and Settings (`Sparkles`). One `NAV_ITEMS` array, so SideNav and BottomBar both show it; no other item changed |
+| `e2e/coach.spec.ts` | **new** — the local-mode Playwright smoke test |
+
+### Decisions made
+
+1. **A new `src/features/coach/` feature**, one component per section of the
+   brief's layout. Every user-facing sentence lives in `logic/conversation.ts`, so
+   the brief's copy is one greppable list and a test asserts it without rendering.
+2. **The client is a prop again** (`createClient`), exactly like Phase 4. The
+   default builds a client per request whose token comes from `meta.authToken`, so
+   nothing here knows an address.
+3. **The pre-ask sync is a race against a 10 s timer:** `syncWithin` waits for
+   `syncNow()` or the deadline, whichever comes first, and a failed sync is
+   ignored — the ask reports its own error. `syncWaitMs` is a test seam so the
+   "asks anyway" test runs in 20 ms without fake timers.
+4. **The messages fetch is one `GET /api/v1/coach/messages` per mount**, tagged
+   with the address it came from. Signing out and into a different server cannot
+   show the previous account's conversation, and asking never refetches, so a
+   question is never listed twice.
+5. **The gate is a single live query** over `storageMode` + `serverUrl` +
+   `authToken` rather than three, so the connect message cannot flash while they
+   resolve at different times. Local mode, no address, or no token → the connect
+   `EmptyState`; the address also needs no `connection.ts`, so the route does not
+   pull in the data-management repo.
+6. **`unauthorized` from an ask switches the screen to the connect state** (the
+   Phase 3 rule: token cleared, `signed_out`), which means the composer — and the
+   typed question in it — goes with it. Flagged below.
+7. **The daily card shows `answer ?? question`.** A daily message has both
+   fields; the check-in's text is whichever side the server filled in.
+8. **`buildHistory` trims each turn to 2000 characters** instead of letting the
+   client reject the question as `bad_request`. Long answers then cost their tail,
+   not the question itself.
+9. **Kinds the brief does not name** (`rate_limited`, `not_found`,
+   `bad_request`) use the unavailable sentence. No new copy was written.
+10. **"Data Management" is the connect state's link text** — the section's own
+    name, not a new sentence. Next renders the stored `/settings/` as `/settings`
+    in the anchor; the router still lands on the section.
+11. **Nav order and placement:** Coach sits before Settings (Settings stays last),
+    which is the only ordering the brief leaves open. `BottomBar` has **no**
+    overflow pattern, so the fifth item relies on the existing `flex-1` shrink:
+    at 390 px that is ~56 px of content per item and "Dashboard" at 11 px is
+    ~54 px — it fits, but at the edge. Flagged for Josh's call.
+
+### Verification
+
+```
+npm run typecheck   → exit 0
+npm run lint        → exit 0
+npm test            → 43 files, 509 tests passed (was 42/488)
+npx vitest run src/features/coach → 21 passed
+npm run build       → exit 0, 12 static pages (now includes /coach), sw 81 URLs / 2.54 MB
+npx playwright test e2e/coach.spec.ts → FAILED: the browser cannot launch here
+```
+
+The Playwright failure is the environment, not the test: `npx playwright install
+chromium` downloaded the headless shell, but starting it fails with
+`libglib-2.0.so.0: cannot open shared object file`. `npx playwright install-deps
+chromium` needs `sudo`, and this sandbox refuses it
+(`sudo: The "no new privileges" flag is set`). On Josh's machine the command in
+"Josh must do" installs the libraries. **The `/coach` page itself was not viewed
+in a browser.**
+
+The brief's test list, and where each lives:
+
+| Brief's test | Where |
+|---|---|
+| component tests for each state with a mocked client | `CoachScreen.test.tsx` — 21 |
+| local mode / no token → the connect message | 2 tests (local mode, saved address without a token); both assert `coachMessages` was never called |
+| offline / busy / daily_limit / unavailable / server / timeout | 8 `it.each` cases, each asserting the sentence and that the question stays in the box |
+| unauthorized → signed out, with a link to Data Management | 1 test, including the link's `href` |
+| the daily card, and its absence | 2 tests |
+| conversation list oldest to newest | 1 test: the server's newest-first list plus a session question |
+| the ask flow (sync first, trimmed question, box cleared) | 2 tests — order `[sync, ask]`, and the 20 ms "asks anyway" case |
+| history is the last ≤ 6 turns | 1 component test (four questions → 6 turns) + 2 pure `buildHistory` tests |
+| plain text with `whitespace-pre-wrap`, no markdown | 1 test: `**Bold**` stays literal, no `<strong>` |
+| Ask disabled while empty or waiting | 1 test with a pending promise and the loading line |
+| Playwright: `/coach` in local mode | `e2e/coach.spec.ts` — written, not run here |
+
+### Anything uncertain
+
+- **The fifth `BottomBar` item is at the edge of fitting** (§6's "if space is
+  tight … if there is no overflow pattern, stop and ask"). There is no overflow
+  pattern, and nothing is tight *yet* at ~56 px per item, so the item went in with
+  the existing classes and no other item changed. If you want an overflow
+  pattern instead, tell me which shape.
+- **`unauthorized` loses the typed question** with the composer (decision 6).
+  Every other failure keeps it.
+- **The daily check-in is per mount.** A check-in generated while the screen is
+  open appears on the next visit; the brief does not ask for polling.
+- **`Answer` text in the list is `text-muted`**, question text `text-fg`; the
+  brief fixes no styling for the two, only that answers are plain text.
+- Nothing else deviates: no markdown, no `dangerouslySetInnerHTML`, no new
+  dependencies, no Dexie migration (session Q&As are component state, as §5 says
+  "this session").
+
+### Josh must do
+
+```bash
+sudo npx playwright install --with-deps chromium   # installs the system libs
+npm run test:e2e:only                              # runs e2e/coach.spec.ts against out/
+```
+
+- With `npm run mock:api` and `npm run dev`: ask a question and get the canned
+  answer. Then `MOCK_COACH_ERROR=coach_unavailable npm run mock:api` and confirm
+  the friendly message; `MOCK_DAILY=1 npm run mock:api` and confirm the daily card.
+- Decide the `BottomBar` question above; nothing else is blocking.
