@@ -370,6 +370,22 @@ opens with all 16 stores, and Settings → Data Management shows the
 "Home server sign-in coming soon" placeholder with export/import and no old
 provider copy.
 
+### Redeployed for Phases 4 and 5
+
+The published build was from `2026-12-01T03:08Z`, before Phase 4, so the preview
+was two phases stale: four nav items, and `/coach/` returned 404. Rebuilt with
+`sites_prepare_next` and redeployed to **preview** at commit `ddc62db`
+(`requestId` `coach-phase5-preview-20261202a`, receipt `succeeded`,
+`deployed_at` `2026-12-02T02:26:22Z`, still `published: true`).
+
+On the live origin after the redeploy: `/`, `/coach/`, `/settings/` and
+`/manifest.webmanifest` all 200 with the right content types; the nav shows
+Dashboard, History, Analytics, Coach and Settings; `/settings/` now carries the
+"Server connection" section; `/coach/` prerenders its heading and the loading
+skeleton, with the connect message and the footer note following after
+hydration. Production is still unpublished, and the redeploy added no user DB,
+storage or secrets (only the framework R2 cache that already existed).
+
 ### Still open
 
 - **`/sw.js` is 404 on the Sites origin** (one console error), so the PWA does
