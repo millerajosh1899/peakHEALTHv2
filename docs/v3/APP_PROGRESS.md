@@ -637,3 +637,41 @@ npm run test:e2e:only                              # runs e2e/coach.spec.ts agai
   answer. Then `MOCK_COACH_ERROR=coach_unavailable npm run mock:api` and confirm
   the friendly message; `MOCK_DAILY=1 npm run mock:api` and confirm the daily card.
 - Decide the `BottomBar` question above; nothing else is blocking.
+
+---
+
+## Phase 6 — CSP, cleanup, docs
+
+| File | Change |
+|---|---|
+| `netlify.toml` | CSP `connect-src` → `'self' https: http://localhost:* http://127.0.0.1:*` (was `https://*.supabase.co wss://*.supabase.co`), with the brief's comment; `img-src` lost its old cloud host too and now allows `https:` + loopback next to `data: blob:`. Every other header and directive is unchanged. |
+| `docs/SYSTEM_DESIGN.md` | §1.1 text + diagram (Dexie → `serverClient` → home server API, storage modes `local`/`server`), §3.3 `meta` keys replaced with the Phase 2 set, §4 outbox/push (batches ≤ 200, `accepted`/`stale`/`rejected`, `syncIssues`), §6 replaced by "Home server API" pointing at `docs/v3/API_CONTRACT.md`, §7 sync engine rewritten (cursor pull, LWW, `signed_out`, failure handling), §11 security posture (Bearer token, no keys, CSP, address validation), new §13 "Coach screen" |
+| `docs/archive/legacy-cloud-server-design.md` | **new** — the old §6 (cloud schema, RLS, storage bucket), moved out with a provenance header |
+| `docs/v3/API_CONTRACT.md` | **new** — Section 2 of the brief, verbatim |
+| `docs/DECISIONS.md` | two entries reworded so the removed cloud SDK is described without its old literal |
+| `README.md` | "Home server sync (optional)" (mock, dev credentials, Settings path), `npm run mock:api` script row, sync bullet in Architecture, `docs/v3/` links |
+
+### Checks
+
+- `grep -rn -i supabase` (excluding `node_modules`, `out`, `.open-next`,
+  `freebuff-sites-build`, `.wrangler`) matches **only** `docs/archive/` and
+  `docs/v3/`, plus the five legacy strings Phase 2 already flagged:
+  `src/lib/db.ts:42` (the key names the v4 upgrade deletes) and
+  `src/lib/db-migration.test.ts` (the test that seeds them). Renaming those
+  would break the migration they exist to prove.
+- typecheck 0 · lint 0 · **43 files / 509 tests passed** · build 0 · 12 static
+  routes incl `/coach` · service worker 81 URLs / 2.54 MB.
+
+### Josh must check
+
+- **`img-src` decision.** The brief said replace "the Supabase entries"
+  (plural), so `img-src` lost its old host as well. It now mirrors
+  `connect-src`'s scheme allowance so avatars from a home server load. No domain
+  was added.
+- **`upgrade-insecure-requests` is still on** and upgrades plain-http requests,
+  so watch the browser console when testing the mock at
+  `http://localhost:8787`. Chrome exempts loopback, but it is worth one look on
+  your machine.
+- **README says Node 24, not the brief's "Node 22 via nvm".** `package.json`
+  (`engines: 24.x`) and `netlify.toml` (`NODE_VERSION = "24"`) both target 24;
+  say if you want 22 and I'll change all three together.

@@ -16,8 +16,8 @@ symlinked into `~/.local/bin` (already on `PATH` via Ubuntu's default
 `~/.profile`). `git` was installed by the user via `apt`.
 
 **Why 24 LTS and not the newest release.** Vitest 5 requires
-`node ^22.12 || ^24 || >=26`; Next 16 requires `>=20.9`; the Supabase client
-declares `engines.node >= 22`. Node 24 LTS satisfies all three.
+`node ^22.12 || ^24 || >=26`; Next 16 requires `>=20.9`; the former cloud
+client declared `engines.node >= 22`. Node 24 LTS satisfies all three.
 
 **Consequence.** Nothing may require `node-gyp` (there is no compiler). Every
 dependency is either pure JS or ships a prebuilt `linux-x64-gnu` binary.
@@ -471,9 +471,9 @@ unused dependencies and six dead functions.
 
 ### Unused dependencies removed
 
-`zustand` (imported nowhere — only a doc comment mentioned it), `@supabase/supabase-js`
-(only the string literal `"supabase"` storage-mode value, no import; it returns in
-Phase 8), and `@radix-ui/react-tabs` (no importer). None were bundled, so this is
+`zustand` (imported nowhere — only a doc comment mentioned it), the former cloud
+SDK (only the legacy storage-mode string, no import; replaced by `serverClient`
+in Phases 1–4), and `@radix-ui/react-tabs` (no importer). None were bundled, so this is
 hygiene rather than bytes — but a dependency that is not imported is exactly the
 "unnecessary code" a code review should flag.
 

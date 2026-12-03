@@ -12,9 +12,9 @@
 
 ### 1.1 The single read path (AD-1)
 
-The UI **always** reads and writes Dexie. No component ever calls Supabase.
-That gives one code path covering offline mode, local-only mode and cloud mode,
-and it means the app is fully functional with Supabase switched off.
+The UI **always** reads and writes Dexie. No component ever calls the home
+server API. That gives one code path covering offline mode, local-only mode and
+server mode, and it means the app is fully functional with no server configured.
 
 ```
   Component
@@ -24,10 +24,13 @@ and it means the app is fully functional with Supabase switched off.
      │                                   │
      │ enqueueOutbox(...)                │  (AD-2)
      ▼                                   ▼
-  outbox table ──► SyncEngine.flush() ──► Supabase (upsert)
-                          ▲
-                          └── pull: updated_at > lastPulledAt ──► Dexie
+  outbox table ──► SyncEngine ──► serverClient ──► home server API
+                          ▲                        (Section 2 contract)
+                          └── pull(cursor) ──► Dexie
 ```
+
+Storage modes are `'local'` and `'server'` (`meta.storageMode`). Sync runs only
+in `'server'` mode with a token; local mode never queues anything.
 
 ### 1.2 Invariants
 
@@ -141,10 +144,17 @@ no-op, and that `resetLocalData()` wipes user data and re-seeds the library.
 |---|---|
 | `seeded` | `'1'` once the library has been seeded |
 | `schemaVersion` | Local schema version, shown in Data Management |
-| `storageMode` | `'local'` (default) or `'supabase'` |
+| `storageMode` | `'local'` (default) or `'server'` |
+| `serverUrl` | The home server address the user typed in Settings |
+| `authToken` | Bearer token from a successful sign-in (180-day sliding) |
+| `authUser` | JSON `{id, username, displayName}` of the signed-in user |
+| `pullCursor` | Opaque integer cursor for the next pull page (`'0'` first) |
+| `syncIssues` | JSON array of rejected rows (`{table, id, reason, at}`, last 50) |
+| `lastSyncAt` | ISO timestamp of the last successful sync |
+| `needsServerSetup` | `'1'` until the user sets up a server connection (§7.9) |
 | `navOrientationPinned` | `'1'` once the user picks a nav orientation (§6) |
 | `lastSettingsSection` | Last Settings accordion opened (§7.9) |
-| `lastPulledAt` | ISO timestamp of the last successful sync pull (AD-2) |
+| `lastPulledAt` | **Legacy only:** deleted by the v4 upgrade, never written again |
 
 ---
 
@@ -155,12 +165,16 @@ every local write.
 
 **Local-only mode queues nothing.** There is no remote to converge with, and an
 unbounded outbox would grow forever on a device that never syncs. Switching
-Local → Supabase performs an explicit bulk upload instead, which is exactly what
-§7.9 describes ("Upload local data to cloud"). `enqueueOutbox` therefore returns
-early unless `meta.storageMode === 'supabase'`.
+local → server performs an explicit bulk upload instead, which is exactly what
+§7.9 describes ("Upload local data to the server"). `enqueueOutbox` therefore
+returns early unless `meta.storageMode === 'server'`.
 
-Phase 8 adds the flush loop: batch `upsert` on a 2 s debounce, on reconnect and
-on app focus, deleting each outbox row only after its batch succeeds.
+The flush loop sends batches of at most 200 changes via `serverClient.push()`,
+grouped in `SYNC_TABLES` order (foreign-key order), and deletes an outbox row
+only when the server lists its id under `accepted`, `stale` or `rejected`.
+Anything unlisted stays for the next run. A `stale` row is not retried — the
+next pull brings the newer row. A `rejected` row is appended to
+`meta.syncIssues` (last 50) with its reason and is not retried either.
 
 ---
 
@@ -192,317 +206,63 @@ charts — by changing one attribute on `<html>`.
 
 ---
 
-## 6. Supabase schema, RLS and storage (AD-5, §12)
+## 6. Home server API
 
-Every table has the envelope `id, user_id, created_at, updated_at, deleted_at`
-and **RLS is enabled on every table** — there is no table without RLS (§12.1).
-`deleted_at` is included in the read policy so soft-deleted rows never leave the
-owner's own account.
+The server is specified separately in `docs/v3/API_CONTRACT.md` — the build
+brief's Section 2, verbatim. The app must match that contract exactly and must
+never invent an endpoint or field; if a feature needs something the contract does
+not provide, stop and ask.
 
-```sql
--- ---------------------------------------------------------------- helpers
-create or replace function public.touch_updated_at()
-returns trigger language plpgsql as $$
-begin
-  new.updated_at = now();
-  return new;
-end $$;
+The app never reaches a database directly. Every server call goes through
+`lib/sync/serverClient.ts`: `health`, `login`, `logout`, `me`, `push`, `pull`,
+`uploadAvatar`, `getAvatar`, `deleteAvatar`, `askCoach` and `coachMessages`. The
+base URL is whatever the user types in Settings (`meta.serverUrl`, trailing
+slashes trimmed), requests use `credentials: 'omit'`, and a Bearer token is sent
+when signed in.
 
--- ---------------------------------------------------------------- tables
-create table public.profiles (
-  id uuid primary key,
-  user_id uuid not null references auth.users (id) on delete cascade,
-  username text not null default '',
-  avatar_url text,
-  dob date,
-  gender text not null default 'prefer_not'
-    check (gender in ('male','female','other','prefer_not')),
-  weight_unit text not null default 'lbs' check (weight_unit in ('lbs','kg')),
-  theme_mode text not null default 'system'
-    check (theme_mode in ('light','dark','system')),
-  accent text not null default 'indigo',
-  nav_orientation text not null default 'bottom'
-    check (nav_orientation in ('side','bottom')),
-  last_gym_id uuid,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted_at timestamptz
-);
-
-create table public.gyms (
-  id uuid primary key,
-  user_id uuid not null references auth.users (id) on delete cascade,
-  name text not null check (char_length(name) between 1 and 100),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted_at timestamptz
-);
-
-create table public.equipment (
-  id uuid primary key,
-  user_id uuid not null references auth.users (id) on delete cascade,
-  name text not null check (char_length(name) between 1 and 100),
-  -- Empty array means "available at all gyms" (brief §5).
-  gym_ids uuid[] not null default '{}',
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted_at timestamptz
-);
-
-create table public.muscle_groups (
-  id uuid primary key,
-  user_id uuid not null references auth.users (id) on delete cascade,
-  name text not null check (char_length(name) between 1 and 100),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted_at timestamptz
-);
-
-create table public.set_types (
-  id uuid primary key,
-  user_id uuid not null references auth.users (id) on delete cascade,
-  name text not null check (char_length(name) between 1 and 100),
-  counts_for_prs boolean not null default true,
-  sort_order integer not null default 0,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted_at timestamptz
-);
-
-create table public.plates (
-  id uuid primary key,
-  user_id uuid not null references auth.users (id) on delete cascade,
-  weight numeric not null check (weight > 0),
-  unit text not null default 'lbs' check (unit in ('lbs','kg')),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted_at timestamptz
-);
-
-create table public.exercises (
-  id uuid primary key,
-  user_id uuid not null references auth.users (id) on delete cascade,
-  name text not null check (char_length(name) between 1 and 100),
-  type text not null default 'weight' check (type in ('weight','cardio')),
-  equipment_id uuid,
-  muscle_group_ids uuid[] not null default '{}',
-  notes text not null default '' check (char_length(notes) <= 5000),
-  plate_calc_enabled boolean not null default false,
-  bar_weight numeric not null default 0,
-  plate_mode text not null default 'per_side'
-    check (plate_mode in ('per_side','total')),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted_at timestamptz
-);
-
-create table public.splits (
-  id uuid primary key,
-  user_id uuid not null references auth.users (id) on delete cascade,
-  name text not null check (char_length(name) between 1 and 100),
-  is_active boolean not null default false,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted_at timestamptz
-);
-
-create table public.split_days (
-  id uuid primary key,
-  user_id uuid not null references auth.users (id) on delete cascade,
-  split_id uuid not null,
-  name text not null check (char_length(name) between 1 and 100),
-  position integer not null default 0,
-  muscle_group_ids uuid[] not null default '{}',
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted_at timestamptz
-);
-
-create table public.workouts (
-  id uuid primary key,
-  user_id uuid not null references auth.users (id) on delete cascade,
-  title text not null default '' check (char_length(title) <= 200),
-  status text not null default 'active'
-    check (status in ('active','paused','completed')),
-  started_at timestamptz not null,
-  ended_at timestamptz,
-  paused_at timestamptz,
-  paused_total_seconds integer not null default 0,
-  -- NULL means the duration is unknown and renders as an em dash (brief §7.8).
-  duration_seconds integer,
-  gym_id uuid,
-  gym_other text,
-  split_day_id uuid,
-  focus_label text not null default 'Custom' check (char_length(focus_label) <= 100),
-  notes text not null default '' check (char_length(notes) <= 5000),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted_at timestamptz
-);
-
-create table public.workout_exercises (
-  id uuid primary key,
-  user_id uuid not null references auth.users (id) on delete cascade,
-  workout_id uuid not null,
-  exercise_id uuid not null,
-  position integer not null default 0,
-  notes text not null default '' check (char_length(notes) <= 5000),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted_at timestamptz
-);
-
-create table public.sets (
-  id uuid primary key,
-  user_id uuid not null references auth.users (id) on delete cascade,
-  workout_exercise_id uuid not null,
-  position integer not null default 0,
-  set_type_id uuid not null,
-  weight numeric not null default 0,
-  reps integer not null default 0,
-  duration_seconds integer,
-  distance numeric,
-  speed numeric,
-  completed boolean not null default false,
-  completed_at timestamptz,
-  -- { bar: number, mode: 'per_side'|'total', plates: { "45": 2, "25": 1 } }
-  plate_config jsonb,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted_at timestamptz
-);
-
-create table public.body_weights (
-  id uuid primary key,
-  user_id uuid not null references auth.users (id) on delete cascade,
-  measured_at timestamptz not null,
-  weight numeric not null check (weight > 0),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted_at timestamptz
-);
-
--- ------------------------------------------------- unique / partial indexes
--- One active split per user (§12.2). The partial unique index is what actually
--- enforces it; the repo also does it in a transaction for a clean error message.
-create unique index splits_one_active_per_user
-  on public.splits (user_id)
-  where is_active and deleted_at is null;
-
--- Case-insensitive uniqueness for exercise and gym names (§12.2).
-create unique index exercises_user_lower_name
-  on public.exercises (user_id, lower(name))
-  where deleted_at is null;
-
-create unique index gyms_user_lower_name
-  on public.gyms (user_id, lower(name))
-  where deleted_at is null;
-
--- Pull path: `updated_at > lastPulledAt` per table (AD-2).
-create index workouts_user_updated on public.workouts (user_id, updated_at);
-create index sets_user_updated on public.sets (user_id, updated_at);
-create index workout_exercises_user_updated
-  on public.workout_exercises (user_id, updated_at);
-
--- ------------------------------------------------------------------- RLS
--- §12.1: `using (user_id = auth.uid()) with check (user_id = auth.uid())` for
--- select, insert, update and delete, on EVERY table. Written as a loop so a
--- newly added table cannot silently ship without policies.
-do $$
-declare
-  t text;
-  owned_tables text[] := array[
-    'profiles', 'gyms', 'equipment', 'muscle_groups', 'set_types', 'plates',
-    'exercises', 'splits', 'split_days', 'workouts', 'workout_exercises',
-    'sets', 'body_weights'
-  ];
-begin
-  foreach t in array owned_tables loop
-    execute format('alter table public.%I enable row level security', t);
-    -- Also applies to the table owner, so a service connection cannot
-    -- accidentally bypass the policies.
-    execute format('alter table public.%I force row level security', t);
-
-    execute format(
-      'create policy %I on public.%I for select using (user_id = auth.uid())',
-      t || '_select_own', t);
-    execute format(
-      'create policy %I on public.%I for insert with check (user_id = auth.uid())',
-      t || '_insert_own', t);
-    execute format(
-      'create policy %I on public.%I for update '
-      'using (user_id = auth.uid()) with check (user_id = auth.uid())',
-      t || '_update_own', t);
-    execute format(
-      'create policy %I on public.%I for delete using (user_id = auth.uid())',
-      t || '_delete_own', t);
-  end loop;
-end $$;
-
--- §12.1 proof: this must return zero rows. Used as an assertion in Phase 8.
---   select c.relname
---   from pg_class c
---   join pg_namespace n on n.oid = c.relnamespace
---   where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity;
-
--- --------------------------------------------------- storage: avatars bucket
--- §12.3: the bucket is private and a policy restricts object paths to
--- `auth.uid()::text || '/%'`. Avatars are displayed through signed URLs.
-insert into storage.buckets (id, name, public)
-values ('avatars', 'avatars', false)
-on conflict (id) do nothing;
-
-create policy "avatars_select_own" on storage.objects for select
-  using (
-    bucket_id = 'avatars'
-    and (storage.foldername(name))[1] = auth.uid()::text
-  );
-
-create policy "avatars_insert_own" on storage.objects for insert
-  with check (
-    bucket_id = 'avatars'
-    and (storage.foldername(name))[1] = auth.uid()::text
-  );
-
-create policy "avatars_update_own" on storage.objects for update
-  using (
-    bucket_id = 'avatars'
-    and (storage.foldername(name))[1] = auth.uid()::text
-  )
-  with check (
-    bucket_id = 'avatars'
-    and (storage.foldername(name))[1] = auth.uid()::text
-  );
-
----
+The previous cloud-server schema, RLS and storage-bucket design is archived at
+`docs/archive/legacy-cloud-server-design.md` for reference only. It is no longer
+the spec, and no code path implements it.
 
 ## 7. Sync engine (AD-2)
 
-Enabled only when `meta.storageMode === 'supabase'` and a session exists.
+Location: `src/lib/sync/useSync.ts` and `src/lib/sync/outbox.ts`. Sync runs only
+when `meta.storageMode === 'server'` **and** `meta.authToken` exists.
 
-**Push.** Every local write already enqueued an outbox row. The engine groups
-pending rows by table, `upsert`s them in batches, and deletes each outbox row
-only after its batch succeeds. Triggers: 2 s debounce after a write, on
-`online`, and on app focus.
+**Triggers (unchanged).** 2 s debounce after a write, when the app comes online,
+on window focus, every 60 s, at startup, and the "Sync now" action. A
+single-flight guard allows only one run at a time.
 
-**Pull.** For each synced table, `select * where updated_at > lastPulledAt`
-(using the `(user_id, updated_at)` indexes above), then upsert into Dexie.
-Triggers: startup, focus, and every 60 s. `lastPulledAt` advances only after a
-successful pass, so an interrupted pull re-fetches rather than losing rows.
+**Push.** Group the outbox by table in `SYNC_TABLES` order, map with
+`toServerRow`, send batches of ≤ 200 via `serverClient.push()`, then remove the
+outbox rows whose ids the response lists in `accepted`, `stale` or `rejected`.
+`s t a l e` rows are not retried; the next pull brings the newer row. Rejected
+rows go to `meta.syncIssues` as `{table, id, reason, at}` (last 50).
+
+**Pull.** Loop `serverClient.pull({ cursor, limit: 500 })` until
+`hasMore === false`, apply each page with the last-write-wins merge on
+`updated_at` (newer incoming wins; ties accepted), rebuild the PR boards for
+affected exercises (PR-11), and only then save
+`meta.pullCursor = String(nextCursor)`. `nextCursor` is opaque: it is never
+computed from timestamps. Pages include soft-deleted rows, so deletes propagate.
 
 **Conflict rule.** Last write wins, per row, compared on `updated_at`.
 
-**Deletes.** Soft (`deleted_at`). All queries filter `deleted_at IS NULL`. A
-purge job hard-deletes local rows that have been soft-deleted for more than 30
-days **and** have already been pushed.
+**Deletes.** Soft (`deleted_at`). All reads filter `deleted_at IS NULL`. A purge
+job hard-deletes local rows that have been soft-deleted for more than 30 days
+**and** have already been pushed.
 
-**Derived data is never synced** (AD-3). `pr_records` is local-only. After a
-pull changes any `sets`, the boards for the affected exercises are rebuilt with
-the same pure function the rest of the app uses (PR-11).
+**Derived data is never synced** (AD-3). `pr_records` is local-only.
 
 **`user_id` rewrite.** Local rows carry `user_id = 'local'`. Signing in rewrites
-them to the auth uid inside one transaction, after which the outbox is drained.
-This is the "Upload local data to cloud" step in §7.9.
+them to the server user id inside one transaction and enqueues every synced row
+for the bulk upload (§7.9). If the device holds rows from a different account,
+the user is asked first and cancelling signs out without touching any data.
+
+**Failure handling.** `unauthorized` clears `authToken` (keeping `authUser` and
+all local data), sets the status to `signed_out` and never deletes data.
+`offline`, `timeout` and `server` keep the outbox and retry on the next
+trigger; the 60 s tick updates status only and never raises a toast.
 
 ---
 
@@ -751,23 +511,26 @@ rendered as `—`.
 
 ## 11. Security posture
 
-- **RLS on every table**, plus `force row level security` (§12.1, §6).
-- Partial unique index for one active split; unique `(user_id, lower(name))` for
-  exercises and gyms (§12.2).
-- The `avatars` bucket is **private**; policies restrict paths to
-  `auth.uid()::text || '/%'`; avatars are displayed through signed URLs (§12.3).
-- Only the publishable/anon key ever reaches the client, stored in IndexedDB
-  `meta`. A service-role key never appears in the repo or the bundle (§12.4).
-- `.env*` is git-ignored; `.env.example` holds placeholders only.
-- **No `dangerouslySetInnerHTML`** anywhere (§12.6). Notes render as plain text
-  with `whitespace-pre-wrap`.
+- **No database credentials in the app.** The only secret is the user's Bearer
+  token from signing in to their own home server. It is stored in IndexedDB
+  (`meta.authToken`), never in `localStorage` and never in a URL.
+- **No keys in the client bundle.** The former cloud SDK is gone; the server is
+  reached only through `serverClient` with the address the user typed.
+- **Server address validation.** `isAllowedServerUrl` accepts `https://…` or
+  `http://localhost[:port]` / `http://127.0.0.1[:port]` only. Passwords are never
+  stored — only the returned token is.
+- **CSP** (`netlify.toml`): `connect-src 'self' https: http://localhost:*
+  http://127.0.0.1:*`, because the home server address is configured in
+  Settings, not at build time — so **no domain is hard-coded**. `script-src` still
+  needs `'unsafe-inline'` for Next's static-export bootstrap; see the note in
+  `netlify.toml`.
+- **No `dangerouslySetInnerHTML`** anywhere (§12.6). Notes and coach answers
+  render as plain text with `whitespace-pre-wrap`.
 - `netlify.toml` sets CSP, `nosniff`, `strict-origin-when-cross-origin`,
   `Permissions-Policy` (camera/microphone/geolocation denied),
-  `X-Frame-Options: DENY` and HSTS (§12.5). The CSP's `script-src` is tightened
-  from `'unsafe-inline'` to build-time hashes in Phase 9; see the note in
-  `netlify.toml`.
-- Passwords are ≥ 10 characters with email confirmation on; sign-out clears the
-  session and keeps local data unless the user opts to clear it (§12.8).
+  `X-Frame-Options: DENY` and HSTS.
+- Signing out keeps local data unless the user opts to erase it; signing in to a
+  different server never deletes local data automatically.
 
 ---
 
@@ -787,3 +550,23 @@ plain data, with no React and no database access.
 
 
 
+## 13. Coach screen
+
+Route `/coach`, a nav item between Analytics and Settings. The whole feature
+lives in `src/features/coach/`:
+
+- `logic/conversation.ts` — every user-facing string (`NOT_CONNECTED_MESSAGE`,
+  `THINKING_MESSAGE`, the footer note and the failure copy), `buildHistory` (the
+  last 3 Q&As, each body trimmed to 2000 characters), `newestDaily` and
+  `syncWithin` (the 10 s pre-ask sync wait, `COACH_SYNC_WAIT_MS`).
+- `components/CoachScreen.tsx` — gating, fetching `/api/v1/coach/messages` once
+  per mounted address, and the ask flow via `serverClient.askCoach()`.
+- `components/DailyCheckInCard.tsx`, `CoachThread.tsx`, `AskBox.tsx`.
+
+States: not connected (points at Settings → Data Management and offers no
+composer), asking (spinner, composer disabled), answered, and every mapped API
+error (`busy`, `daily_limit`, `coach_unavailable`, `coach_timeout`,
+`coach_failed`, `unauthorized`). The footer note is always shown. Answers are
+plain text, rendered with `whitespace-pre-wrap`.
+
+The server side of `/api/v1/coach` is specified in `docs/v3/API_CONTRACT.md`.
