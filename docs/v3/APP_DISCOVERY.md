@@ -226,16 +226,19 @@ to an existing **256 px** resize.
 
 | File | Role |
 |---|---|
-| `src/components/layout/nav-items.ts` | `NAV_ITEMS` (Dashboard `/`, History `/history/`, Analytics `/analytics/`, Settings `/settings/`) + `isActiveRoute()` (trailing-slash aware) |
+| `src/components/layout/nav-items.ts` | `NAV_ITEMS` (Dashboard `/`, History `/history/`, Coach `/coach/` marked `requiresServer`, Analytics `/analytics/`, Settings `/settings/`) + `visibleNavItems(signedIn)` + `isActiveRoute()` (trailing-slash aware) |
 | `src/components/layout/SideNav.tsx` | collapsible left rail ≥768 px; logo, items, `ActiveWorkoutPill`, collapse button, avatar+username footer |
-| `src/components/layout/BottomBar.tsx` | fixed bottom bar; four items each `flex-1 min-h-12`; `ActiveWorkoutPill` under the row |
+| `src/components/layout/BottomBar.tsx` | fixed bottom bar; four items (five while Coach is shown) each `flex-1 min-h-12`; `ActiveWorkoutPill` under the row |
 | `src/components/layout/AppShell.tsx` | chooses rail vs bar from `meta.navOrientationPinned` + `profile.nav_orientation` + a 768 px media query; top logo bar on mobile |
 | `src/components/layout/ActiveWorkoutPill.tsx` | "live workout" shortcut, shown only when one is active/paused |
 
-**BottomBar has no overflow pattern.** It maps `NAV_ITEMS` into a single
-non-scrolling `flex` row of four equal items. A fifth item (Coach) narrows all
-five; there is no "More" menu, no horizontal scroll, no wrapping. The brief says
-to stop and ask in exactly this case — see [§12](#12-surprises-flagged-for-josh).
+**BottomBar has no overflow pattern.** It maps `visibleNavItems()` into a single
+non-scrolling `flex` row of four equal items, or five while Coach is shown.
+There is no "More" menu, no horizontal scroll, no wrapping. Josh reviewed the
+five-item row on a phone at ~390 px and kept it, with Coach in the middle; the
+brief's "stop and ask" case (§12) is settled. Coach only appears while this
+device is signed in — without a connection the tab could only show its
+not-connected state.
 
 ### Routes (static export, `trailingSlash: true`)
 

@@ -10,6 +10,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useSyncExternalStore } from "react";
 import { getAuthUser, getLastSyncAt, getSyncIssues, type SyncIssue } from "../meta";
+import { readConnectionStatus } from "./connection";
 import { getStorageMode, pendingOutboxCount, type StorageMode } from "./outbox";
 import { syncEngine, syncNow } from "./runtime";
 import type { SyncStatus } from "./engine";
@@ -35,6 +36,18 @@ export interface SyncStatusView {
 /** The live storage mode, for screens that need only the mode (§7.9). */
 export function useStorageMode(): StorageMode {
   return useLiveQuery(() => getStorageMode(), []) ?? "local";
+}
+
+/**
+ * True while this device is signed in to a home server (§13).
+ *
+ * The nav uses it to decide whether the Coach tab is offered at all. Until the
+ * `meta` read resolves this is `false`, so the prerendered HTML and the first
+ * client frame agree and no tab appears that may not work.
+ */
+export function useServerConnected(): boolean {
+  const status = useLiveQuery(() => readConnectionStatus(), []);
+  return status?.kind === "signed_in";
 }
 
 export function useSync(): SyncStatusView {

@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ActiveWorkoutPill } from "./ActiveWorkoutPill";
-import { NAV_ITEMS, isActiveRoute } from "./nav-items";
+import { isActiveRoute, visibleNavItems } from "./nav-items";
 import { cn } from "@/lib/cn";
+import { useServerConnected } from "@/lib/sync/useSync";
 
 /**
  * §6: the fixed bottom bar, which is the mobile default.
@@ -13,6 +14,8 @@ import { cn } from "@/lib/cn";
  */
 export function BottomBar() {
   const pathname = usePathname();
+  const signedIn = useServerConnected();
+  const items = visibleNavItems(signedIn);
 
   return (
     // Translucent --surface-1 with a top border (§2). `backdrop-blur-sm` is the
@@ -20,7 +23,7 @@ export function BottomBar() {
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-card/90 backdrop-blur-sm">
       <div className="mx-auto w-full max-w-5xl px-2 pb-safe pt-2">
         <div className="flex items-stretch justify-between gap-1">
-          {NAV_ITEMS.map((item) => {
+          {items.map((item) => {
             const active = isActiveRoute(pathname, item.href);
             const Icon = item.icon;
             return (
