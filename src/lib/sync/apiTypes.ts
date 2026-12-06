@@ -8,7 +8,7 @@
  * Rows are deliberately `Record<string, unknown>` rather than the Dexie row
  * types: the wire format is the server's contract, and the app's rows already
  * use the same snake_case column names (there is no camelCase mapping — see
- * `docs/v3/APP_DISCOVERY.md` §5).
+ * `docs/v3/DISCOVERY.md` §5).
  */
 
 /** Synced tables, in the order a push must use (foreign-key order). */

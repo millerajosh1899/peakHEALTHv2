@@ -87,7 +87,7 @@ keeps your data on the device. The server is specified separately in
 - `docs/SYSTEM_DESIGN.md` — the full product spec.
 - `docs/DECISIONS.md` — a running log of every non-obvious decision (D-1 … D-18).
 - `docs/v3/API_CONTRACT.md` — the home server API contract the app targets.
-- `docs/v3/APP_PROGRESS.md` — what each v3 phase changed and how it was checked.
+- `docs/v3/PROGRESS.md` — what each v3 phase changed and how it was checked.
 - `docs/archive/` — superseded designs, kept for reference only.
 
 ## Deployment

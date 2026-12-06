@@ -12,7 +12,7 @@
 
 ### Files changed
 
-- `docs/v3/APP_DISCOVERY.md` (new) — the 11 sections the brief asks for, plus a
+- `docs/v3/DISCOVERY.md` (new) — the 11 sections the brief asks for, plus a
   "Surprises" section listing every place the brief and the repo disagree.
 
 ### Decisions made
@@ -21,7 +21,7 @@ None. Phase 0 is observation only.
 
 ### Anything uncertain
 
-- `docs/v3/APP_AGENT_BRIEF.md` does not exist in the repo. I worked from the
+- `docs/v3/AGENT_BRIEF.md` does not exist in the repo. I worked from the
   PDF extraction attached to the chat. It should be added from the original `.md`
   so later phases (and Josh) read the authoritative text.
 
@@ -38,8 +38,8 @@ None. Phase 0 is observation only.
 
 ### Josh must do
 
-- Add `docs/v3/APP_AGENT_BRIEF.md` from the original markdown.
-- Skim `docs/v3/APP_DISCOVERY.md`, especially §12 (Surprises). **The big one:
+- Add `docs/v3/AGENT_BRIEF.md` from the original markdown.
+- Skim `docs/v3/DISCOVERY.md`, especially §12 (Surprises). **The big one:
   the app has no sync engine and no auth layer at all** — Phases 3 and 4 are
   builds, not ports.
 
@@ -60,7 +60,7 @@ None. Phase 0 is observation only.
 | `package.json` | added `mock:api` script, `engines.node: "24.x"`, and the three `@testing-library/*` devDependencies |
 | `package-lock.json` | lockfile update for those devDependencies |
 | `.nvmrc` | new — `24` |
-| `docs/v3/APP_PROGRESS.md` | new — this file |
+| `docs/v3/PROGRESS.md` | new — this file |
 
 ### Decisions made
 
@@ -129,7 +129,7 @@ OPTIONS (http://localhost:3000)  204 access-control-allow-origin echoed
 - **Nothing blocking.** Optional: with the mock running, confirm the startup line
   and `curl -s http://localhost:8787/healthz` yourself.
 - Note: `npm ci` already reported 16 audit findings (1 critical) in transitive
-  tooling before any v3 work. Out of scope here; recorded in APP_DISCOVERY §10.
+  tooling before any v3 work. Out of scope here; recorded in DISCOVERY §10.
 
 ---
 
@@ -222,7 +222,7 @@ npx next dev        → GET / , /settings/ , /history/ , /analytics/ all 200 (lo
 
 ## Phase 3 — SyncEngine on the new protocol
 
-**Status:** complete. Built from scratch, as flagged in APP_DISCOVERY §4 — there was no
+**Status:** complete. Built from scratch, as flagged in DISCOVERY §4 — there was no
 engine, no trigger and no single-flight guard to keep.
 
 ### Files changed
@@ -405,7 +405,7 @@ storage or secrets (only the framework R2 cache that already existed).
 
 ## Phase 4 — Settings: Server connection, sign-in, migration, avatars
 
-**Status:** complete. A build, not a port: no auth UI existed (APP_DISCOVERY §7).
+**Status:** complete. A build, not a port: no auth UI existed (DISCOVERY §7).
 
 ### Files changed
 
@@ -675,3 +675,20 @@ npm run test:e2e:only                              # runs e2e/coach.spec.ts agai
 - **README says Node 24, not the brief's "Node 22 via nvm".** `package.json`
   (`engines: 24.x`) and `netlify.toml` (`NODE_VERSION = "24"`) both target 24;
   say if you want 22 and I'll change all three together.
+
+---
+
+## Repo setup for the implementation guide
+
+The implementation guide names its own branch and document paths, so the repo now
+matches them (nothing else changed):
+
+- Branch **`v3-home-server`**, created from `v3-app` at `816d237` — the branch
+  the guide's Stage 6.1 creates and Stages 7, 9 and 11 use.
+- `docs/v3/DISCOVERY.md`, `docs/v3/PROGRESS.md`, `docs/v3/AGENT_BRIEF.md` — the
+  same three documents under the names the guide's prompts use. Every reference
+  in the repo was updated, and none of the old names remain.
+- The guide says `main`; this repo's mainline is **`master`**, and it was not
+  renamed. Stage 11's pull request targets `master`.
+- `AGENT_BRIEF.md` is still a **partial import**: only section B.6 has been
+  supplied. The guide's Stage 6.1 copies the full file from `~/Downloads`.
