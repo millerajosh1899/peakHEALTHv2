@@ -28,6 +28,8 @@ export default tseslint.config(
       "public/sw.js",
       "public/sw.js.map",
       "next-env.d.ts",
+      // The home server has its own package, tsconfig and build.
+      "server/**",
     ],
   },
   js.configs.recommended,

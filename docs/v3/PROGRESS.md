@@ -692,3 +692,66 @@ matches them (nothing else changed):
   renamed. Stage 11's pull request targets `master`.
 - `AGENT_BRIEF.md` is still a **partial import**: only section B.6 has been
   supplied. The guide's Stage 6.1 copies the full file from `~/Downloads`.
+
+---
+
+## Home server (`server/`) — Stage 6 Phases 1–5
+
+Built the backend the app is already written against, to
+`docs/v3/API_CONTRACT.md`. Everything new lives in `server/`; the only root
+changes are a `.dockerignore` (the image is built from the repo root) and two
+ignore lines so the app's own typecheck/lint/build never see `server/`
+(`tsconfig.json` `exclude`, ESLint `ignores`).
+
+### What is in it
+
+- **`server/src/schema.ts`** — the 13 synced tables with the columns and value
+  shapes of `src/lib/db-types.ts` (including `deleted` 0/1 and `plate_config`
+  JSON), plus `users`, `sessions` and `coach_messages`.
+- **`server/src/migrate.ts`** — idempotent `CREATE TABLE IF NOT EXISTS` +
+  `ADD COLUMN IF NOT EXISTS` on boot, one shared `sync_seq_seq` for every table
+  (so the pull cursor is monotonic across tables), the live-gym-name unique
+  index, and grants for `ph_api` / `ph_coach_ro`. Retries every 15 s while
+  Postgres is still starting.
+- **REST on 8080** — exactly the contract's nine endpoints, including
+  `accepted`/`stale`/`rejected` (tie = accepted), soft-deleted rows in pulls,
+  avatar bytes on disk under `AVATAR_DIR` with magic-byte validation, the coach
+  webhook (`X-Webhook-Secret`, markdown stripped, 90 s budget, per-user busy
+  lock, daily limit in `APP_TIMEZONE`) and `POST /internal/daily-summary/run`.
+- **MCP on 8081** — Streamable HTTP JSON-RPC behind `MCP_BEARER_TOKEN`, with
+  `initialize` / `tools/list` / `tools/call` and the six read-only tools, each
+  resolving `session_token` via `sessions` and filtering on `user_id` and
+  `deleted_at IS NULL`.
+- **CLI** — `node dist/cli.js user:create <username> --display "Name"` (hidden
+  password prompt, scrypt, initial profile row) and `user:list`.
+
+### Checks
+
+- `server`: typecheck 0, `npm run build` 0 (`dist/server.js`, `dist/cli.js`),
+  **30/30 unit tests** via `node --test`.
+- **End-to-end smoke: 28/28** against an embedded Postgres (PGlite) running the
+  built code: migrations twice, health, login/me/logout, push accept + stale +
+  duplicate-gym rejection + spoofed `user_id`, cursor pull paging, avatar
+  put/get/delete + bad bytes, coach webhook (header, payload, markdown stripped),
+  coach history order, daily summary create/skip, CORS exact-origin, MCP 401 /
+  initialize / tools list / three tool calls / unknown tool. The harness lived in
+  `/tmp` and is not committed.
+- Root app: `npm test` and `npm run build` re-run after the change (results
+  below).
+- **Docker was not built**: `docker` is not installed in this VM, so
+  `docker compose build api` is unverified here.
+
+### Things worth knowing
+
+- Synced row ids are `TEXT` (every id the app has ever generated is accepted);
+  `users`, `sessions` and `coach_messages` use `UUID`.
+- `GET /api/v1/avatar` requires the Bearer token, following the contract's
+  “Avatar (auth)” heading.
+- `ph_coach_ro` is also granted `SELECT` on `sessions`; that is how the MCP
+  resolves `session_token` without giving the coach role write access.
+- Uploading or deleting an avatar writes `profiles.avatar_url` and bumps
+  `sync_seq`, so the change reaches other devices on their next pull.
+- `N8N_WEBHOOK_SECRET` is sent as **`X-Webhook-Secret`**, as this spec says (the
+  earlier implementation guide said `X-PH-Secret`).
+- `server/README.md` documents every environment variable, the compose build,
+  the webhook payload and the MCP endpoint.

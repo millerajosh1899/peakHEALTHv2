@@ -2,6 +2,10 @@
 
 # dependencies
 /node_modules
+
+# home server (server/ has its own package and build)
+/server/node_modules
+/server/dist
 /.pnp
 .pnp.*
 .yarn/*
