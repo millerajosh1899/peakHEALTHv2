@@ -128,3 +128,14 @@
     padding-top: max(0.5rem, env(safe-area-inset-top));
   }
 }
+
+/**
+ * Netlify injects a "Powered by Netlify" badge (a fixed, bottom-right iframe)
+ * into the served page. It is not part of the app, so it must never render.
+ * Unlayered rules on purpose: they beat anything Tailwind puts in a layer.
+ */
+#nl-badge-frame,
+iframe[src*="netlify" i],
+iframe[id*="nl-badge" i] {
+  display: none !important;
+}
