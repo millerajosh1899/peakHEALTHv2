@@ -1,19 +1,11 @@
 "use client";
 
-import { useLiveQuery } from "dexie-react-hooks";
-import { Download, FileUp, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Download, FileUp, Server, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Field, Input } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
 import { nowIso } from "@/lib/dates";
-import { getStorageMode, setStorageMode } from "@/lib/sync/outbox";
-import {
-  clearSupabaseCredentials,
-  getSupabaseCredentials,
-  saveSupabaseCredentials,
-  testSupabaseConnection,
-} from "@/lib/sync/supabase";
+import { META_KEYS, setMeta } from "@/lib/meta";
 import { buildV2Csv, v2CsvFilename } from "../logic/v2-csv-export";
 import { buildV2Json, serialiseV2Json, v2JsonFilename } from "../logic/v2-json-export";
 import { formatLabel, planImport } from "../logic/plan-import";
@@ -74,85 +66,6 @@ export function DataManagementSettings() {
       description: error instanceof Error ? error.message : "Unknown error",
       tone: "error",
     });
-  };
-
-  // ---- Cloud sync (Supabase) --------------------------------------------
-  const storageMode = useLiveQuery(() => getStorageMode(), []);
-  const credentials = useLiveQuery(() => getSupabaseCredentials(), []);
-
-  const [url, setUrl] = useState("");
-  const [anonKey, setAnonKey] = useState("");
-  const [syncBusy, setSyncBusy] = useState(false);
-  const initializedRef = useRef(false);
-
-  // Pre-fill the fields from stored credentials the first time they load.
-  useEffect(() => {
-    if (initializedRef.current || !credentials) return;
-    setUrl(credentials.url);
-    setAnonKey(credentials.anonKey);
-    initializedRef.current = true;
-  }, [credentials]);
-
-  const connected = storageMode === "supabase";
-
-  const testConnection = async () => {
-    const trimmed = { url: url.trim(), anonKey: anonKey.trim() };
-    if (!trimmed.url || !trimmed.anonKey) {
-      show({ title: "Enter the project URL and API key first", tone: "error" });
-      return;
-    }
-    setSyncBusy(true);
-    try {
-      const result = await testSupabaseConnection(trimmed);
-      if (result.ok) {
-        show({ title: "Connected", description: "Supabase is reachable and the API key is valid." });
-      } else {
-        show({ title: "Connection failed", description: result.error, tone: "error" });
-      }
-    } catch (error) {
-      fail("Connection failed", error);
-    } finally {
-      setSyncBusy(false);
-    }
-  };
-
-  const connect = async () => {
-    const trimmed = { url: url.trim(), anonKey: anonKey.trim() };
-    if (!trimmed.url || !trimmed.anonKey) {
-      show({ title: "Enter the project URL and API key first", tone: "error" });
-      return;
-    }
-    setSyncBusy(true);
-    try {
-      const result = await testSupabaseConnection(trimmed);
-      if (!result.ok) {
-        show({ title: "Could not connect", description: result.error, tone: "error" });
-        return;
-      }
-      await saveSupabaseCredentials(trimmed);
-      await setStorageMode("supabase");
-      show({
-        title: "Connected to Supabase",
-        description: "Cloud sync is on. (Syncing data itself ships in a later update.)",
-      });
-    } catch (error) {
-      fail("Could not save the connection", error);
-    } finally {
-      setSyncBusy(false);
-    }
-  };
-
-  const disconnect = async () => {
-    setSyncBusy(true);
-    try {
-      await clearSupabaseCredentials();
-      await setStorageMode("local");
-      show({ title: "Disconnected", description: "Cloud sync is off." });
-    } catch (error) {
-      fail("Could not disconnect", error);
-    } finally {
-      setSyncBusy(false);
-    }
   };
 
   const exportJson = async () => {
@@ -253,6 +166,20 @@ export function DataManagementSettings() {
     }
   };
 
+  /**
+   * Open the Server connection section (v3 Phase 4).
+   *
+   * `SettingsSection` opens the section whose id is remembered in `meta`, so
+   * setting that id opens it, and the wrapper in `settings/page.tsx` gives us
+   * something to scroll to even while the section is collapsed.
+   */
+  const openServerConnection = async () => {
+    await setMeta(META_KEYS.lastSettingsSection, "server-connection");
+    document
+      .getElementById("server-connection-panel")
+      ?.scrollIntoView({ block: "center" });
+  };
+
   const wipe = async () => {
     setBusy(true);
     try {
@@ -288,58 +215,15 @@ export function DataManagementSettings() {
       </section>
 
       <section className="space-y-2">
-        <h3 className="text-sm font-medium">Cloud sync (Supabase)</h3>
+        <h3 className="text-sm font-medium">Home server</h3>
         <p className="text-xs text-muted">
-          Point PeakHealth at your own Supabase project. Use the project URL and the public{" "}
-          <span className="font-medium">anon</span> key — never the secret service key.
+          Your server address, sign-in and sync status live in Settings → Server
+          connection.
         </p>
-
-        {connected && credentials && (
-          <p className="rounded-card border border-success/40 bg-raised p-2 text-xs text-success">
-            Connected to {credentials.url}
-          </p>
-        )}
-
-        <div className="space-y-2">
-          <Field
-            label="Project URL"
-            htmlFor="supabase-url"
-            hint="e.g. https://xyzcompany.supabase.co"
-          >
-            <Input
-              id="supabase-url"
-              type="url"
-              placeholder="https://…supabase.co"
-              value={url}
-              onChange={(event) => setUrl(event.target.value)}
-              autoComplete="off"
-            />
-          </Field>
-          <Field label="Anon (public) API key" htmlFor="supabase-key">
-            <Input
-              id="supabase-key"
-              type="password"
-              placeholder="eyJhbGciOi…"
-              value={anonKey}
-              onChange={(event) => setAnonKey(event.target.value)}
-              autoComplete="off"
-            />
-          </Field>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => void connect()} disabled={syncBusy}>
-            Save &amp; connect
-          </Button>
-          <Button variant="secondary" onClick={() => void testConnection()} disabled={syncBusy}>
-            Test connection
-          </Button>
-          {connected && (
-            <Button variant="danger" onClick={() => void disconnect()} disabled={syncBusy}>
-              Disconnect
-            </Button>
-          )}
-        </div>
+        <Button variant="secondary" onClick={() => void openServerConnection()}>
+          <Server aria-hidden className="h-4 w-4" />
+          Open Server connection
+        </Button>
       </section>
 
       <section className="space-y-2">

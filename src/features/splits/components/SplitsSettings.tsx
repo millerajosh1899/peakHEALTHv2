@@ -26,8 +26,8 @@ import { SplitRow } from "./SplitRow";
  * §7.9 Workout Splits: list, create, edit, delete and activate.
  *
  * Activating one deactivates the others in a single transaction (see
- * `activateSplit`) — the same rule Supabase enforces with a partial unique
- * index, so the repo and the database agree.
+ * `activateSplit`) — the same rule the home server enforces with a partial
+ * unique index, so the repo and the server agree.
  */
 export function SplitsSettings() {
   const { show } = useToast();

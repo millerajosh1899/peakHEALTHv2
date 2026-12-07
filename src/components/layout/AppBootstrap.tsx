@@ -2,6 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import { ensureSeeded } from "@/lib/seed";
+import { startSyncTriggers } from "@/lib/sync/runtime";
 
 /**
  * Starts the first-run seed at **module evaluation** — before React has even
@@ -27,6 +28,10 @@ export function AppBootstrap({ children }: { children: ReactNode }) {
     seedPromise?.catch((error: unknown) => {
       console.error("Failed to seed the local database", error);
     });
+
+    // AD-2: startup, 2 s after a write, on reconnect, on focus, every 60 s.
+    // A local-only device never opens a request — the engine gates on the mode.
+    return startSyncTriggers();
   }, []);
 
   return <>{children}</>;

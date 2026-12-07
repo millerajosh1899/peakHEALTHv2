@@ -28,6 +28,7 @@ npm run dev        # http://localhost:3000
 | Command | What it does |
 |---|---|
 | `npm run dev` | dev server (no service worker in dev) |
+| `npm run mock:api` | dev-only home server mock on `http://localhost:8787` |
 | `npm run build` | static export + service worker build |
 | `npm test` | run the Vitest suite once |
 | `npm run test:watch` | Vitest in watch mode |
@@ -45,12 +46,33 @@ npm run dev        # http://localhost:3000
   aggregations, import mappers — takes plain data and returns plain data.
 - **Import/export** — v1 and v2 JSON + CSV, with a dry-run preview and a
   merge/replace choice (`src/features/data-management`).
+- **Sync** — an outbox plus `lib/sync/serverClient.ts` against the home server
+  API, only in `'server'` storage mode; local mode never queues anything.
 
 ## Data
 
-Your training lives in IndexedDB and never leaves the device unless you export it.
-Settings → **Data Management** downloads a JSON backup or a CSV history, imports
-legacy or current files, and can erase everything.
+Your training lives in IndexedDB and never leaves the device unless you export it
+or sync it to your own home server. Settings → **Data Management** downloads a
+JSON backup or a CSV history, imports legacy or current files, connects a server,
+and can erase everything.
+
+## Home server sync (optional)
+
+The app is local-first and works with no server at all. To sync across devices you
+point it at your own peakHEALTH home server:
+
+1. `npm run mock:api` starts the dev-only mock (`scripts/dev-mock-api.mjs`) on
+   `http://localhost:8787` with the dev credentials `josh` / `devpassword123`
+   (`wife` / `devpassword123` is a second account, for checking that data from
+   one account never shows at the other).
+2. `npm run dev`, then Settings → **Data Management → Server connection**,
+   enter the address (`http://localhost:8787` for the mock), test the connection,
+   and sign in.
+
+The server address is never hard-coded: it is whatever you type in Settings
+(`meta.serverUrl`), and it can be changed or forgotten at any time. Signing out
+keeps your data on the device. The server is specified separately in
+[`docs/v3/API_CONTRACT.md`](docs/v3/API_CONTRACT.md).
 
 ## Testing
 
@@ -64,6 +86,9 @@ legacy or current files, and can erase everything.
 
 - `docs/SYSTEM_DESIGN.md` — the full product spec.
 - `docs/DECISIONS.md` — a running log of every non-obvious decision (D-1 … D-18).
+- `docs/v3/API_CONTRACT.md` — the home server API contract the app targets.
+- `docs/v3/PROGRESS.md` — what each v3 phase changed and how it was checked.
+- `docs/archive/` — superseded designs, kept for reference only.
 
 ## Deployment
 

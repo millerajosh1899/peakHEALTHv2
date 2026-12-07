@@ -1,0 +1,18 @@
+# The server image is built with the repository root as its context
+# (`context: ./app`, `dockerfile: server/Dockerfile`), so keep the context small.
+.git
+.github
+node_modules
+server/node_modules
+.next
+.open-next
+.wrangler
+out
+build
+freebuff-sites-build
+test-results
+playwright-report
+coverage
+.env
+.env.*
+*.tsbuildinfo

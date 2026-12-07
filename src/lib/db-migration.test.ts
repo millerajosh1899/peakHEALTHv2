@@ -123,3 +123,83 @@ describe("v3 migration back-fills superset_id (D-27)", () => {
     expect(link?.superset_id).toBeNull();
   });
 });
+
+/**
+ * v4 (v3 Phase 2): the old cloud connection is retired. A device that was
+ * mirroring drops back to local-only and is asked for a server once; every row
+ * the user owns — and the whole outbox — survives untouched.
+ */
+describe("v4 migration retires the legacy cloud connection (v3 Phase 2)", () => {
+  /** Only the stores the migration touches, plus one row in each to prove it spares them. */
+  const PARTIAL_V3_STORES = {
+    meta: "key",
+    gyms: "id, user_id, name, deleted, deleted_at",
+    outbox: "id, table, row_id, queued_at",
+  };
+
+  /** The retired keys exactly as a v2 device left them on disk. */
+  const LEGACY_KEYS = ["supabaseUrl", "supabaseAnonKey", "lastPulledAt"];
+
+  async function seedV3(meta: Array<{ key: string; value: string }>): Promise<void> {
+    const v3 = new Dexie("peakhealth");
+    v3.version(3).stores(PARTIAL_V3_STORES);
+    await v3.open();
+    await v3.table("meta").bulkPut(meta);
+    await v3.table("gyms").put({
+      id: "g-1",
+      user_id: "local",
+      name: "Home Gym",
+      deleted: 0,
+      deleted_at: null,
+    });
+    await v3.table("outbox").put({
+      id: "o-1",
+      table: "gyms",
+      row_id: "g-1",
+      op: "put",
+      payload: "{}",
+      queued_at: "2026-01-01T00:00:00.000Z",
+    });
+    v3.close();
+  }
+
+  beforeEach(async () => {
+    await db.delete();
+  });
+
+  it("converts a syncing device to local-only, flags setup and keeps the data", async () => {
+    await seedV3([
+      { key: "storageMode", value: "supabase" },
+      { key: "supabaseUrl", value: "https://abc.supabase.co" },
+      { key: "supabaseAnonKey", value: "anon-key" },
+      { key: "lastPulledAt", value: "2026-01-01T00:00:00.000Z" },
+      { key: "seeded", value: "1" },
+    ]);
+
+    await db.open();
+
+    const meta = new Map((await db.meta.toArray()).map((entry) => [entry.key, entry.value]));
+    expect(meta.get("storageMode")).toBe("local");
+    expect(meta.get("needsServerSetup")).toBe("1");
+
+    for (const key of LEGACY_KEYS) {
+      expect(meta.has(key)).toBe(false);
+    }
+    // Unrelated bookkeeping is not collateral damage.
+    expect(meta.get("seeded")).toBe("1");
+
+    expect(await db.gyms.get("g-1")).toMatchObject({ name: "Home Gym" });
+    expect(await db.outbox.count()).toBe(1);
+  });
+
+  it("leaves a device that never enabled sync alone", async () => {
+    await seedV3([{ key: "storageMode", value: "local" }]);
+
+    await db.open();
+
+    const meta = new Map((await db.meta.toArray()).map((entry) => [entry.key, entry.value]));
+    expect(meta.get("storageMode")).toBe("local");
+    // No banner for someone who never used the cloud.
+    expect(meta.has("needsServerSetup")).toBe(false);
+  });
+});

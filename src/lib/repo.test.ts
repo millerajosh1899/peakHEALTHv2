@@ -72,10 +72,10 @@ describe("repo write transactions", () => {
   });
 
   it("queues exactly one outbox row per write when syncing is enabled", async () => {
-    // Switching to Supabase mode is what makes the outbox active (see
+    // Switching to server mode is what makes the outbox active (see
     // `enqueueOutbox`), and it proves `meta` really is read inside the
     // transaction — the exact operation that used to throw.
-    await db.meta.put({ key: "storageMode", value: "supabase" });
+    await db.meta.put({ key: "storageMode", value: "server" });
 
     const row = gym("Home Gym");
     await putRow(db.gyms, "gyms", row);

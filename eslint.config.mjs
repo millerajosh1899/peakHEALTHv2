@@ -18,11 +18,18 @@ export default tseslint.config(
   {
     ignores: [
       ".next/**",
+      ".open-next/**",
+      ".wrangler/**",
+      "freebuff-sites-build/**",
+      "freebuff.open-next.config.ts",
+      "freebuff.wrangler.jsonc",
       "out/**",
       "build/**",
       "public/sw.js",
       "public/sw.js.map",
       "next-env.d.ts",
+      // The home server has its own package, tsconfig and build.
+      "server/**",
     ],
   },
   js.configs.recommended,
