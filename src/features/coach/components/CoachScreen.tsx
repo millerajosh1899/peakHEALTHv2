@@ -3,15 +3,15 @@
 /**
  * §7 Phase 5: the Coach screen.
  *
- * One column: the daily check-in card, the conversation (oldest first) and the
- * question box. Every sentence is in `logic/conversation.ts`; every request goes
- * through `ServerClient`, whose factory is a prop so a test can pass a fake
- * (exactly like the Phase 4 Server connection section).
+ * A focused active-session view: the Coach header, the conversation in progress,
+ * and a sticky composer. Past conversations are behind the History drawer, never
+ * dumped into the main view, and every request still goes through
+ * `ServerClient`, whose factory is a prop so a test can pass a fake.
  */
 import { useLiveQuery } from "dexie-react-hooks";
 import { MessageCircle } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";
@@ -29,15 +29,19 @@ import {
   COACH_FOOTNOTE,
   COACH_SYNC_WAIT_MS,
   NOT_CONNECTED_MESSAGE,
-  buildConversation,
   buildHistory,
-  newestDaily,
+  historyItems,
   syncWithin,
+  toSessionTurn,
+  type ConversationItem,
   type SessionTurn,
 } from "../logic/conversation";
 import { AskBox } from "./AskBox";
+import { CoachHeader } from "./CoachHeader";
 import { CoachThread } from "./CoachThread";
-import { DailyCheckInCard } from "./DailyCheckInCard";
+import { HistoryDrawer } from "./HistoryDrawer";
+import { ThinkingIndicator } from "./ThinkingIndicator";
+import { WelcomeState } from "./WelcomeState";
 
 /** Tests pass a fake; the app uses the real client with `meta`'s token. */
 export type CoachClientFactory = (baseUrl: string) => ServerClient;
@@ -54,7 +58,7 @@ interface Feed {
 
 function FeedSkeleton() {
   return (
-    <div aria-hidden className="mt-2 space-y-3">
+    <div aria-hidden className="space-y-3">
       <SkeletonCard />
       <Skeleton className="h-24 w-full" />
     </div>
@@ -85,12 +89,20 @@ export function CoachScreen({
   }, []);
 
   const [feed, setFeed] = useState<Feed | null>(null);
+  // The active session. `loaded` is the one history item opened from the
+  // drawer, `turns` is what has been asked since it was opened.
+  const [loaded, setLoaded] = useState<ConversationItem | null>(null);
   const [turns, setTurns] = useState<SessionTurn[]>([]);
+  // Q&As that left the active view (New chat or a thread opened from History).
+  // They stay in the History drawer, so clearing the view never loses one.
+  const [archived, setArchived] = useState<SessionTurn[]>([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<ApiErrorKind | null>(null);
   // Set when the server rejects the token: the screen becomes the connect state.
   const [signedOut, setSignedOut] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
 
   const url = connection?.url ?? "";
   const connected =
@@ -107,7 +119,7 @@ export function CoachScreen({
   }, [createClient]);
 
   // `GET /api/v1/coach/messages` once per mount and per address: it carries the
-  // daily check-in and the recent questions.
+  // daily check-ins and the past questions the History drawer lists.
   useEffect(() => {
     if (!connected || !url) return;
     let cancelled = false;
@@ -129,8 +141,25 @@ export function CoachScreen({
     };
   }, [connected, url]);
 
-  const ask = async () => {
-    const text = question.trim();
+  const messages = connected && feed?.url === url ? feed.messages : null;
+  const items = useMemo(
+    () => historyItems(messages ?? [], [...archived, ...turns]),
+    [messages, archived, turns],
+  );
+  const hasConversation = loaded !== null || turns.length > 0;
+
+  // Follow the conversation as answers land, so a long reply is not missed.
+  // Never on first mount: that would scroll the welcome state past the header.
+  useEffect(() => {
+    if (turns.length === 0 && !waiting) return;
+    const element = endRef.current;
+    if (element && typeof element.scrollIntoView === "function") {
+      element.scrollIntoView({ block: "end", behavior: "smooth" });
+    }
+  }, [turns.length, waiting]);
+
+  const ask = async (raw: string) => {
+    const text = raw.trim();
     if (text.length === 0 || waiting || !url) return;
 
     setWaiting(true);
@@ -140,12 +169,24 @@ export function CoachScreen({
     // failed sync must not hold the question back (§5).
     await syncWithin(syncNow, syncWaitMs);
 
+    // A thread opened from History is context for the follow-up question.
+    const loadedTurn = loaded ? toSessionTurn(loaded) : null;
+    const history = buildHistory(loadedTurn ? [loadedTurn, ...turns] : turns);
+
     try {
       const response = await factoryRef.current(url).askCoach({
         question: text,
-        history: buildHistory(turns),
+        history,
       });
-      setTurns((current) => [...current, { question: text, answer: response.answer }]);
+      setTurns((current) => [
+        ...current,
+        {
+          id: response.id,
+          question: text,
+          answer: response.answer,
+          createdAt: response.createdAt,
+        },
+      ]);
       setQuestion("");
     } catch (failure) {
       if (failure instanceof ApiError && failure.kind === "unauthorized") {
@@ -159,50 +200,88 @@ export function CoachScreen({
     }
   };
 
-  const messages = connected && feed?.url === url ? feed.messages : null;
-  const daily = messages ? newestDaily(messages) : null;
+  const startNewChat = () => {
+    setArchived((current) => [...current, ...turns]);
+    setLoaded(null);
+    setTurns([]);
+    setQuestion("");
+    setError(null);
+  };
+
+  const openHistoryItem = (item: ConversationItem) => {
+    // Loading a thread replaces the current context; this session's questions
+    // move to the archive, so they stay listed in the drawer.
+    setArchived((current) => [...current, ...turns]);
+    setLoaded(item);
+    setTurns([]);
+    setQuestion("");
+    setError(null);
+    setHistoryOpen(false);
+  };
 
   let body: React.ReactNode;
   if (!connection || (connected && messages === null)) {
     body = <FeedSkeleton />;
   } else if (!connected) {
     body = (
-      <div className="mt-6">
-        <EmptyState
-          icon={MessageCircle}
-          title={NOT_CONNECTED_MESSAGE}
-          action={
-            <Button asChild variant="secondary">
-              <Link href="/settings/">Data Management</Link>
-            </Button>
-          }
-        />
-      </div>
+      <EmptyState
+        icon={MessageCircle}
+        title={NOT_CONNECTED_MESSAGE}
+        action={
+          <Button asChild variant="secondary">
+            <Link href="/settings/">Data Management</Link>
+          </Button>
+        }
+      />
     );
   } else {
     body = (
       <div className="space-y-4">
-        {daily && <DailyCheckInCard message={daily} />}
-        <CoachThread
-          entries={buildConversation(messages ?? [], turns)}
-          waiting={waiting}
-        />
-        <AskBox
-          value={question}
-          waiting={waiting}
-          error={error}
-          onChange={setQuestion}
-          onAsk={() => void ask()}
-        />
+        {hasConversation && <CoachThread loaded={loaded} turns={turns} />}
+        {waiting && <ThinkingIndicator />}
+        {!hasConversation && !waiting && (
+          <WelcomeState
+            disabled={waiting}
+            onPick={(prompt) => {
+              setQuestion("");
+              void ask(prompt);
+            }}
+          />
+        )}
+        <div ref={endRef} aria-hidden />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
-      <h1 className="text-xl font-semibold tracking-tight">Coach</h1>
-      {body}
-      <p className="mt-6 text-xs text-muted">{COACH_FOOTNOTE}</p>
+    <div className="w-full">
+      <div className="mx-auto w-full max-w-5xl px-4 pb-4 pt-6">
+        <CoachHeader
+          connected={connected}
+          historyCount={items.length}
+          onNewChat={startNewChat}
+          onOpenHistory={() => setHistoryOpen(true)}
+        />
+        <div className="pt-4">{body}</div>
+        <p className="mt-6 text-xs text-muted">{COACH_FOOTNOTE}</p>
+      </div>
+
+      {connected && (
+        <AskBox
+          value={question}
+          waiting={waiting}
+          error={error}
+          onChange={setQuestion}
+          onSend={() => void ask(question)}
+        />
+      )}
+
+      <HistoryDrawer
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        items={items}
+        onSelect={openHistoryItem}
+      />
     </div>
   );
 }

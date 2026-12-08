@@ -1,3 +1,7 @@
+"use client";
+
+import { Send } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Input";
 import { COACH_MAX_QUESTION } from "@/lib/sync/apiTypes";
@@ -5,52 +9,92 @@ import type { ApiErrorKind } from "@/lib/sync/serverClient";
 import { stopMessage } from "../logic/conversation";
 
 /**
- * §5 Phase 5: the multiline question box, its counter and the Ask button.
+ * §5: the composer, pinned to the bottom of the viewport while the conversation
+ * scrolls behind it.
  *
- * The box keeps its text while an error is showing (the parent never clears it
- * on failure), and Ask is disabled while the box is empty or an answer is on
- * its way.
+ * Enter sends, Shift+Enter adds a line, and the box grows with the draft up to
+ * a few lines before it scrolls. `.dock-above-nav` keeps it clear of the mobile
+ * bottom bar (AppShell publishes `--bottom-nav`).
  */
 export function AskBox({
   value,
   waiting,
   error,
   onChange,
-  onAsk,
+  onSend,
 }: {
   value: string;
   waiting: boolean;
   /** The failed ask's kind, or null; `unauthorized` is handled by the screen. */
   error: ApiErrorKind | null;
   onChange: (value: string) => void;
-  onAsk: () => void;
+  onSend: () => void;
 }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const disabled = value.trim().length === 0 || waiting;
+
+  // Auto-expand with the draft, capped so the composer never eats the screen.
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    element.style.height = "auto";
+    element.style.height = `${Math.min(element.scrollHeight, 160)}px`;
+  }, [value]);
+
   return (
-    <div className="space-y-2">
-      <label htmlFor="coach-question" className="block text-xs font-medium text-muted">
-        Question
-      </label>
-      <Textarea
-        id="coach-question"
-        maxLength={COACH_MAX_QUESTION}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
+    <div className="dock-above-nav sticky z-30 border-t border-hairline bg-bg/95 px-4 pb-3 pt-3 backdrop-blur">
+      <div className="mx-auto w-full max-w-5xl space-y-2">
+        <label htmlFor="coach-question" className="sr-only">
+          Question
+        </label>
+        <div className="flex items-end gap-2 rounded-card border border-hairline bg-card p-2 focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent-ring">
+          <Textarea
+            ref={ref}
+            id="coach-question"
+            rows={1}
+            maxLength={COACH_MAX_QUESTION}
+            value={value}
+            placeholder="Ask about your training…"
+            onChange={(event) => onChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (
+                event.key === "Enter" &&
+                !event.shiftKey &&
+                !event.nativeEvent.isComposing
+              ) {
+                event.preventDefault();
+                if (!disabled) onSend();
+              }
+            }}
+            className="min-h-11 resize-none border-0 bg-transparent px-2 py-2 focus:outline-none"
+          />
+          <Button
+            type="button"
+            size="icon"
+            aria-label="Send"
+            disabled={disabled}
+            onClick={onSend}
+            className="h-11 w-11 shrink-0"
+          >
+            <Send aria-hidden className="h-5 w-5" />
+          </Button>
+        </div>
 
-      <div className="flex items-center justify-between gap-3">
-        <p className="tnum font-mono text-xs text-muted">
-          {value.length}/{COACH_MAX_QUESTION}
-        </p>
-        <Button disabled={value.trim().length === 0 || waiting} onClick={onAsk}>
-          Ask
-        </Button>
+        <div className="flex items-center justify-between gap-3 text-[11px] text-muted">
+          <span className="hidden sm:inline">
+            Enter to send · Shift+Enter for a new line
+          </span>
+          <span className="tnum ml-auto font-mono">
+            {value.length}/{COACH_MAX_QUESTION}
+          </span>
+        </div>
+
+        {error && (
+          <p role="alert" className="text-xs text-danger">
+            {stopMessage(error)}
+          </p>
+        )}
       </div>
-
-      {error && (
-        <p role="alert" className="text-xs text-danger">
-          {stopMessage(error)}
-        </p>
-      )}
     </div>
   );
 }

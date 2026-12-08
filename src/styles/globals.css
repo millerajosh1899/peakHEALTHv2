@@ -127,6 +127,22 @@
   .pt-safe {
     padding-top: max(0.5rem, env(safe-area-inset-top));
   }
+
+  /*
+   * AppShell sets one of these on <main> so a docked bar (the Coach composer)
+   * knows what is already covering the bottom of the viewport.
+   */
+  .has-bottom-nav {
+    --bottom-nav: calc(3.5rem + max(1rem, env(safe-area-inset-bottom)));
+  }
+
+  .no-bottom-nav {
+    --bottom-nav: env(safe-area-inset-bottom);
+  }
+
+  .dock-above-nav {
+    bottom: var(--bottom-nav, 0px);
+  }
 }
 
 /**
@@ -138,4 +154,32 @@
 iframe[src*="netlify" i],
 iframe[id*="nl-badge" i] {
   display: none !important;
+}
+
+/**
+ * Coach history: a bottom sheet on phones, a slide-over from the right on
+ * larger screens. The global prefers-reduced-motion rule above disables it.
+ */
+.coach-drawer[data-state="open"] {
+  animation: coach-drawer-up 200ms ease-out;
+}
+
+@media (min-width: 640px) {
+  .coach-drawer[data-state="open"] {
+    animation: coach-drawer-side 200ms ease-out;
+  }
+}
+
+@keyframes coach-drawer-up {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+@keyframes coach-drawer-side {
+  from {
+    opacity: 0;
+    transform: translateX(1.5rem);
+  }
 }

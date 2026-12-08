@@ -35,10 +35,15 @@ export function Input({
 /** A textarea for notes, which render as plain text with whitespace preserved. */
 export function Textarea({
   className,
+  ref,
   ...props
-}: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+}: React.TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  /** React 19 passes `ref` as a prop; the composer needs it to auto-expand. */
+  ref?: React.Ref<HTMLTextAreaElement>;
+}) {
   return (
     <textarea
+      ref={ref}
       className={cn(
         "min-h-24 w-full rounded-card border border-hairline bg-raised p-3 text-base text-fg",
         "placeholder:text-muted disabled:opacity-50",
