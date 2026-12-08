@@ -5,6 +5,7 @@
  * one place and a test can assert them without rendering. Nothing here touches
  * Dexie, `fetch` or React.
  */
+import { calendarDaysBetween } from "@/lib/dates";
 import {
   COACH_MAX_HISTORY,
   COACH_MAX_HISTORY_TEXT,
@@ -21,29 +22,59 @@ export const NOT_CONNECTED_MESSAGE =
   "Connect to your home server in Settings → Data Management to use Coach.";
 
 /** The answer can take up to ~90 s, so the wait is explained rather than silent. */
-export const THINKING_MESSAGE = "Coach is thinking… this can take up to a minute.";
+export const THINKING_MESSAGE =
+  "Analyzing your training data… this can take up to a minute.";
 
 /** The footer note (§5). */
 export const COACH_FOOTNOTE =
   "Coach uses your workout data and Google Gemini. Not medical advice.";
 
+/**
+ * The welcome state's starter chips (§5).
+ *
+ * Each one is a full question the coach can answer from the synced tables, so a
+ * tap is a complete request rather than a template the user has to finish.
+ */
+export const STARTER_PROMPTS = [
+  "Review my last 14 days of training volume",
+  "How are my main lifts progressing?",
+  "Where am I showing fatigue or plateaus?",
+  "Suggest focus points for my next workout",
+] as const;
+
+/** The four date buckets the history drawer groups by, newest first. */
+export type HistoryGroupLabel = "Today" | "Yesterday" | "Last 7 Days" | "Older";
+
+const GROUP_ORDER: readonly HistoryGroupLabel[] = [
+  "Today",
+  "Yesterday",
+  "Last 7 Days",
+  "Older",
+];
+
 /** One Q&A from this session, oldest first. */
 export interface SessionTurn {
+  /** The server's message id when known; a local id otherwise. */
+  id?: string;
   question: string;
   answer: string;
+  /** The server's `createdAt` for the answer, when it sent one. */
+  createdAt?: string;
 }
 
-/** One row of the conversation list. */
-export interface ConversationEntry {
+/** One row the screen can render: a past question or a server daily check-in. */
+export interface ConversationItem {
   id: string;
+  kind: "question" | "daily";
   question: string;
   answer: string | null;
+  createdAt: string;
 }
 
-/** The newest `kind: "daily"` check-in, or null when the server sent none. */
-export function newestDaily(messages: readonly CoachMessage[]): CoachMessage | null {
-  // `GET /api/v1/coach/messages` is newest first, so the first daily is the newest.
-  return messages.find((message) => message.kind === "daily") ?? null;
+/** One labelled section of the history drawer. */
+export interface HistoryGroup {
+  label: HistoryGroupLabel;
+  items: ConversationItem[];
 }
 
 /**
@@ -66,34 +97,92 @@ export function buildHistory(turns: readonly SessionTurn[]): CoachTurn[] {
 }
 
 /**
- * The conversation list: the server's recent questions plus this session's
- * Q&As, oldest to newest (§5).
+ * Everything the History drawer lists: this session's Q&As first (they are the
+ * newest), then the server's feed, which already arrives newest first.
  *
- * The route fetches the server list once per mount, and asking never refetches,
- * so a question is never listed twice.
+ * The main view never renders this list — it shows only the active session — so
+ * the drawer is the single place past conversations live.
  */
-export function buildConversation(
+export function historyItems(
   messages: readonly CoachMessage[],
   turns: readonly SessionTurn[],
-): ConversationEntry[] {
-  const fromServer = messages
-    .filter((message) => message.kind === "question")
-    .slice()
-    // The server returns newest first; the list reads oldest first.
-    .reverse()
-    .map((message) => ({
-      id: message.id,
-      question: message.question,
-      answer: message.answer,
-    }));
-
-  const fromSession = turns.map((turn, index) => ({
-    id: `session-${index}`,
+): ConversationItem[] {
+  const fromSession: ConversationItem[] = [...turns].reverse().map((turn, index) => ({
+    id: turn.id ?? `session-${turns.length - index}`,
+    kind: "question",
     question: turn.question,
     answer: turn.answer,
+    createdAt: turn.createdAt ?? "",
   }));
 
-  return [...fromServer, ...fromSession];
+  const fromServer: ConversationItem[] = messages.map((message) => ({
+    id: message.id,
+    kind: message.kind,
+    question: message.question,
+    answer: message.answer,
+    createdAt: message.createdAt,
+  }));
+
+  return [...fromSession, ...fromServer];
+}
+
+/**
+ * Split the feed into Today / Yesterday / Last 7 Days / Older.
+ *
+ * Days are local calendar days (`calendarDaysBetween`), so a message at 11 pm
+ * and one at 1 am land in different buckets even across a UTC midnight. A
+ * missing or unparsable timestamp falls into "Older" rather than vanishing.
+ */
+export function groupHistory(
+  items: readonly ConversationItem[],
+  now: Date = new Date(),
+): HistoryGroup[] {
+  const buckets = new Map<HistoryGroupLabel, ConversationItem[]>(
+    GROUP_ORDER.map((label) => [label, []]),
+  );
+
+  for (const item of items) {
+    const time = new Date(item.createdAt).getTime();
+    const days = Number.isNaN(time)
+      ? Number.POSITIVE_INFINITY
+      : calendarDaysBetween(new Date(time), now);
+
+    const label: HistoryGroupLabel =
+      days <= 0
+        ? "Today"
+        : days === 1
+          ? "Yesterday"
+          : days < 7
+            ? "Last 7 Days"
+            : "Older";
+
+    buckets.get(label)?.push(item);
+  }
+
+  return GROUP_ORDER.filter((label) => (buckets.get(label)?.length ?? 0) > 0).map(
+    (label) => ({ label, items: buckets.get(label) ?? [] }),
+  );
+}
+
+/** A one-line snippet for a drawer row, or null when the message is empty. */
+export function itemPreview(item: ConversationItem): string | null {
+  const source = item.kind === "daily" ? (item.answer ?? item.question) : (item.answer ?? "");
+  const text = source.replace(/\s+/g, " ").trim();
+  return text.length > 0 ? text : null;
+}
+
+/**
+ * A past question, shaped like a turn so the next ask carries it as context.
+ * A daily check-in is not the user's question, so it returns null.
+ */
+export function toSessionTurn(item: ConversationItem): SessionTurn | null {
+  if (item.kind !== "question" || item.answer === null) return null;
+  return {
+    id: item.id,
+    question: item.question,
+    answer: item.answer,
+    createdAt: item.createdAt,
+  };
 }
 
 /**

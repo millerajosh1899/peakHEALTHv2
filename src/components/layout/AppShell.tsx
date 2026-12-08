@@ -53,7 +53,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </header>
         )}
-        <main className={showSide ? "min-w-0 flex-1" : "min-w-0 flex-1 pb-40"}>
+        {/* The class publishes `--bottom-nav` so a docked composer (Coach) can
+            sit above the mobile bottom bar instead of behind it. */}
+        <main
+          className={
+            showSide
+              ? "no-bottom-nav min-w-0 flex-1"
+              : "has-bottom-nav min-w-0 flex-1 pb-40"
+          }
+        >
           {children}
         </main>
       </div>
