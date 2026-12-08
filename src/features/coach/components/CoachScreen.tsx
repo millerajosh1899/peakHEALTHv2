@@ -98,6 +98,8 @@ export function CoachScreen({
   const [archived, setArchived] = useState<SessionTurn[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [question, setQuestion] = useState("");
+  // The question that has been sent but has no answer yet, shown in the thread.
+  const [pending, setPending] = useState<string | null>(null);
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<ApiErrorKind | null>(null);
   // Set when the server rejects the token: the screen becomes the connect state.
@@ -146,7 +148,7 @@ export function CoachScreen({
     () => historyItems(messages ?? [], [...archived, ...turns]),
     [messages, archived, turns],
   );
-  const hasConversation = loaded !== null || turns.length > 0;
+  const hasConversation = loaded !== null || turns.length > 0 || pending !== null;
 
   // Follow the conversation as answers land, so a long reply is not missed.
   // Never on first mount: that would scroll the welcome state past the header.
@@ -162,6 +164,11 @@ export function CoachScreen({
     const text = raw.trim();
     if (text.length === 0 || waiting || !url) return;
 
+    // Sending must be visible immediately: the question moves into the thread
+    // and the composer empties, rather than the draft sitting there through the
+    // sync and the coach's several seconds of thinking.
+    setQuestion("");
+    setPending(text);
     setWaiting(true);
     setError(null);
 
@@ -187,13 +194,16 @@ export function CoachScreen({
           createdAt: response.createdAt,
         },
       ]);
-      setQuestion("");
+      setPending(null);
     } catch (failure) {
+      setPending(null);
       if (failure instanceof ApiError && failure.kind === "unauthorized") {
         // The Phase 3 rule: the token is gone, so this is a signed-out screen.
         setSignedOut(true);
         return;
       }
+      // A failure costs no typing: the question goes back into the composer.
+      setQuestion(text);
       setError(failure instanceof ApiError ? failure.kind : "server");
     } finally {
       setWaiting(false);
@@ -201,6 +211,8 @@ export function CoachScreen({
   };
 
   const startNewChat = () => {
+    // Disabled while an ask is in flight (see CoachHeader), so this never leaves
+    // a pending question with nowhere to land.
     setArchived((current) => [...current, ...turns]);
     setLoaded(null);
     setTurns([]);
@@ -237,7 +249,9 @@ export function CoachScreen({
   } else {
     body = (
       <div className="space-y-4">
-        {hasConversation && <CoachThread loaded={loaded} turns={turns} />}
+        {hasConversation && (
+          <CoachThread loaded={loaded} turns={turns} pending={pending} />
+        )}
         {waiting && <ThinkingIndicator />}
         {!hasConversation && !waiting && (
           <WelcomeState
@@ -258,6 +272,7 @@ export function CoachScreen({
       <div className="mx-auto w-full max-w-5xl px-4 pb-4 pt-6">
         <CoachHeader
           connected={connected}
+          busy={waiting}
           historyCount={items.length}
           onNewChat={startNewChat}
           onOpenHistory={() => setHistoryOpen(true)}

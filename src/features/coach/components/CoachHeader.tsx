@@ -8,11 +8,14 @@ import { cn } from "@/lib/cn";
  */
 export function CoachHeader({
   connected,
+  busy = false,
   historyCount,
   onNewChat,
   onOpenHistory,
 }: {
   connected: boolean;
+  /** True while an answer is on its way; starting a new chat would orphan it. */
+  busy?: boolean;
   historyCount: number;
   onNewChat: () => void;
   onOpenHistory: () => void;
@@ -48,7 +51,7 @@ export function CoachHeader({
           variant="outline"
           size="sm"
           onClick={onNewChat}
-          disabled={!connected}
+          disabled={!connected || busy}
         >
           <Plus aria-hidden className="h-4 w-4" />
           New chat

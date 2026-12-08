@@ -53,15 +53,24 @@ function CopyAnswer({ text }: { text: string }) {
   );
 }
 
+/**
+ * The user's side: a tinted bubble, right-aligned, with a squared-off corner on
+ * the author's side. Deliberately unlike the coach card so a glance tells whose
+ * turn it is.
+ */
 function UserMessage({ text, createdAt }: { text: string; createdAt?: string }) {
   const time = timeLabel(createdAt);
   return (
-    <div className="rounded-card border border-hairline bg-raised p-4">
-      <p className="flex items-baseline justify-between gap-3 text-[11px] font-medium uppercase tracking-wider text-muted">
+    <div className="ml-auto w-fit max-w-[90%] rounded-card rounded-br-md border border-accent/30 bg-accent-soft px-4 py-3 sm:max-w-[80%]">
+      <p className="flex items-baseline justify-end gap-3 text-[11px] font-semibold uppercase tracking-wider text-accent">
         <span>You</span>
-        {time && <span className="tnum font-mono normal-case tracking-normal">{time}</span>}
+        {time && (
+          <span className="tnum font-mono normal-case tracking-normal text-muted">
+            {time}
+          </span>
+        )}
       </p>
-      <p className="mt-2 max-w-prose whitespace-pre-wrap text-sm font-medium text-fg">
+      <p className="mt-1.5 max-w-prose whitespace-pre-wrap text-sm font-medium text-fg">
         {text}
       </p>
     </div>
@@ -71,7 +80,7 @@ function UserMessage({ text, createdAt }: { text: string; createdAt?: string }) 
 function CoachReply({ text, createdAt }: { text: string; createdAt?: string }) {
   const time = timeLabel(createdAt);
   return (
-    <div className="card-edge rounded-card border border-hairline bg-card p-4">
+    <div className="card-edge rounded-card rounded-bl-md border border-hairline border-l-2 border-l-accent/70 bg-card p-4">
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-accent">
           <Sparkles aria-hidden className="h-3.5 w-3.5" />
@@ -122,11 +131,14 @@ function MessagePair({
 export function CoachThread({
   loaded,
   turns,
+  pending = null,
 }: {
   loaded: ConversationItem | null;
   turns: SessionTurn[];
+  /** A question on its way to the server, shown before the answer exists. */
+  pending?: string | null;
 }) {
-  const hasPairs = loaded?.kind === "question" || turns.length > 0;
+  const hasPairs = loaded?.kind === "question" || turns.length > 0 || pending !== null;
 
   return (
     <div className="space-y-4">
@@ -151,6 +163,11 @@ export function CoachThread({
               createdAt={turn.createdAt}
             />
           ))}
+          {pending !== null && (
+            <li data-message="pending">
+              <UserMessage text={pending} />
+            </li>
+          )}
         </ol>
       )}
     </div>

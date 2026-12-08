@@ -33,6 +33,13 @@ export function AskBox({
   const ref = useRef<HTMLTextAreaElement>(null);
   const disabled = value.trim().length === 0 || waiting;
 
+  // Close the keyboard and drop focus on send: the question has moved into the
+  // conversation, so leaving the box open reads as "nothing happened yet".
+  const submit = () => {
+    ref.current?.blur();
+    onSend();
+  };
+
   // Auto-expand with the draft, capped so the composer never eats the screen.
   useEffect(() => {
     const element = ref.current;
@@ -63,7 +70,7 @@ export function AskBox({
                 !event.nativeEvent.isComposing
               ) {
                 event.preventDefault();
-                if (!disabled) onSend();
+                if (!disabled) submit();
               }
             }}
             className="min-h-11 resize-none border-0 bg-transparent px-2 py-2 focus:outline-none"
@@ -73,7 +80,7 @@ export function AskBox({
             size="icon"
             aria-label="Send"
             disabled={disabled}
-            onClick={onSend}
+            onClick={submit}
             className="h-11 w-11 shrink-0"
           >
             <Send aria-hidden className="h-5 w-5" />

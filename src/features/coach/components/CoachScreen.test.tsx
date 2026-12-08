@@ -344,6 +344,33 @@ describe("asking", () => {
     expect(box.value).toBe("");
   });
 
+  it("empties the composer and shows the question in the thread straight away", async () => {
+    await connect();
+    const pending = deferred<{ id: string; answer: string; createdAt: string }>();
+    renderScreen(fakeClient({ askCoach: vi.fn(() => pending.promise) }));
+
+    const box = (await screen.findByLabelText("Question")) as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: "Should I add weight?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    // Sent, not stuck in the box: the question is a message and the draft is gone.
+    expect(box.value).toBe("");
+    expect(screen.getByText("Should I add weight?")).toBeTruthy();
+    expect(screen.getByRole("status")).toBeTruthy();
+    // A second question cannot orphan the first.
+    expect(
+      (screen.getByRole("button", { name: "New chat" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+
+    pending.resolve({ id: "m-9", answer: "Add 5 lbs.", createdAt: TODAY });
+    expect(await screen.findByText("Add 5 lbs.")).toBeTruthy();
+    // The pending copy is replaced by the stored turn, not duplicated.
+    expect(screen.getAllByText("Should I add weight?")).toHaveLength(1);
+    expect(
+      (screen.getByRole("button", { name: "New chat" }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+  });
+
   it("asks anyway when the pre-ask sync has not finished within the wait", async () => {
     await connect();
     const order: string[] = [];
