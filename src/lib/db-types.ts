@@ -135,6 +135,11 @@ export interface Workout extends BaseRow {
   /** Always filled: this is the display name for the workout's focus (§5). */
   focus_label: string;
   notes: string;
+  /**
+   * Planner P4.4: the plan this workout was started from, or null.
+   * Optional only because rows written before the planner have no value.
+   */
+  plan_id?: string | null;
 }
 
 export interface WorkoutExercise extends BaseRow {
@@ -158,6 +163,12 @@ export interface WorkoutSet extends BaseRow {
   completed: boolean;
   completed_at: string | null;
   plate_config: PlateConfig | null;
+  /**
+   * Planner P4.4: the plan's rep range. Null on a set the athlete added.
+   * Optional only because rows written before the planner have no value.
+   */
+  target_reps_min?: number | null;
+  target_reps_max?: number | null;
 }
 
 export interface BodyWeight extends BaseRow {

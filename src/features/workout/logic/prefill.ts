@@ -122,6 +122,18 @@ export function warmupSetTypeId(setTypes: readonly SetTypeLike[]): string {
 }
 
 /**
+ * The set type a **planned** set starts on: the first type that counts for PRs
+ * (the seed's "Working Set"), so a planned set is never a warm-up.
+ *
+ * Falls back to the first configured type, then to an empty string.
+ */
+export function workingSetTypeId(setTypes: readonly SetTypeLike[]): string {
+  const ordered = [...setTypes].sort((a, b) => a.sort_order - b.sort_order);
+  const working = ordered.find((type) => type.counts_for_prs);
+  return (working ?? ordered[0])?.id ?? "";
+}
+
+/**
  * Which set type a new set should use.
  *
  * Copies the previous set in this exercise. A first set takes `firstSetTypeId`,

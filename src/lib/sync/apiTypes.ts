@@ -49,11 +49,23 @@ export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 export const AVATAR_CONTENT_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export type AvatarContentType = (typeof AVATAR_CONTENT_TYPES)[number];
 
+/**
+ * Feature switches the server can return on `GET /api/v1/me` (planner P4.1).
+ *
+ * `planner: false` hides the Planner sub-tab. A missing object means the server
+ * has not shipped the flag yet, and the sub-tab is treated as available.
+ */
+export interface ServerFeatures {
+  planner?: boolean;
+}
+
 /** The user object the server returns for sign-in and `GET /api/v1/me`. */
 export interface ServerUser {
   id: string;
   username: string;
   displayName: string;
+  /** Planner P4.1 feature switches; absent on a server that predates them. */
+  features?: ServerFeatures;
 }
 
 /** `GET /healthz` (no auth). */
@@ -149,6 +161,122 @@ export interface CoachMessage {
   createdAt: string;
 }
 
+// ------------------------------------------------------------ workout planner
+
+/** `focus` values `POST /api/v1/coach/plan` accepts. */
+export type PlanFocus =
+  | "auto"
+  | "upper"
+  | "lower"
+  | "push"
+  | "pull"
+  | "legs"
+  | "full_body";
+
+export type PlanEnergy = "low" | "normal" | "high";
+
+/** Why the server chose a weight (brief §3). */
+export type PlanLoadSource =
+  | "progression"
+  | "repeat"
+  | "deload_after_gap"
+  | "athlete_choice"
+  | "bodyweight";
+
+export type PlanRole = "primary" | "accessory" | "isolation";
+
+/** The `POST /api/v1/coach/plan` request body. */
+export interface PlanRequest {
+  minutes: number;
+  focus: PlanFocus;
+  energy: PlanEnergy;
+  avoid: string[];
+  note?: string;
+}
+
+export interface PlanExercise {
+  exerciseId: string;
+  exerciseName: string;
+  role: PlanRole;
+  sets: number;
+  repMin: number;
+  repMax: number;
+  weight: number | null;
+  /** The contract says `lb`; the app stores and shows `lbs`. */
+  weightUnit: "lb" | "kg";
+  loadSource: PlanLoadSource;
+  loadReason: string;
+  why: string;
+  lastPerformance: { date: string; summary: string } | null;
+  e1rmEstimate: number | null;
+}
+
+export interface PlanBlock {
+  kind: "single" | "superset";
+  restSeconds: number;
+  estimatedMinutes: number;
+  exercises: PlanExercise[];
+}
+
+export interface Plan {
+  id: string;
+  createdAt: string;
+  source: "ai" | "engine";
+  title: string;
+  focusSummary: string;
+  rationale: string;
+  nextStep: string;
+  estimatedMinutes: number;
+  request: PlanRequest;
+  blocks: PlanBlock[];
+}
+
+export interface PlanResponse {
+  plan: Plan;
+  warnings: string[];
+}
+
+/** `GET /api/v1/coach/ai-status` — the shared AI lock. */
+export interface AiStatus {
+  busy: boolean;
+  activeKind: "coach" | "planner" | null;
+  startedAt: string | null;
+}
+
+export type PlanStatus = "draft" | "started" | "completed" | "discarded";
+
+/** One row of `GET /api/v1/coach/plans`. */
+export interface PlanSummary {
+  id: string;
+  created_at: string;
+  status: PlanStatus;
+  title: string;
+  source: "ai" | "engine";
+  estimated_minutes: number;
+  /** Optional adherence numbers; Josh owns them (brief §5.2). */
+  completedSets?: number | null;
+  plannedSets?: number | null;
+}
+
+/** One row of `POST /api/v1/coach/plan/load` (a swap's numbers). */
+export interface LoadSuggestion {
+  exerciseId: string;
+  exerciseName?: string;
+  sets: number;
+  repMin: number;
+  repMax: number;
+  weight: number | null;
+  weightUnit: "lb" | "kg";
+  loadSource: PlanLoadSource;
+  loadReason: string;
+}
+
+/** `POST /api/v1/coach/plans/:id/status` body. */
+export interface PlanStatusRequest {
+  status: "started" | "completed" | "discarded";
+  workout_id?: string;
+}
+
 /** The `error` strings the contract defines. Anything else is unexpected. */
 export type ApiErrorCode =
   | "unauthorized"
@@ -162,7 +290,11 @@ export type ApiErrorCode =
   | "daily_limit"
   | "coach_failed"
   | "coach_unavailable"
-  | "coach_timeout";
+  | "coach_timeout"
+  | "ai_busy"
+  | "planner_disabled"
+  | "planner_limit"
+  | "not_enough_data";
 
 /** Every error response body is `{"error": "<code>"}`. */
 export interface ApiErrorBody {

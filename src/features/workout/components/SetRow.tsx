@@ -171,6 +171,11 @@ export function SetRow({
         </Button>
       </div>
 
+      {/* Planner P4.4: a planned set shows the plan's rep range, not a hidden goal. */}
+      {targetLabel(set) && (
+        <p className="mt-2 text-xs text-muted">Target {targetLabel(set)}</p>
+      )}
+
       {set.plate_config && plateCalcEnabled && (
         <p className="tnum mt-2 font-mono text-xs text-muted">
           {describePlateConfig(set.plate_config, unit)}
@@ -185,6 +190,14 @@ export function SetRow({
       )}
     </li>
   );
+}
+
+/** "8–10 reps", or null on a set that did not come from a plan. */
+function targetLabel(set: WorkoutSet): string | null {
+  if (set.target_reps_min === null || set.target_reps_min === undefined) return null;
+  const min = set.target_reps_min;
+  const max = set.target_reps_max ?? min;
+  return max > min ? `${min}–${max} reps` : `${min} reps`;
 }
 
 /** Local mirror of the total so this row does not import the calculator sheet. */

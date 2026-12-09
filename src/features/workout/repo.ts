@@ -32,6 +32,8 @@ export interface StartWorkoutInput {
   gymId: string | null;
   gymOther: string | null;
   splitDayId: string | null;
+  /** Planner P4.4: the plan this workout came from, when it came from one. */
+  planId?: string | null;
 }
 
 /**
@@ -61,6 +63,7 @@ export async function startWorkout(input: StartWorkoutInput): Promise<Workout> {
     split_day_id: input.splitDayId,
     focus_label: input.focusLabel.trim() || "Custom",
     notes: "",
+    plan_id: input.planId ?? null,
   } as Workout;
 
   await putRow(db.workouts, TABLE, workout);

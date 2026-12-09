@@ -18,6 +18,7 @@ import {
   PULL_MAX_LIMIT,
   PUSH_MAX_CHANGES,
   isHealthResponse,
+  type AiStatus,
   type AvatarContentType,
   type AvatarUploadResponse,
   type CoachMessage,
@@ -25,7 +26,13 @@ import {
   type CoachResponse,
   type CoachTurn,
   type HealthResponse,
+  type LoadSuggestion,
   type LoginResponse,
+  type Plan,
+  type PlanRequest,
+  type PlanResponse,
+  type PlanStatusRequest,
+  type PlanSummary,
   type PullResponse,
   type PushResponse,
   type ServerUser,
@@ -50,7 +57,13 @@ export type ApiErrorKind =
   | "bad_request"
   | "not_found"
   | "server"
-  | "timeout";
+  | "timeout"
+  /** Planner P4: the other sub-tab holds the one server-side AI request. */
+  | "ai_busy"
+  | "planner_disabled"
+  | "planner_limit"
+  /** `422 not_enough_data`: show the server's own message. */
+  | "not_enough_data";
 
 /**
  * A typed API failure.
@@ -63,16 +76,28 @@ export class ApiError extends Error {
   readonly kind: ApiErrorKind;
   readonly status?: number;
   readonly code?: string;
+  /** On `ai_busy`: which sub-tab holds the lock. */
+  readonly activeKind?: "coach" | "planner";
+  /** On `ai_busy`: the server's suggested wait. */
+  readonly retryAfterSeconds?: number;
 
   constructor(
     kind: ApiErrorKind,
-    details: { status?: number; code?: string; message?: string } = {},
+    details: {
+      status?: number;
+      code?: string;
+      message?: string;
+      activeKind?: "coach" | "planner";
+      retryAfterSeconds?: number;
+    } = {},
   ) {
     super(details.message ?? kind);
     this.name = "ApiError";
     this.kind = kind;
     this.status = details.status;
     this.code = details.code;
+    this.activeKind = details.activeKind;
+    this.retryAfterSeconds = details.retryAfterSeconds;
   }
 }
 
@@ -128,6 +153,18 @@ export interface ServerClient {
   deleteAvatar: () => Promise<void>;
   askCoach: (request: CoachRequest) => Promise<CoachResponse>;
   coachMessages: (limit?: number) => Promise<CoachMessage[]>;
+  /** Planner P4.0: which sub-tab, if any, holds the server's AI lock. */
+  aiStatus: () => Promise<AiStatus>;
+  /** Planner P4.2: build a plan. */
+  createPlan: (request: PlanRequest) => Promise<PlanResponse>;
+  /** Planner P4.3: the numbers for a swapped exercise. */
+  planLoad: (exerciseIds: string[]) => Promise<LoadSuggestion[]>;
+  /** Planner P4.2: recent plans, newest first. */
+  plans: (limit?: number) => Promise<PlanSummary[]>;
+  /** Planner P4.3: one plan, in full. */
+  plan: (id: string) => Promise<Plan>;
+  /** Planner P4.3/P4.4: `started`, `completed` or `discarded`. */
+  setPlanStatus: (id: string, body: PlanStatusRequest) => Promise<void>;
 }
 
 interface SendOptions {
@@ -140,8 +177,24 @@ interface SendOptions {
   timeoutMs?: number;
 }
 
-/** Map the server's status + `error` code onto a UI-facing kind. */
-function mapApiError(status: number, code: string | undefined): ApiError {
+/** Map the server's status + error body onto a UI-facing kind. */
+function mapApiError(status: number, body?: Record<string, unknown>): ApiError {
+  const code = typeof body?.error === "string" ? body.error : undefined;
+  const activeKind: "coach" | "planner" | undefined =
+    body?.activeKind === "coach" || body?.activeKind === "planner"
+      ? body.activeKind
+      : undefined;
+  const retryAfterSeconds =
+    typeof body?.retryAfterSeconds === "number" ? body.retryAfterSeconds : undefined;
+
+  const details = {
+    status,
+    code,
+    message: typeof body?.message === "string" ? body.message : undefined,
+    activeKind,
+    retryAfterSeconds,
+  };
+
   const byCode: Record<string, ApiErrorKind> = {
     unauthorized: "unauthorized",
     invalid_credentials: "unauthorized",
@@ -158,25 +211,31 @@ function mapApiError(status: number, code: string | undefined): ApiError {
     too_large: "bad_request",
     bad_image: "bad_request",
     not_found: "not_found",
+    // Planner P4 contract (brief §3).
+    ai_busy: "ai_busy",
+    planner_disabled: "planner_disabled",
+    planner_limit: "planner_limit",
+    not_enough_data: "not_enough_data",
   };
 
-  if (code && byCode[code]) return new ApiError(byCode[code], { status, code });
+  if (code && byCode[code]) return new ApiError(byCode[code], details);
 
-  if (status === 401) return new ApiError("unauthorized", { status, code });
-  if (status === 404) return new ApiError("not_found", { status, code });
-  if (status >= 500) return new ApiError("server", { status, code });
-  return new ApiError("bad_request", { status, code });
+  if (status === 401) return new ApiError("unauthorized", details);
+  if (status === 404) return new ApiError("not_found", details);
+  if (status >= 500) return new ApiError("server", details);
+  return new ApiError("bad_request", details);
 }
 
-/** Pull the `error` code out of a response body without throwing on garbage. */
-async function readErrorCode(response: Response): Promise<string | undefined> {
+/** Pull the error body out of a response without throwing on garbage. */
+async function readErrorBody(
+  response: Response,
+): Promise<Record<string, unknown> | undefined> {
   try {
     const text = await response.text();
     if (!text) return undefined;
     const parsed: unknown = JSON.parse(text);
-    if (typeof parsed === "object" && parsed !== null && "error" in parsed) {
-      const code = (parsed as { error: unknown }).error;
-      return typeof code === "string" ? code : undefined;
+    if (typeof parsed === "object" && parsed !== null) {
+      return parsed as Record<string, unknown>;
     }
     return undefined;
   } catch {
@@ -258,7 +317,7 @@ export function createServerClient({
     }
 
     if (!response.ok) {
-      throw mapApiError(response.status, await readErrorCode(response));
+      throw mapApiError(response.status, await readErrorBody(response));
     }
 
     return response;
@@ -369,6 +428,56 @@ export function createServerClient({
       const bounded = Math.min(Math.max(1, Math.trunc(limit)), COACH_MAX_MESSAGE_LIMIT);
       const response = await send(`/api/v1/coach/messages?limit=${bounded}`);
       return readJson<CoachMessage[]>(response);
+    },
+
+    async aiStatus() {
+      const response = await send("/api/v1/coach/ai-status");
+      return readJson<AiStatus>(response);
+    },
+
+    async createPlan(request) {
+      if (!Number.isFinite(request.minutes)) {
+        throw new ApiError("bad_request", { code: "bad_request" });
+      }
+      const response = await send("/api/v1/coach/plan", {
+        method: "POST",
+        // A plan can take as long as a coach answer (the brief says a minute).
+        timeoutMs: COACH_TIMEOUT_MS,
+        body: {
+          minutes: request.minutes,
+          focus: request.focus,
+          energy: request.energy,
+          avoid: request.avoid,
+          ...(request.note ? { note: request.note.slice(0, 200) } : {}),
+        },
+      });
+      return readJson<PlanResponse>(response);
+    },
+
+    async planLoad(exerciseIds) {
+      const response = await send("/api/v1/coach/plan/load", {
+        method: "POST",
+        body: { exercise_ids: exerciseIds },
+      });
+      return readJson<LoadSuggestion[]>(response);
+    },
+
+    async plans(limit = 10) {
+      const bounded = Math.min(Math.max(1, Math.trunc(limit)), 50);
+      const response = await send(`/api/v1/coach/plans?limit=${bounded}`);
+      return readJson<PlanSummary[]>(response);
+    },
+
+    async plan(id) {
+      const response = await send(`/api/v1/coach/plans/${encodeURIComponent(id)}`);
+      return readJson<Plan>(response);
+    },
+
+    async setPlanStatus(id, body) {
+      await send(`/api/v1/coach/plans/${encodeURIComponent(id)}/status`, {
+        method: "POST",
+        body,
+      });
     },
   };
 }

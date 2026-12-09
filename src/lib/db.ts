@@ -230,6 +230,52 @@ export class PeakHealthDB extends Dexie {
           await meta.delete(key);
         }
       });
+
+    /**
+     * v5 (planner P4.4): planned sets and the plan a workout came from.
+     *
+     * Three nullable fields, so every existing row means "not from a plan".
+     * Nothing is indexed: no query filters on them. The back-fill keeps the
+     * local rows honest, because a stored row is read as a `Workout`/`WorkoutSet`
+     * that carries the fields.
+     */
+    this.version(5)
+      .stores({
+        profiles: "id, user_id, deleted, deleted_at",
+        gyms: "id, user_id, name, deleted, deleted_at",
+        equipment: "id, user_id, name, *gym_ids, deleted, deleted_at",
+        muscle_groups: "id, user_id, name, deleted, deleted_at",
+        set_types: "id, user_id, name, sort_order, deleted, deleted_at",
+        plates: "id, user_id, weight, deleted, deleted_at",
+        exercises:
+          "id, user_id, name, type, equipment_id, *muscle_group_ids, deleted, deleted_at",
+        splits: "id, user_id, name, is_active, deleted, deleted_at",
+        split_days: "id, user_id, split_id, position, deleted, deleted_at",
+        workouts:
+          "id, user_id, status, started_at, gym_id, split_day_id, deleted, deleted_at",
+        workout_exercises:
+          "id, user_id, workout_id, exercise_id, position, superset_id, deleted, deleted_at",
+        sets: "id, user_id, workout_exercise_id, position, set_type_id, deleted, deleted_at",
+        body_weights: "id, user_id, measured_at, deleted, deleted_at",
+        pr_records: "id, exercise_id, scope, set_id, last_matched_set_id, retired_at",
+        outbox: "id, table, row_id, queued_at",
+        meta: "key",
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table("workouts")
+          .toCollection()
+          .modify((row: { plan_id?: string | null }) => {
+            if (row.plan_id === undefined) row.plan_id = null;
+          });
+        await tx
+          .table("sets")
+          .toCollection()
+          .modify((row: { target_reps_min?: number | null; target_reps_max?: number | null }) => {
+            if (row.target_reps_min === undefined) row.target_reps_min = null;
+            if (row.target_reps_max === undefined) row.target_reps_max = null;
+          });
+      });
   }
 }
 

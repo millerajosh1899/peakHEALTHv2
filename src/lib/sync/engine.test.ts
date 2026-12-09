@@ -104,6 +104,19 @@ function fakeClient(
     me: async () => {
       throw new Error("me is not used by the sync engine");
     },
+    // Planner P4: the engine never asks for a plan.
+    aiStatus: async () => ({ busy: false, activeKind: null, startedAt: null }),
+    createPlan: async () => {
+      throw new Error("createPlan is not used by the sync engine");
+    },
+    planLoad: async () => {
+      throw new Error("planLoad is not used by the sync engine");
+    },
+    plans: async () => [],
+    plan: async () => {
+      throw new Error("plan is not used by the sync engine");
+    },
+    setPlanStatus: async () => {},
     push: async (changes) => {
       pushCalls.push(changes);
       if (handlers.push) return handlers.push(changes);

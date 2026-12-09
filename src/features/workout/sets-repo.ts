@@ -132,6 +132,9 @@ export interface NewSetInput {
   distance?: number | null;
   speed?: number | null;
   plateConfig?: PlateConfig | null;
+  /** Planner P4.4: the plan's rep range, when this set came from a plan. */
+  targetRepsMin?: number | null;
+  targetRepsMax?: number | null;
 }
 
 /** Append a set to a workout exercise. New sets start incomplete. */
@@ -151,6 +154,8 @@ export async function addSet(input: NewSetInput): Promise<WorkoutSet> {
     completed: false,
     completed_at: null,
     plate_config: input.plateConfig ?? null,
+    target_reps_min: input.targetRepsMin ?? null,
+    target_reps_max: input.targetRepsMax ?? null,
   } as WorkoutSet;
 
   return putRow(db.sets, SETS, set);
@@ -257,6 +262,8 @@ export async function createSuperset(input: CreateSupersetInput): Promise<Workou
           completed: false,
           completed_at: null,
           plate_config: null,
+          target_reps_min: null,
+          target_reps_max: null,
         }) as WorkoutSet,
     ),
   );
