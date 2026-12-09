@@ -5,7 +5,6 @@ import { useState } from "react";
 import { formatTimeOfDay } from "@/lib/dates";
 import type { ConversationItem, SessionTurn } from "../logic/conversation";
 import { CoachMarkdown } from "./CoachMarkdown";
-import { DailyCheckInCard } from "./DailyCheckInCard";
 
 /** "6:42 PM", or null when a local turn has no server timestamp yet. */
 function timeLabel(iso: string | undefined): string | null {
@@ -138,15 +137,13 @@ export function CoachThread({
   /** A question on its way to the server, shown before the answer exists. */
   pending?: string | null;
 }) {
-  const hasPairs = loaded?.kind === "question" || turns.length > 0 || pending !== null;
+  const hasPairs = loaded !== null || turns.length > 0 || pending !== null;
 
   return (
     <div className="space-y-4">
-      {loaded?.kind === "daily" && <DailyCheckInCard item={loaded} />}
-
       {hasPairs && (
         <ol className="space-y-4">
-          {loaded?.kind === "question" && (
+          {loaded !== null && (
             <MessagePair
               id={loaded.id}
               question={loaded.question}

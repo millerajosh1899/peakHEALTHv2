@@ -121,7 +121,7 @@ export function CoachScreen({
   }, [createClient]);
 
   // `GET /api/v1/coach/messages` once per mount and per address: it carries the
-  // daily check-ins and the past questions the History drawer lists.
+  // past questions the History drawer lists.
   useEffect(() => {
     if (!connected || !url) return;
     let cancelled = false;

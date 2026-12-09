@@ -62,10 +62,9 @@ export interface SessionTurn {
   createdAt?: string;
 }
 
-/** One row the screen can render: a past question or a server daily check-in. */
+/** One row the screen can render: a past question and its answer. */
 export interface ConversationItem {
   id: string;
-  kind: "question" | "daily";
   question: string;
   answer: string | null;
   createdAt: string;
@@ -109,19 +108,21 @@ export function historyItems(
 ): ConversationItem[] {
   const fromSession: ConversationItem[] = [...turns].reverse().map((turn, index) => ({
     id: turn.id ?? `session-${turns.length - index}`,
-    kind: "question",
     question: turn.question,
     answer: turn.answer,
     createdAt: turn.createdAt ?? "",
   }));
 
-  const fromServer: ConversationItem[] = messages.map((message) => ({
-    id: message.id,
-    kind: message.kind,
-    question: message.question,
-    answer: message.answer,
-    createdAt: message.createdAt,
-  }));
+  // P0.5: the daily check-in is gone. The server still returns `kind: "daily"`
+  // rows until Josh removes them, so they are dropped here rather than shown.
+  const fromServer: ConversationItem[] = messages
+    .filter((message) => message.kind === "question")
+    .map((message) => ({
+      id: message.id,
+      question: message.question,
+      answer: message.answer,
+      createdAt: message.createdAt,
+    }));
 
   return [...fromSession, ...fromServer];
 }
@@ -166,17 +167,16 @@ export function groupHistory(
 
 /** A one-line snippet for a drawer row, or null when the message is empty. */
 export function itemPreview(item: ConversationItem): string | null {
-  const source = item.kind === "daily" ? (item.answer ?? item.question) : (item.answer ?? "");
-  const text = source.replace(/\s+/g, " ").trim();
+  const text = (item.answer ?? "").replace(/\s+/g, " ").trim();
   return text.length > 0 ? text : null;
 }
 
 /**
  * A past question, shaped like a turn so the next ask carries it as context.
- * A daily check-in is not the user's question, so it returns null.
+ * A message with no answer is not context yet, so it returns null.
  */
 export function toSessionTurn(item: ConversationItem): SessionTurn | null {
-  if (item.kind !== "question" || item.answer === null) return null;
+  if (item.answer === null) return null;
   return {
     id: item.id,
     question: item.question,

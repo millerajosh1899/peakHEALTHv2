@@ -3,7 +3,6 @@ export { AskBox } from "./components/AskBox";
 export { CoachHeader } from "./components/CoachHeader";
 export { CoachMarkdown } from "./components/CoachMarkdown";
 export { CoachThread } from "./components/CoachThread";
-export { DailyCheckInCard } from "./components/DailyCheckInCard";
 export { HistoryDrawer } from "./components/HistoryDrawer";
 export { ThinkingIndicator } from "./components/ThinkingIndicator";
 export { WelcomeState } from "./components/WelcomeState";

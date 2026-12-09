@@ -565,7 +565,7 @@ feature lives in `src/features/coach/`:
   `syncWithin` (the 10 s pre-ask sync wait, `COACH_SYNC_WAIT_MS`).
 - `components/CoachScreen.tsx` — gating, fetching `/api/v1/coach/messages` once
   per mounted address, and the ask flow via `serverClient.askCoach()`.
-- `components/DailyCheckInCard.tsx`, `CoachThread.tsx`, `AskBox.tsx`.
+- `components/CoachThread.tsx`, `AskBox.tsx`. (The daily check-in card was removed in planner P0.5.)
 
 States: not connected (points at Settings → Data Management and offers no
 composer), asking (spinner, composer disabled), answered, and every mapped API

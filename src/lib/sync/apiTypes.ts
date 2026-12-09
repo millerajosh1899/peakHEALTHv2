@@ -135,7 +135,11 @@ export interface CoachResponse {
   createdAt: string;
 }
 
-/** A stored coach message: a question the user asked, or a server daily check-in. */
+/**
+ * A stored coach message: a question the user asked, or a server daily check-in.
+ * P0.5 removes the app's check-in UI; `kind: "daily"` stays in the type until
+ * Josh removes those rows server-side, and the app drops them at the boundary.
+ */
 export interface CoachMessage {
   id: string;
   kind: "question" | "daily";

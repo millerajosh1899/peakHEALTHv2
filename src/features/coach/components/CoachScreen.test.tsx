@@ -262,7 +262,7 @@ describe("the active session", () => {
 });
 
 describe("the history drawer", () => {
-  it("groups past conversations and daily check-ins by date and closes again", async () => {
+  it("groups past conversations by date, drops server check-ins, and closes again", async () => {
     await connect();
     const client = fakeClient({
       coachMessages: vi.fn(async () => [
@@ -279,12 +279,15 @@ describe("the history drawer", () => {
     renderScreen(client);
 
     await screen.findByText(WELCOME);
+    // The badge counts the one conversation, not the dropped check-in.
+    expect(screen.getByRole("button", { name: /History/ }).textContent).toContain("1");
     const dialog = await openHistory();
 
     expect(within(dialog).getByText("Today")).toBeTruthy();
     expect(within(dialog).getByText("Old question")).toBeTruthy();
-    expect(within(dialog).getByText("Daily check-in")).toBeTruthy();
-    expect(within(dialog).getByText("How did you sleep?")).toBeTruthy();
+    // P0.5: a server check-in is not a conversation, so it never reaches the app.
+    expect(within(dialog).queryByText("Morning check-in")).toBeNull();
+    expect(within(dialog).queryByText("How did you sleep?")).toBeNull();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Close history" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

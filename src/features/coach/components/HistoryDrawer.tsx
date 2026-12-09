@@ -1,7 +1,7 @@
 "use client";
 
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { History as HistoryIcon, MessageSquare, Sun, X } from "lucide-react";
+import { History as HistoryIcon, MessageSquare, X } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { cn } from "@/lib/cn";
 import { formatTimeOfDay } from "@/lib/dates";
@@ -17,7 +17,7 @@ function drawerTime(iso: string): string | null {
 }
 
 /**
- * §5: past conversations and daily check-ins, behind an on-demand panel.
+ * §5: past conversations, behind an on-demand panel.
  *
  * Radix's dialog primitives (the same library `Sheet` wraps) are used directly
  * because this one is a right-hand slide-over on desktop and a bottom sheet on
@@ -85,8 +85,7 @@ export function HistoryDrawer({
                     {group.items.map((item) => {
                       const preview = itemPreview(item);
                       const time = drawerTime(item.createdAt);
-                      const title =
-                        item.kind === "daily" ? "Daily check-in" : item.question;
+                      const title = item.question;
                       return (
                         <li key={item.id}>
                           <button
@@ -96,18 +95,9 @@ export function HistoryDrawer({
                           >
                             <span
                               aria-hidden
-                              className={cn(
-                                "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
-                                item.kind === "daily"
-                                  ? "bg-accent-soft text-accent"
-                                  : "bg-raised text-muted",
-                              )}
+                              className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-raised text-muted"
                             >
-                              {item.kind === "daily" ? (
-                                <Sun className="h-4 w-4" />
-                              ) : (
-                                <MessageSquare className="h-4 w-4" />
-                              )}
+                              <MessageSquare className="h-4 w-4" />
                             </span>
                             <span className="min-w-0 flex-1">
                               <span className="flex items-baseline justify-between gap-2">
