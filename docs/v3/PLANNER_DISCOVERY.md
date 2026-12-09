@@ -8,9 +8,48 @@
 
 ## Decisions (Josh)
 
-_Reserved for Josh's binding decisions after he reviews this phase. Empty means
-"not yet decided"; the questions that need a decision are listed in
-[§13 Risks and open questions](#13-risks-and-open-questions-for-josh)._
+> Answered by Josh on 9 Dec 2026. These are binding for P4. The questions still
+> open are listed at the end of this section.
+
+**1. Exercise tags — option C: a default map on the normalized name.**
+
+- The planner resolves a tag from the exercise's **current name** at plan time:
+  normalize the name, look it up in the movement map. No tag is stored on the
+  exercise when it is created and nothing is cached.
+- It must stay **dynamic**, because the athlete can add, rename or delete an
+  exercise at any time:
+  - a **new** exercise needs no tagging step — its name is enough;
+  - a **rename** takes effect on the next plan, because the name is read then;
+  - a **delete** leaves nothing behind — no tag row, no clean-up.
+- Consequence for the app: **no new column and no UI in v1.** The optional
+  override column in §12.1 is not built now, because no screen would write it and
+  an unused synced column costs five edits on each side. If the map mis-tags a
+  movement later, add it then: app `exercises.movement_pattern` (nullable), and
+  the map reads the override first, then the name.
+- Josh owns the name map and the normalisation, because the engine runs on his
+  server. The app never sends a tag and never invents one.
+
+**2. Planned sets — option 2: fields on the existing `sets` rows.**
+
+- `sets.target_reps_min` and `sets.target_reps_max` (nullable integers). The
+  planned weight stays in `sets.weight`, and the set is created with
+  `completed: false`.
+- App side is P4.4 (the five edits of §9). Josh adds the two columns to
+  `server/src/schema.ts`.
+
+**3. `plan_id` — option 3: a synced column on `workouts`.**
+
+- `workouts.plan_id` (nullable text), so plan adherence survives a reinstall and
+  is visible on another device.
+- App side is P4.4; Josh adds the same column to `server/src/schema.ts`.
+
+**Still open.** These are answered by Josh's server work (P1–P3). They do not
+block the app code, which follows the brief's §3 contract until Josh says
+otherwise: §13 items 2 (`features` endpoint), 3 (unit spelling), 4 (`409` vs
+`429`), 6 (unknown exercise ids), 7 (`LoadSuggestion[]` shape), 8
+(`completedSets`/`plannedSets`), 9 (rest per block), 10 (focus mapping). Item 11
+(check-in scope) is settled by the brief: the app side goes in P0.5 and Josh
+removes the server side. Item 12 (branch) is settled: work stays on `v4-planner`.
 
 ---
 
