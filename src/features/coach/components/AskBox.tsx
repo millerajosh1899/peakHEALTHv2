@@ -20,6 +20,7 @@ export function AskBox({
   value,
   waiting,
   error,
+  notice = null,
   onChange,
   onSend,
 }: {
@@ -27,6 +28,8 @@ export function AskBox({
   waiting: boolean;
   /** The failed ask's kind, or null; `unauthorized` is handled by the screen. */
   error: ApiErrorKind | null;
+  /** One line above the composer, e.g. the Planner holding the AI lock. */
+  notice?: string | null;
   onChange: (value: string) => void;
   onSend: () => void;
 }) {
@@ -51,6 +54,7 @@ export function AskBox({
   return (
     <div className="dock-above-nav sticky z-30 border-t border-hairline bg-bg/95 px-4 pb-3 pt-3 backdrop-blur">
       <div className="mx-auto w-full max-w-5xl space-y-2">
+        {notice && <p className="text-xs text-muted">{notice}</p>}
         <label htmlFor="coach-question" className="sr-only">
           Question
         </label>

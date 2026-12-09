@@ -14,7 +14,20 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import {
+  SegmentedControl,
+  type SegmentOption,
+} from "@/components/ui/SegmentedControl";
 import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";
+import { PLANNER_BUSY_NOTICE, PlannerPanel, usePlannerEnabled } from "@/features/planner";
+import {
+  adoptAiActivity,
+  beginAiActivity,
+  endAiActivity,
+  reconcileAiActivity,
+  startAiStatusPolling,
+  useAiActivity,
+} from "@/lib/aiBusy";
 import { getAuthToken, getServerUrl } from "@/lib/meta";
 import type { CoachMessage } from "@/lib/sync/apiTypes";
 import { getStorageMode } from "@/lib/sync/outbox";
@@ -49,6 +62,17 @@ export type CoachClientFactory = (baseUrl: string) => ServerClient;
 /** The token is read from `meta` per request, so no address is hard-coded. */
 const defaultClientFactory: CoachClientFactory = (baseUrl) =>
   createServerClient({ baseUrl, getToken: getAuthToken });
+
+/** P4.1: the two sub-tabs inside the Coach tab. */
+type CoachTab = "coach" | "planner";
+
+const COACH_TAB_OPTIONS: ReadonlyArray<SegmentOption<CoachTab>> = [
+  { value: "coach", label: "Coach" },
+  { value: "planner", label: "Planner" },
+];
+
+/** Remembers the last sub-tab for this session only (brief P4.1). */
+const COACH_TAB_STORAGE_KEY = "peakhealth.coachTab";
 
 /** A loaded server feed, tagged with the address it came from. */
 interface Feed {
@@ -97,6 +121,7 @@ export function CoachScreen({
   // They stay in the History drawer, so clearing the view never loses one.
   const [archived, setArchived] = useState<SessionTurn[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [tab, setTab] = useState<CoachTab>("coach");
   const [question, setQuestion] = useState("");
   // The question that has been sent but has no answer yet, shown in the thread.
   const [pending, setPending] = useState<string | null>(null);
@@ -105,6 +130,8 @@ export function CoachScreen({
   // Set when the server rejects the token: the screen becomes the connect state.
   const [signedOut, setSignedOut] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  /** P4.0: stops the `409 ai_busy` poll. */
+  const stopPollRef = useRef<(() => void) | null>(null);
 
   const url = connection?.url ?? "";
   const connected =
@@ -113,12 +140,57 @@ export function CoachScreen({
     (connection.token ?? "").length > 0 &&
     !signedOut;
 
+  // P4.1: the Planner sub-tab is hidden when the server turns the feature off.
+  const plannerEnabled = usePlannerEnabled({ connected, url, createClient });
+  // P4.0: the one AI lock both sub-tabs obey.
+  const activity = useAiActivity();
+  const plannerBusy = activity !== null && activity.kind === "planner";
+
   // The factory is a test seam, not state: reading it through a ref keeps it
   // out of the effect's dependencies, so an inline arrow cannot refetch in a loop.
   const factoryRef = useRef(createClient);
   useEffect(() => {
     factoryRef.current = createClient;
   }, [createClient]);
+
+  // P4.1: the `/coach?tab=planner` deep link, then this session's last sub-tab.
+  // Read after mount (the route is prerendered) and applied in a microtask, so
+  // the effect body itself never sets state.
+  useEffect(() => {
+    if (!plannerEnabled) return;
+    void Promise.resolve().then(() => {
+      let wanted: string | null = null;
+      let remembered: string | null = null;
+      try {
+        wanted = new URLSearchParams(window.location.search).get("tab");
+        remembered = window.sessionStorage.getItem(COACH_TAB_STORAGE_KEY);
+      } catch {
+        // Storage or URL unreadable: stay on Coach.
+      }
+      if (wanted === "planner" || remembered === "planner") setTab("planner");
+    });
+  }, [plannerEnabled]);
+
+  // P4.0: a stored activity survives a reload, so ask the server once on mount
+  // and again when the app comes back to the foreground.
+  useEffect(() => {
+    if (!connected || !url) return;
+    const probe = () => factoryRef.current(url).aiStatus();
+    void reconcileAiActivity(probe);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void reconcileAiActivity(probe);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [connected, url]);
+
+  // P4.0: stop polling when the screen goes away.
+  useEffect(() => {
+    return () => {
+      stopPollRef.current?.();
+      stopPollRef.current = null;
+    };
+  }, []);
 
   // `GET /api/v1/coach/messages` once per mount and per address: it carries the
   // past questions the History drawer lists.
@@ -162,7 +234,8 @@ export function CoachScreen({
 
   const ask = async (raw: string) => {
     const text = raw.trim();
-    if (text.length === 0 || waiting || !url) return;
+    // P4.0: while the Planner holds the server's AI lock, Coach cannot submit.
+    if (text.length === 0 || waiting || !url || plannerBusy) return;
 
     // Sending must be visible immediately: the question moves into the thread
     // and the composer empties, rather than the draft sitting there through the
@@ -171,6 +244,7 @@ export function CoachScreen({
     setPending(text);
     setWaiting(true);
     setError(null);
+    const requestKey = beginAiActivity("coach").requestKey;
 
     // The coach should see the latest sets, so sync first — but a slow or
     // failed sync must not hold the question back (§5).
@@ -204,8 +278,17 @@ export function CoachScreen({
       }
       // A failure costs no typing: the question goes back into the composer.
       setQuestion(text);
+      if (failure instanceof ApiError && failure.kind === "ai_busy") {
+        // The Planner holds the lock: adopt it and wait until the server says free.
+        adoptAiActivity(failure.activeKind ?? "planner");
+        stopPollRef.current?.();
+        stopPollRef.current = startAiStatusPolling(() => factoryRef.current(url).aiStatus());
+        setError(null);
+        return;
+      }
       setError(failure instanceof ApiError ? failure.kind : "server");
     } finally {
+      endAiActivity(requestKey);
       setWaiting(false);
     }
   };
@@ -277,15 +360,36 @@ export function CoachScreen({
           onNewChat={startNewChat}
           onOpenHistory={() => setHistoryOpen(true)}
         />
-        <div className="pt-4">{body}</div>
-        <p className="mt-6 text-xs text-muted">{COACH_FOOTNOTE}</p>
+        <nav aria-label="Coach sections" className="pt-4">
+          <SegmentedControl
+            options={plannerEnabled ? COACH_TAB_OPTIONS : COACH_TAB_OPTIONS.slice(0, 1)}
+            selected={tab}
+            onSelect={(next) => {
+              setTab(next);
+              try {
+                window.sessionStorage.setItem(COACH_TAB_STORAGE_KEY, next);
+              } catch {
+                // A blocked sessionStorage only loses the remembered tab.
+              }
+            }}
+          />
+        </nav>
+        <div className="pt-4">
+          {tab === "coach" ? (
+            body
+          ) : (
+            <PlannerPanel connected={connected} url={url} createClient={createClient} />
+          )}
+        </div>
+        {tab === "coach" && <p className="mt-6 text-xs text-muted">{COACH_FOOTNOTE}</p>}
       </div>
 
-      {connected && (
+      {connected && tab === "coach" && (
         <AskBox
           value={question}
-          waiting={waiting}
+          waiting={waiting || plannerBusy}
           error={error}
+          notice={plannerBusy ? PLANNER_BUSY_NOTICE : null}
           onChange={setQuestion}
           onSend={() => void ask(question)}
         />
