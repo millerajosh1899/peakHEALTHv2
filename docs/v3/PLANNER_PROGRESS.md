@@ -176,3 +176,80 @@ git status server/ → empty
    check-in". It stands in for the server, so it was left as is; the app now
    ignores that row. Remove it with the server work if you prefer.
 5. No n8n daily workflow exists, so nothing to retire there.
+
+---
+
+## Phase P4 — App: request, preview, start workout
+
+**Status:** the app side is complete (P4.0–P4.5). It has **not** been tried end to
+end: `server/` does not have the planner endpoints yet. Josh builds those next,
+then we test on the phone.
+
+### What the app now does
+
+| Step | What was built |
+| :--- | :--- |
+| **P4.0** | `src/lib/aiBusy.ts`: one shared AI lock for both sub-tabs, mirrored to `sessionStorage`, stale after 120 s, reconciled with `GET /api/v1/coach/ai-status` on mount and on returning to the foreground, and polled every 5 s (max 2 min) after a `409`. Coach cannot submit while the Planner holds it, and the Planner cannot build while Coach holds it. |
+| **P4.1** | `CoachScreen` has two sub-tabs, **Coach** and **Planner**. Planner is hidden when `/api/v1/me` returns `features.planner: false`. The last sub-tab is remembered in `sessionStorage`, and `/coach/?tab=planner` opens the Planner. Deep links in this static export are read after mount, not during prerender. |
+| **P4.2** | `PlannerForm`: time chips 20/30/45/60/75/90 plus Other (15–120, default 45), focus, energy, a searchable Avoid list (exercises and 8 movement words), and a 200-character note. Build is disabled while busy, while the other tab holds the lock, and offline. The last request is remembered in `localStorage`. The draft plan is kept in Dexie's `meta` table, and the recent plans come from `GET /api/v1/coach/plans`. |
+| **P4.3** | `PlanPreview`: title, "44 of 45 min", source badge, warnings, collapsible *Why this plan*, superset brackets ("Superset A"), per-row load-source chip, sets and weight steppers, Details (why, load reason, last performance, "estimated" e1RM), Swap, Remove, Start, Rebuild, Discard. A swap asks `POST /api/v1/coach/plan/load` and falls back to **Pick weight** when that call fails. Start sends `{ status: 'started', workout_id }`; Discard sends `{ status: 'discarded' }`. |
+| **P4.4** | `startWorkoutFromPlan` creates a normal workout with `workouts.plan_id`, one `workout_exercises` row per exercise (superset members share an id), and one `sets` row per planned set: `completed: false`, `completed_at: null`, `target_reps_min`, `target_reps_max`, `reps` = the plan's minimum, weight in stored lbs, set type = the first type that counts for PRs. Sets with no plan show no target. The live SetRow now shows **Target 8–10 reps**. |
+| **P4.5** | Tests below. |
+
+### Files changed
+
+| Area | Files |
+| :--- | :--- |
+| Shared lock | `src/lib/aiBusy.ts` (**new**) |
+| API | `src/lib/sync/apiTypes.ts` (plan types, `features` on `ServerUser`), `src/lib/sync/serverClient.ts` (6 calls, 4 error kinds, server message preserved) |
+| Data | `src/lib/db-types.ts` (`plan_id`, `target_reps_*`), `src/lib/db.ts` (version 5 back-fills them) |
+| Workout | `src/features/workout/planStart.ts` (**new**), `repo.ts`, `sets-repo.ts`, `logic/prefill.ts` (`workingSetTypeId`), `components/SetRow.tsx`, `index.ts` |
+| Planner | `src/features/planner/**` (**new**): logic, components, draft, swap, feature gate, barrel |
+| Coach | `CoachScreen.tsx` (sub-tabs, lock, deep link), `AskBox.tsx` (busy notice) |
+
+### Checks (all run in this chat)
+
+```
+npm run lint      → exit 0
+npx tsc --noEmit  → exit 0
+npm test          → 49 files, 559 tests passed
+npm run build     → exit 0
+```
+
+New test files: `src/lib/aiBusy.test.ts`, `src/features/planner/logic/planner.test.ts`,
+`src/features/planner/components/PlannerPanel.test.tsx`,
+`src/features/workout/planStart.test.ts`,
+`src/features/coach/components/CoachTabs.test.tsx`.
+
+### What Josh must add (the app is waiting on these)
+
+1. The endpoints in the brief §3: `POST /api/v1/coach/plan`,
+   `POST /api/v1/coach/plan/load`, `GET /api/v1/coach/ai-status`,
+   `GET /api/v1/coach/plans`, `GET /api/v1/coach/plans/:id`,
+   `POST /api/v1/coach/plans/:id/status`.
+2. `features: { planner: boolean }` on `GET /api/v1/me`. The app hides the tab
+   only when this is **`false`**; a missing object shows the tab (so a server that
+   predates the flag still lets the athlete try it). A failed `me()` also hides it.
+3. `server/src/schema.ts`: `sets.target_reps_min`, `sets.target_reps_max`,
+   `workouts.plan_id`. Without them sync silently drops the values, exactly as
+   §9 of the discovery says.
+4. `409` with `{ error: 'ai_busy', activeKind, retryAfterSeconds }` from both
+   `/coach` and `/coach/plan`. The app maps the code `ai_busy`; today's
+   `429 busy` still reaches Coach as the old "still working" message.
+
+### Open points (recorded, not guessed)
+
+| # | Point | What the app does today |
+| :--- | :--- | :--- |
+| 1 | **Swap filter** (brief: "same movement pattern") | The app has no movement tag, so the sheet puts exercises that share a muscle group first, then the rest, each with its last-used date. A real pattern filter needs the tag from the engine. |
+| 2 | **`avoid` values** | Exercise **ids** plus 8 bare pattern words: push, pull, squat, hinge, lunge, carry, core, cardio. The contract has no enum, so this is the app's choice — confirm or name the words Josh expects. |
+| 3 | **Rest per block** | Shown as text next to the superset label ("120s rest after each round"). Not stored: `sets` has no rest column, and the rest timer is still an untethered stopwatch. |
+| 4 | **`LoadSuggestion[]` shape** | The app reads `exerciseId`, `sets`, `repMin`, `repMax`, `weight`, `weightUnit`, `loadSource`, `loadReason`; anything missing falls back to the current row / Pick weight. |
+| 5 | **Import / export** | The v2 JSON export schema does not know `plan_id` or the target columns, so they are dropped on export and import. Nothing breaks; say if you want them carried. |
+| 6 | **Recent plans** | Listed read-only (title, date, minutes, status, adherence when the server sends `completedSets`/`plannedSets`). Opening one is P5. |
+
+### Conflicts with the brief
+
+None. The one deviation is deliberate and small: the swap picker uses muscle
+groups instead of movement patterns, because the pattern tag does not exist in
+the app (open point 1).
