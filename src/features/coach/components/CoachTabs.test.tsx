@@ -20,13 +20,13 @@ vi.mock("next/navigation", () => ({
 const USER: ServerUser = { id: "user-1", username: "josh", displayName: "Josh" };
 const WELCOME = "What should we work on?";
 
-function fakeClient(features?: { planner?: boolean }): ServerClient {
+function fakeClient(): ServerClient {
   return {
     baseUrl: "https://server.test",
     health: vi.fn(),
     login: vi.fn(),
     logout: vi.fn(),
-    me: vi.fn(async () => ({ ...USER, ...(features ? { features } : {}) })),
+    me: vi.fn(async () => USER),
     push: vi.fn(),
     pull: vi.fn(),
     uploadAvatar: vi.fn(),
@@ -85,26 +85,19 @@ afterEach(() => {
 });
 
 describe("the Coach sub-tabs", () => {
-  it("hides the Planner sub-tab when features.planner is false", async () => {
+  it("shows the Planner sub-tab without asking the server for a flag", async () => {
     await connect();
-    renderScreen(fakeClient({ planner: false }));
-
-    await screen.findByText(WELCOME);
-    expect(screen.queryByRole("button", { name: "Planner" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Coach" })).toBeTruthy();
-  });
-
-  it("shows the Planner sub-tab when the flag is missing or true", async () => {
-    await connect();
-    renderScreen(fakeClient());
+    const client = fakeClient();
+    renderScreen(client);
 
     expect(await screen.findByRole("button", { name: "Planner" })).toBeTruthy();
+    expect(client.me).not.toHaveBeenCalled();
   });
 
   it("opens the Planner from the /coach?tab=planner deep link", async () => {
     await connect();
     window.history.replaceState({}, "", "/coach/?tab=planner");
-    renderScreen(fakeClient({ planner: true }));
+    renderScreen(fakeClient());
 
     expect(await screen.findByRole("button", { name: /Build plan/ })).toBeTruthy();
     expect(screen.queryByText(WELCOME)).toBeNull();
@@ -112,7 +105,7 @@ describe("the Coach sub-tabs", () => {
 
   it("remembers the last sub-tab for the session", async () => {
     await connect();
-    renderScreen(fakeClient({ planner: true }));
+    renderScreen(fakeClient());
 
     fireEvent.click(await screen.findByRole("button", { name: "Planner" }));
     expect(await screen.findByRole("button", { name: /Build plan/ })).toBeTruthy();
@@ -122,7 +115,7 @@ describe("the Coach sub-tabs", () => {
   it("blocks Coach while the Planner holds the AI lock", async () => {
     await connect();
     beginAiActivity("planner");
-    renderScreen(fakeClient({ planner: true }));
+    renderScreen(fakeClient());
 
     expect(await screen.findByText(PLANNER_BUSY_NOTICE)).toBeTruthy();
     expect(

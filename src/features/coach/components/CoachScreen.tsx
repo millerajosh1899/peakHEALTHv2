@@ -19,7 +19,7 @@ import {
   type SegmentOption,
 } from "@/components/ui/SegmentedControl";
 import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";
-import { PLANNER_BUSY_NOTICE, PlannerPanel, usePlannerEnabled } from "@/features/planner";
+import { PLANNER_BUSY_NOTICE, PlannerPanel } from "@/features/planner";
 import {
   adoptAiActivity,
   beginAiActivity,
@@ -140,8 +140,6 @@ export function CoachScreen({
     (connection.token ?? "").length > 0 &&
     !signedOut;
 
-  // P4.1: the Planner sub-tab is hidden when the server turns the feature off.
-  const plannerEnabled = usePlannerEnabled({ connected, url, createClient });
   // P4.0: the one AI lock both sub-tabs obey.
   const activity = useAiActivity();
   const plannerBusy = activity !== null && activity.kind === "planner";
@@ -157,7 +155,6 @@ export function CoachScreen({
   // Read after mount (the route is prerendered) and applied in a microtask, so
   // the effect body itself never sets state.
   useEffect(() => {
-    if (!plannerEnabled) return;
     void Promise.resolve().then(() => {
       let wanted: string | null = null;
       let remembered: string | null = null;
@@ -169,7 +166,7 @@ export function CoachScreen({
       }
       if (wanted === "planner" || remembered === "planner") setTab("planner");
     });
-  }, [plannerEnabled]);
+  }, []);
 
   // P4.0: a stored activity survives a reload, so ask the server once on mount
   // and again when the app comes back to the foreground.
@@ -362,7 +359,7 @@ export function CoachScreen({
         />
         <nav aria-label="Coach sections" className="pt-4">
           <SegmentedControl
-            options={plannerEnabled ? COACH_TAB_OPTIONS : COACH_TAB_OPTIONS.slice(0, 1)}
+            options={COACH_TAB_OPTIONS}
             selected={tab}
             onSelect={(next) => {
               setTab(next);

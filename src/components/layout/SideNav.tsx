@@ -9,8 +9,8 @@ import { isActiveRoute, visibleNavItems } from "./nav-items";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
+import { useCoachEnabled } from "@/features/appearance/coachSwitch";
 import { cn } from "@/lib/cn";
-import { useServerConnected } from "@/lib/sync/useSync";
 import { useLocalStorageFlag } from "@/lib/use-local-storage-flag";
 
 const COLLAPSED_KEY = "peakhealth.navCollapsed";
@@ -24,8 +24,8 @@ export function SideNav() {
   const pathname = usePathname();
   const profile = useProfile();
   const [collapsed, setCollapsed] = useLocalStorageFlag(COLLAPSED_KEY);
-  const signedIn = useServerConnected();
-  const items = visibleNavItems(signedIn);
+  const coachEnabled = useCoachEnabled();
+  const items = visibleNavItems(coachEnabled);
 
   const toggle = () => setCollapsed(!collapsed);
 

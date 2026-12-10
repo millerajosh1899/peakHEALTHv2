@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { ActiveWorkoutPill } from "./ActiveWorkoutPill";
 import { isActiveRoute, visibleNavItems } from "./nav-items";
 import { cn } from "@/lib/cn";
-import { useServerConnected } from "@/lib/sync/useSync";
+import { useCoachEnabled } from "@/features/appearance/coachSwitch";
 
 /**
  * §6: the fixed bottom bar, which is the mobile default.
@@ -14,8 +14,8 @@ import { useServerConnected } from "@/lib/sync/useSync";
  */
 export function BottomBar() {
   const pathname = usePathname();
-  const signedIn = useServerConnected();
-  const items = visibleNavItems(signedIn);
+  const coachEnabled = useCoachEnabled();
+  const items = visibleNavItems(coachEnabled);
 
   return (
     // Translucent --surface-1 with a top border (§2). `backdrop-blur-sm` is the

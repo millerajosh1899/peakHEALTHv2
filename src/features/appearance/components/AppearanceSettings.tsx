@@ -2,7 +2,9 @@
 
 import { Check } from "lucide-react";
 import { useProfile } from "@/features/profile";
+import { Switch } from "@/components/ui/Switch";
 import { setAccent, setNavOrientation, setThemeMode, setWeightUnit } from "../repo";
+import { setCoachEnabled, useCoachEnabled } from "../coachSwitch";
 import {
   ACCENT_PRESETS,
   NAV_ORIENTATIONS,
@@ -36,6 +38,7 @@ const NAV_LABELS: Record<NavOrientation, string> = {
  */
 export function AppearanceSettings() {
   const profile = useProfile();
+  const coachEnabled = useCoachEnabled();
 
   return (
     <div className="space-y-6">
@@ -61,6 +64,23 @@ export function AppearanceSettings() {
           Side rail is the default on wide screens until you choose.
         </p>
         <OrientationPreview orientation={profile?.nav_orientation} />
+      </fieldset>
+
+      <fieldset>
+        <legend className="text-xs font-medium text-muted">Coach and Planner</legend>
+        <div className="mt-2 flex items-center justify-between gap-3">
+          <label htmlFor="coach-enabled" className="text-sm">
+            Show Coach and Planner
+          </label>
+          <Switch
+            id="coach-enabled"
+            checked={coachEnabled}
+            onCheckedChange={(value) => void setCoachEnabled(value)}
+          />
+        </div>
+        <p className="mt-1 text-xs text-muted">
+          Coach and the workout planner need your server. Turn this off to hide their tab.
+        </p>
       </fieldset>
 
       <fieldset>

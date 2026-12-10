@@ -43,6 +43,8 @@ export const META_KEYS = {
   lastSyncAt: "lastSyncAt",
   /** `'1'` while a device that used the old cloud sync still needs its server. */
   needsServerSetup: "needsServerSetup",
+  /** `'0'` once the user turns Coach and Planner off in Appearance (§7.9). */
+  coachEnabled: "coachEnabled",
 } as const;
 
 /** A row the server refused, kept so the user can see what did not sync. */
@@ -140,4 +142,18 @@ export async function needsServerSetup(): Promise<boolean> {
 
 export async function clearNeedsServerSetup(): Promise<void> {
   await deleteMeta(META_KEYS.needsServerSetup);
+}
+
+/**
+ * Coach and Planner are available unless the user turned them off (§7.9).
+ *
+ * The switch is local to this device, like the nav orientation pin: it is a
+ * display choice, and a synced profile column would need a server change.
+ */
+export async function getCoachEnabled(): Promise<boolean> {
+  return (await getMeta(META_KEYS.coachEnabled)) !== "0";
+}
+
+export async function setCoachEnabled(enabled: boolean): Promise<void> {
+  await setMeta(META_KEYS.coachEnabled, enabled ? "1" : "0");
 }

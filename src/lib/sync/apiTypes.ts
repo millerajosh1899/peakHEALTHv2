@@ -49,23 +49,11 @@ export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 export const AVATAR_CONTENT_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export type AvatarContentType = (typeof AVATAR_CONTENT_TYPES)[number];
 
-/**
- * Feature switches the server can return on `GET /api/v1/me` (planner P4.1).
- *
- * `planner: false` hides the Planner sub-tab. A missing object means the server
- * has not shipped the flag yet, and the sub-tab is treated as available.
- */
-export interface ServerFeatures {
-  planner?: boolean;
-}
-
 /** The user object the server returns for sign-in and `GET /api/v1/me`. */
 export interface ServerUser {
   id: string;
   username: string;
   displayName: string;
-  /** Planner P4.1 feature switches; absent on a server that predates them. */
-  features?: ServerFeatures;
 }
 
 /** `GET /healthz` (no auth). */

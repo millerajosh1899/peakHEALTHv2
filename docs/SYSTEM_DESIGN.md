@@ -552,12 +552,12 @@ plain data, with no React and no database access.
 
 ## 13. Coach screen
 
-Route `/coach`, a nav item between History and Analytics. The tab is only
-shown while this device is signed in (`useServerConnected()` in
-`src/lib/sync/useSync.ts`, which reads `readConnectionStatus()`): without a
-connection the screen can only show its not-connected state, so the nav does not
-offer it. The route itself stays reachable and shows that state. The whole
-feature lives in `src/features/coach/`:
+Route `/coach`, a nav item between History and Analytics. The tab is always
+available: without a server it opens on its not-connected state, which points at
+Settings. To hide it, the user turns **Coach and Planner** off in Settings →
+Appearance; that switch is per device and lives in `meta`
+(`src/features/appearance/coachSwitch.ts`). The whole feature lives in
+`src/features/coach/`:
 
 - `logic/conversation.ts` — every user-facing string (`NOT_CONNECTED_MESSAGE`,
   `THINKING_MESSAGE`, the footer note and the failure copy), `buildHistory` (the

@@ -4,8 +4,7 @@
  * The feature is self-contained: the request form, the preview, the swap picker
  * and the draft. The workout it starts is created by `@/features/workout`.
  */
-export { PlannerPanel } from "./components/PlannerPanel";
-export { usePlannerEnabled, type PlannerClientFactory } from "./usePlannerEnabled";
+export { PlannerPanel, type PlannerClientFactory } from "./components/PlannerPanel";
 export {
   COACH_BUSY_NOTICE,
   PLANNER_BUSY_NOTICE,

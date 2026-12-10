@@ -72,7 +72,7 @@ export default function SettingsPage() {
           id="appearance"
           icon={Palette}
           title="Appearance"
-          description="Theme, accent color, menu orientation and weight unit"
+          description="Theme, accent color, menu orientation, weight unit and the Coach switch"
         >
           <AppearanceSettings />
         </SettingsSection>

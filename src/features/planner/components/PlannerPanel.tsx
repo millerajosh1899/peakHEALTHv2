@@ -16,12 +16,11 @@ import {
   startAiStatusPolling,
   useAiActivity,
 } from "@/lib/aiBusy";
-import { ApiError } from "@/lib/sync/serverClient";
+import { ApiError, type ServerClient } from "@/lib/sync/serverClient";
 import type { Plan, PlanRequest, PlanSummary } from "@/lib/sync/apiTypes";
 import { NOT_CONNECTED_MESSAGE } from "@/features/coach/logic/conversation";
 import { clearPlannerDraft, loadPlannerDraft, savePlannerDraft } from "../draft";
 import { listPlannerExercises, type SwapCandidate } from "../swap";
-import type { PlannerClientFactory } from "../usePlannerEnabled";
 import { PlanPreview } from "./PlanPreview";
 import { PlannerForm } from "./PlannerForm";
 import { RecentPlans } from "./RecentPlans";
@@ -42,6 +41,9 @@ import {
   writeLastRequest,
 } from "../logic/request";
 
+/** Tests pass a fake; the app uses the real client with `meta`'s token. */
+export type PlannerClientFactory = (baseUrl: string) => ServerClient;
+
 /**
  * P4.2/P4.3/P4.4: the Planner sub-tab.
  *
@@ -49,8 +51,8 @@ import {
  * turns a plan into a workout. The shared AI lock lives in `@/lib/aiBusy`, so
  * Coach and Planner cannot both hold the server's one request.
  *
- * The Planner's feature gate (`features.planner`) is read by CoachScreen, which
- * hides this sub-tab when the server turns it off.
+ * The sub-tab is always built; the user hides Coach and Planner with the switch
+ * in Settings -> Appearance.
  */
 export function PlannerPanel({
   connected,

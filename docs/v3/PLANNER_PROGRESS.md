@@ -59,7 +59,7 @@ None. P0 is observation only. The three recommendations in
 | 1 | Branch `feature/workout-planner` from `master` | Josh asked for `v4-planner`; it exists on `origin` at `507cc64` and is used here |
 | 2 | Merge or drop `ui/coach-redesign` before P4 | No such branch; `origin` has `ui-redesign`. `v4-planner` already contains the coach redesign commits |
 | 3 | `409 ai_busy` from `POST /api/v1/coach` | Today it is `429 busy` |
-| 4 | `features.planner` read at startup | No endpoint returns features; `GET /api/v1/me` returns `ServerUser` only |
+| 4 | `features.planner` read at startup | **Dropped** 10 Dec 2026: the user switch replaced it (see *Change of contract*) |
 
 ### Verification
 
@@ -190,7 +190,7 @@ then we test on the phone.
 | Step | What was built |
 | :--- | :--- |
 | **P4.0** | `src/lib/aiBusy.ts`: one shared AI lock for both sub-tabs, mirrored to `sessionStorage`, stale after 120 s, reconciled with `GET /api/v1/coach/ai-status` on mount and on returning to the foreground, and polled every 5 s (max 2 min) after a `409`. Coach cannot submit while the Planner holds it, and the Planner cannot build while Coach holds it. |
-| **P4.1** | `CoachScreen` has two sub-tabs, **Coach** and **Planner**. Planner is hidden when `/api/v1/me` returns `features.planner: false`. The last sub-tab is remembered in `sessionStorage`, and `/coach/?tab=planner` opens the Planner. Deep links in this static export are read after mount, not during prerender. |
+| **P4.1** | `CoachScreen` has two sub-tabs, **Coach** and **Planner**, always shown. The last sub-tab is remembered in `sessionStorage`, and `/coach/?tab=planner` opens the Planner. Deep links in this static export are read after mount, not during prerender. |
 | **P4.2** | `PlannerForm`: time chips 20/30/45/60/75/90 plus Other (15–120, default 45), focus, energy, a searchable Avoid list (exercises and 8 movement words), and a 200-character note. Build is disabled while busy, while the other tab holds the lock, and offline. The last request is remembered in `localStorage`. The draft plan is kept in Dexie's `meta` table, and the recent plans come from `GET /api/v1/coach/plans`. |
 | **P4.3** | `PlanPreview`: title, "44 of 45 min", source badge, warnings, collapsible *Why this plan*, superset brackets ("Superset A"), per-row load-source chip, sets and weight steppers, Details (why, load reason, last performance, "estimated" e1RM), Swap, Remove, Start, Rebuild, Discard. A swap asks `POST /api/v1/coach/plan/load` and falls back to **Pick weight** when that call fails. Start sends `{ status: 'started', workout_id }`; Discard sends `{ status: 'discarded' }`. |
 | **P4.4** | `startWorkoutFromPlan` creates a normal workout with `workouts.plan_id`, one `workout_exercises` row per exercise (superset members share an id), and one `sets` row per planned set: `completed: false`, `completed_at: null`, `target_reps_min`, `target_reps_max`, `reps` = the plan's minimum, weight in stored lbs, set type = the first type that counts for PRs. Sets with no plan show no target. The live SetRow now shows **Target 8–10 reps**. |
@@ -227,9 +227,9 @@ New test files: `src/lib/aiBusy.test.ts`, `src/features/planner/logic/planner.te
    `POST /api/v1/coach/plan/load`, `GET /api/v1/coach/ai-status`,
    `GET /api/v1/coach/plans`, `GET /api/v1/coach/plans/:id`,
    `POST /api/v1/coach/plans/:id/status`.
-2. `features: { planner: boolean }` on `GET /api/v1/me`. The app hides the tab
-   only when this is **`false`**; a missing object shows the tab (so a server that
-   predates the flag still lets the athlete try it). A failed `me()` also hides it.
+2. ~~`features: { planner: boolean }` on `GET /api/v1/me`.~~ **Not needed any
+   more** — Josh replaced the server flag with the local switch (see *Change of
+   contract* below).
 3. `server/src/schema.ts`: `sets.target_reps_min`, `sets.target_reps_max`,
    `workouts.plan_id`. Without them sync silently drops the values, exactly as
    §9 of the discovery says.
@@ -253,3 +253,26 @@ New test files: `src/lib/aiBusy.test.ts`, `src/features/planner/logic/planner.te
 None. The one deviation is deliberate and small: the swap picker uses muscle
 groups instead of movement patterns, because the pattern tag does not exist in
 the app (open point 1).
+
+---
+
+## Change of contract — the user switches Coach and Planner (10 Dec 2026)
+
+Josh replaced the server feature flag with a user switch:
+
+> "have it always available, but put a switch in settings/appearance that allows
+> you to turn on or off coach / planner."
+
+| Area | Change |
+| :--- | :--- |
+| Gate | `usePlannerEnabled` and `ServerFeatures` are gone. `GET /api/v1/me` no longer needs `features`; the app does not call `me()` for a flag. |
+| Nav | Coach is always listed (`visibleNavItems(coachEnabled)`), signed in or not. Without a server the screen shows its not-connected state instead of the tab disappearing. |
+| Switch | Settings → Appearance → **Coach and Planner** (`components/ui/Switch`). The value is `meta.coachEnabled` (`'1'`/`'0'`), on by default. |
+| Tests | `CoachTabs.test.tsx` asserts the sub-tab shows and `me()` is not called; new `nav-items.test.ts` and `AppearanceSettings.test.tsx`. |
+
+This deviates from brief items 7 and 10 and from §P4.1 ("hide the Planner sub-tab
+when `features.planner` is `false`"). There is no server flag; Josh's call.
+
+**Decision:** the switch is **per device**, in `meta`, like the nav orientation
+pin. A synced `profiles` column would need a change in `server/`, and the switch
+is a display choice, not data.
