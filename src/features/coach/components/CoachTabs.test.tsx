@@ -112,6 +112,23 @@ describe("the Coach sub-tabs", () => {
     expect(window.sessionStorage.getItem("peakhealth.coachTab")).toBe("planner");
   });
 
+  it("offers a plan chip that opens the Planner pre-filled, without sending", async () => {
+    await connect();
+    const client = fakeClient();
+    renderScreen(client);
+
+    const box = await screen.findByLabelText("Question");
+    fireEvent.change(box, { target: { value: "plan me 40 minutes" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Build a 40-min plan" }));
+
+    expect(await screen.findByLabelText("Minutes")).toBeTruthy();
+    expect((screen.getByLabelText("Minutes") as HTMLInputElement).value).toBe("40");
+    expect(JSON.parse(window.localStorage.getItem("peakhealth.planner.lastRequest") ?? "{}")).toMatchObject(
+      { minutes: 40 },
+    );
+    expect(client.askCoach).not.toHaveBeenCalled();
+  });
+
   it("blocks Coach while the Planner holds the AI lock", async () => {
     await connect();
     beginAiActivity("planner");

@@ -143,10 +143,3 @@ export function writeLastRequest(request: PlanRequest, storage?: Storage): void 
     // A full or blocked storage only loses the convenience, not the plan.
   }
 }
-
-/** "45 min · Auto · Normal energy" for the preview header. */
-export function requestSummary(request: PlanRequest): string {
-  const focus = FOCUS_OPTIONS.find((option) => option.value === request.focus)?.label ?? "Auto";
-  const energy = ENERGY_OPTIONS.find((option) => option.value === request.energy)?.label ?? "Normal";
-  return `${request.minutes} min · ${focus} · ${energy} energy`;
-}

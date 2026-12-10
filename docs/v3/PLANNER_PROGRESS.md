@@ -7,6 +7,10 @@
 `feature/workout-planner`, per Josh's instruction)
 **Brief:** `docs/v3/PLANNER_BRIEF.md` v1.3
 
+**Status:** the app side is complete (P0 → P5). **Ready for Josh's merge & phone
+check.** The app has not been tried against a real planner API: `server/` does
+not have the six endpoints yet.
+
 ---
 
 ## Phase P0 — Discovery
@@ -276,3 +280,53 @@ when `features.planner` is `false`"). There is no server flag; Josh's call.
 **Decision:** the switch is **per device**, in `meta`, like the nav orientation
 pin. A synced `profiles` column would need a change in `server/`, and the switch
 is a display choice, not data.
+
+---
+
+## Phase P5 — Feedback loop, chat entry, docs
+
+**Status:** complete. App side only; `server/` untouched.
+
+| Item | What was built |
+| :--- | :--- |
+| **P5.1 Planned vs. actual** | `src/features/planner/completePlan.ts`: when a workout that has `plan_id` is finished (live screen, **Finish**), it sends `POST /api/v1/coach/plans/:id/status` `{ status: 'completed' }`. Fire-and-forget with one retry; nothing is sent on a local-only device. It never delays the summary screen. |
+| **P5.2 Adherence** | Already done in P4: `RecentPlans` shows "12 of 15 sets done" via `adherenceLabel` when the server sends `completedSets` and `plannedSets`. The app still computes nothing. |
+| **P5.3 Chat entry** | `src/features/planner/logic/planIntent.ts` finds the minutes in a message that says "plan" and gives a length (15–120 min; hours are converted). The composer then shows **Build a 40-min plan**. Picking it writes the minutes into the remembered request and opens the Planner with them chosen. It never sends the question and never builds on its own. |
+| **P5.4 Docs** | `docs/v3/PLANNER.md`: app flow, planned sets, server calls and their fallbacks, shared AI-busy behaviour, chat shortcut, checks. |
+| **P5.5 Final pass** | Removed the unused `requestSummary` helper and its barrel export. Searched the planner and coach modules for exports with no importer; nothing else was dead. |
+
+### Files changed
+
+| Area | Files |
+| :--- | :--- |
+| Plan status | `src/features/planner/completePlan.ts` (**new**) + `completePlan.test.ts` (**new**), `src/app/workout/live/page.tsx` (Finish imports it by path, so the Planner components stay out of that bundle) |
+| Chat chip | `src/features/planner/logic/planIntent.ts` (**new**) + `planIntent.test.ts` (**new**), `src/features/coach/components/AskBox.tsx` (suggestion prop), `CoachScreen.tsx` (chip, `selectTab`), `CoachTabs.test.tsx` |
+| Clean-up | `src/features/planner/logic/request.ts`, `src/features/planner/index.ts` |
+| Docs | `docs/v3/PLANNER.md` (**new**), this file |
+
+### Checks (run in this chat)
+
+```
+npm run lint      → exit 0
+npx tsc --noEmit  → exit 0
+npm test          → 53 files, 574 tests passed
+npm run build     → exit 0
+```
+
+### Not checked by hand
+
+- The chat chip and the completion call were not seen in a browser: the preview
+  does not hydrate React in this VM, and `server/` has no planner endpoints to
+  answer either call. Both are covered by tests against a fake client only.
+- `POST /api/v1/coach/plans/:id/status` with `{ status: 'completed' }` is still
+  the one endpoint Josh must accept for this phase; the body is already the
+  brief's shape.
+
+### Still open (unchanged from P4)
+
+Swap filter, `avoid` words, rest per block, `LoadSuggestion[]` shape, import and
+export of the new fields, and opening an old plan from the recent list.
+
+---
+
+**Ready for Josh's merge & phone check.**

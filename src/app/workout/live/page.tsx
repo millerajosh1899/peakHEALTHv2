@@ -27,6 +27,7 @@ import { ExerciseCard } from "@/features/workout/components/ExerciseCard";
 import { LiveWorkoutHeader } from "@/features/workout/components/LiveWorkoutHeader";
 import { PauseSheet } from "@/features/workout/components/PauseSheet";
 import { SupersetSheet } from "@/features/workout/components/SupersetSheet";
+import { markPlanCompleted } from "@/features/planner/completePlan";
 import { defaultSetTypeId, pickFirstSetOfExercise, resolvePrefill } from "@/features/workout/logic/prefill";
 import { computeSetTotals } from "@/features/workout/logic/totals";
 import {
@@ -369,8 +370,12 @@ export default function LiveWorkoutPage() {
     setLeaving(true);
     setPauseOpen(false);
     const id = workout.id;
+    const planId = workout.plan_id ?? null;
     const exerciseIds = links.map((link) => link.exercise_id);
     await finishWorkout(id);
+    // P5.1: the plan's workout is done, so the server can close the plan. The
+    // call is fire-and-forget and must not delay the summary.
+    if (planId) void markPlanCompleted(planId);
     // Navigate immediately; PR-11 rebuilds the boards in the background.
     router.push(`/workout/summary/?id=${id}`);
     await rebuildBoardsForExercises(exerciseIds);

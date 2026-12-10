@@ -1,6 +1,6 @@
 "use client";
 
-import { Send } from "lucide-react";
+import { Send, Sparkles } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Input";
@@ -21,6 +21,7 @@ export function AskBox({
   waiting,
   error,
   notice = null,
+  suggestion = null,
   onChange,
   onSend,
 }: {
@@ -30,6 +31,8 @@ export function AskBox({
   error: ApiErrorKind | null;
   /** One line above the composer, e.g. the Planner holding the AI lock. */
   notice?: string | null;
+  /** P5.3: a chip above the composer; picking it never sends the question. */
+  suggestion?: { label: string; onPick: () => void } | null;
   onChange: (value: string) => void;
   onSend: () => void;
 }) {
@@ -54,6 +57,16 @@ export function AskBox({
   return (
     <div className="dock-above-nav sticky z-30 border-t border-hairline bg-bg/95 px-4 pb-3 pt-3 backdrop-blur">
       <div className="mx-auto w-full max-w-5xl space-y-2">
+        {suggestion && (
+          <button
+            type="button"
+            onClick={suggestion.onPick}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-accent/40 bg-accent-soft px-3 text-xs font-medium text-accent hover:border-accent"
+          >
+            <Sparkles aria-hidden className="h-3.5 w-3.5" />
+            {suggestion.label}
+          </button>
+        )}
         {notice && <p className="text-xs text-muted">{notice}</p>}
         <label htmlFor="coach-question" className="sr-only">
           Question

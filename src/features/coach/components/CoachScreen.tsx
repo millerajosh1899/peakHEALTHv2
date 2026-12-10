@@ -19,7 +19,13 @@ import {
   type SegmentOption,
 } from "@/components/ui/SegmentedControl";
 import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";
-import { PLANNER_BUSY_NOTICE, PlannerPanel } from "@/features/planner";
+import {
+  PLANNER_BUSY_NOTICE,
+  PlannerPanel,
+  readLastRequest,
+  writeLastRequest,
+} from "@/features/planner";
+import { planMinutesFromText, planSuggestionLabel } from "@/features/planner/logic/planIntent";
 import {
   adoptAiActivity,
   beginAiActivity,
@@ -212,6 +218,20 @@ export function CoachScreen({
     };
   }, [connected, url]);
 
+  /** P4.1: switch sub-tab and remember it for this session. */
+  const selectTab = (next: CoachTab) => {
+    setTab(next);
+    try {
+      window.sessionStorage.setItem(COACH_TAB_STORAGE_KEY, next);
+    } catch {
+      // A blocked sessionStorage only loses the remembered tab.
+    }
+  };
+
+  // P5.3: "plan me 40 minutes" offers a chip. Picking it only opens the Planner
+  // with the minutes chosen; nothing is sent to the coach or the planner.
+  const planMinutes = useMemo(() => planMinutesFromText(question), [question]);
+
   const messages = connected && feed?.url === url ? feed.messages : null;
   const items = useMemo(
     () => historyItems(messages ?? [], [...archived, ...turns]),
@@ -361,14 +381,7 @@ export function CoachScreen({
           <SegmentedControl
             options={COACH_TAB_OPTIONS}
             selected={tab}
-            onSelect={(next) => {
-              setTab(next);
-              try {
-                window.sessionStorage.setItem(COACH_TAB_STORAGE_KEY, next);
-              } catch {
-                // A blocked sessionStorage only loses the remembered tab.
-              }
-            }}
+            onSelect={selectTab}
           />
         </nav>
         <div className="pt-4">
@@ -387,6 +400,17 @@ export function CoachScreen({
           waiting={waiting || plannerBusy}
           error={error}
           notice={plannerBusy ? PLANNER_BUSY_NOTICE : null}
+          suggestion={
+            planMinutes !== null && !waiting
+              ? {
+                  label: planSuggestionLabel(planMinutes),
+                  onPick: () => {
+                    writeLastRequest({ ...readLastRequest(), minutes: planMinutes });
+                    selectTab("planner");
+                  },
+                }
+              : null
+          }
           onChange={setQuestion}
           onSend={() => void ask(question)}
         />

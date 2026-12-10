@@ -19,7 +19,6 @@ export {
   MOVEMENT_PATTERNS,
   readLastRequest,
   requestForSubmit,
-  requestSummary,
   sanitiseRequest,
   writeLastRequest,
 } from "./logic/request";
