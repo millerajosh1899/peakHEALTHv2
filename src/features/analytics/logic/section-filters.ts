@@ -4,18 +4,26 @@
  * Pure: the caller supplies today's local day key, so nothing here reads a clock.
  */
 import { EMPTY_ANALYTICS_FILTERS, type AnalyticsFilters } from "./flatten";
-import { presetRange } from "./date-range";
+import { presetRange, type DayRange } from "./date-range";
 import type { SectionState } from "../useSectionState";
+
+/**
+ * The day range a section's filters describe.
+ *
+ * "Custom" uses the explicit bounds; every preset resolves from today. Shared
+ * with the body-weight dashboards, which filter body_weights rather than sets.
+ */
+export function sectionRange(state: SectionState, today: string): DayRange {
+  return state.preset === "Custom"
+    ? { from: state.from, to: state.to }
+    : presetRange(state.preset, today);
+}
 
 export function toAnalyticsFilters(
   state: SectionState,
   today: string,
 ): AnalyticsFilters {
-  // "Custom" uses the explicit bounds; every preset resolves from today.
-  const range =
-    state.preset === "Custom"
-      ? { from: state.from, to: state.to }
-      : presetRange(state.preset, today);
+  const range = sectionRange(state, today);
 
   return {
     ...EMPTY_ANALYTICS_FILTERS,

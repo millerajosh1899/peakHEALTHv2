@@ -6,9 +6,9 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { AnalyticsSection } from "./AnalyticsSection";
 import { useSectionState } from "../useSectionState";
 import { cardioByPeriod, equipmentUsage, trainingLoad } from "../logic/aggregations-load";
-import { buildBodyWeightSeries } from "../logic/body-weight";
+import { bodyWeightPointsInRange, buildBodyWeightSeries } from "../logic/body-weight";
 import { flattenSets, NO_FACTS } from "../logic/flatten";
-import { toAnalyticsFilters } from "../logic/section-filters";
+import { sectionRange, toAnalyticsFilters } from "../logic/section-filters";
 import type { SectionProps } from "./sections-a";
 
 /** See sections-a: chart panels (recharts) load on first expand, not upfront. */
@@ -137,32 +137,26 @@ export function CardioSection({ snapshot, options, names, today }: SectionProps)
   );
 }
 
-/** A8 Body Weight Trend. */
-export function BodyWeightSection({ options, unit, bodyWeights }: SectionProps) {
+/** A8 Body Weight Trend. Open by default: it is the only dashboard on its tab. */
+export function BodyWeightSection({ options, unit, bodyWeights, today }: SectionProps) {
   const [state, setState] = useSectionState("a8");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
 
-  // §7.8 A8: a date range only — body weight is not a training metric.
+  // §7.8 A8: a date range and the actual/average choice — body weight is not a
+  // training metric, so no gym, split or set-type filter applies.
   const points = useMemo(() => {
     if (!open) return [];
-
-    const inRange = bodyWeights.filter((entry) => {
-      const day = entry.measuredAt.slice(0, 10);
-      if (state.preset === "Custom") {
-        if (state.from && day < state.from) return false;
-        if (state.to && day > state.to) return false;
-        return true;
-      }
-      return true;
-    });
-    return buildBodyWeightSeries(inRange);
-  }, [open, bodyWeights, state.preset, state.from, state.to]);
+    return bodyWeightPointsInRange(
+      buildBodyWeightSeries(bodyWeights),
+      sectionRange(state, today),
+    );
+  }, [open, bodyWeights, state, today]);
 
   return (
     <AnalyticsSection
       id="a8"
       title="Body Weight Trend"
-      description="Raw entries with a 7-day rolling average"
+      description="Actual weigh-ins or the 7-day rolling average"
       filters={["date"]}
       options={options}
       state={state}
@@ -170,7 +164,13 @@ export function BodyWeightSection({ options, unit, bodyWeights }: SectionProps) 
       open={open}
       onOpenChange={setOpen}
     >
-      <BodyWeightPanel points={points} view={state.view} unit={unit} />
+      <BodyWeightPanel
+        points={points}
+        view={state.view}
+        unit={unit}
+        mode={state.bodyWeightMode}
+        onModeChange={(bodyWeightMode) => setState({ bodyWeightMode })}
+      />
     </AnalyticsSection>
   );
 }

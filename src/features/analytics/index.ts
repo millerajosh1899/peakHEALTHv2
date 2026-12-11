@@ -2,7 +2,7 @@ export * from "./repo";
 export { AnalyticsContent } from "./components/AnalyticsContent";
 export { AnalyticsSection } from "./components/AnalyticsSection";
 export { useSectionState, type SectionState } from "./useSectionState";
-export { toAnalyticsFilters } from "./logic/section-filters";
+export { sectionRange, toAnalyticsFilters } from "./logic/section-filters";
 export {
   EMPTY_ANALYTICS_FILTERS,
   flattenSets,
@@ -21,9 +21,12 @@ export {
   type RangePreset,
 } from "./logic/date-range";
 export {
+  BODY_WEIGHT_MODE_OPTIONS,
+  bodyWeightPointsInRange,
   buildBodyWeightSeries,
   changeFromSevenDaysAgo,
   latestPoint,
+  type BodyWeightMode,
   type BodyWeightPoint,
 } from "./logic/body-weight";
 export {

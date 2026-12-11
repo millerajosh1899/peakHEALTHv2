@@ -12,6 +12,7 @@ import { flattenSets, type SetFact } from "../logic/flatten";
 import { toAnalyticsFilters } from "../logic/section-filters";
 import { useSectionState } from "../useSectionState";
 import { AnalyticsKpis } from "./AnalyticsKpis";
+import { BodyWeightTrendCard } from "./BodyWeightTrendCard";
 import { GlobalFilterBar } from "./GlobalFilterBar";
 import {
   ExerciseProgressSection,
@@ -27,13 +28,14 @@ import {
   TrainingLoadSection,
 } from "./sections-b";
 
-type AnalyticsTab = "overview" | "exercise" | "muscles" | "workouts";
+type AnalyticsTab = "overview" | "exercise" | "muscles" | "workouts" | "bodyweight";
 
 const TABS: ReadonlyArray<{ id: AnalyticsTab; label: string }> = [
   { id: "overview", label: "Overview" },
   { id: "exercise", label: "Exercise" },
   { id: "muscles", label: "Muscle Groups" },
   { id: "workouts", label: "Workouts" },
+  { id: "bodyweight", label: "Body Weight" },
 ];
 
 /**
@@ -87,12 +89,14 @@ export function AnalyticsContent() {
   const hasAnyWorkout = props.snapshot.workouts.some(
     (workout) => workout.deleted_at === null && workout.status === "completed",
   );
+  // Body weight stands on its own: weigh-ins alone are enough to show a trend.
+  const hasAnyData = hasAnyWorkout || props.bodyWeights.length > 0;
 
-  if (!hasAnyWorkout) {
+  if (!hasAnyData) {
     return (
       <EmptyState
         title="Nothing to analyse yet"
-        description="Finish a workout and these dashboards will fill in automatically."
+        description="Finish a workout or log your weight and these dashboards will fill in automatically."
       />
     );
   }
@@ -114,6 +118,7 @@ export function AnalyticsContent() {
             unit={unit}
             filters={globalFilters}
           />
+          <BodyWeightTrendCard bodyWeights={props.bodyWeights} unit={unit} today={today} />
         </>
       )}
 
@@ -136,9 +141,10 @@ export function AnalyticsContent() {
           <WorkoutMetricsSection {...props} />
           <TrainingLoadSection {...props} />
           <CardioSection {...props} />
-          <BodyWeightSection {...props} />
         </>
       )}
+
+      {tab === "bodyweight" && <BodyWeightSection {...props} />}
     </div>
   );
 }

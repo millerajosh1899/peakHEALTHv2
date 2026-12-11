@@ -9,6 +9,7 @@
  * a gap does not drag the average toward zero.
  */
 import { localDayKey, parseDayKey, subtractDays } from "@/lib/dates";
+import type { DayRange } from "./date-range";
 import { round2 } from "./flatten";
 
 export interface BodyWeightEntry {
@@ -26,6 +27,17 @@ export interface BodyWeightPoint {
   /** How many entries were averaged for `weight`. */
   entries: number;
 }
+
+/** What the trend chart draws: the weigh-ins themselves, or their rolling mean. */
+export type BodyWeightMode = "actual" | "average";
+
+export const BODY_WEIGHT_MODE_OPTIONS: ReadonlyArray<{
+  value: BodyWeightMode;
+  label: string;
+}> = [
+  { value: "actual", label: "Actual" },
+  { value: "average", label: "7-day average" },
+];
 
 const dayKey = (iso: string) => localDayKey(iso);
 
@@ -69,14 +81,36 @@ export function buildBodyWeightSeries(entries: BodyWeightEntry[]): BodyWeightPoi
 }
 
 /**
+ * Keep the points whose local day falls inside an inclusive range.
+ *
+ * The series is built from **every** entry and then sliced, so the first point
+ * inside the range still averages the six days before it. Filtering the entries
+ * first would make the range's first days show a short-window average.
+ */
+export function bodyWeightPointsInRange(
+  points: BodyWeightPoint[],
+  range: DayRange,
+): BodyWeightPoint[] {
+  return points.filter((point) => {
+    if (range.from && point.day < range.from) return false;
+    if (range.to && point.day > range.to) return false;
+    return true;
+  });
+}
+
+/**
  * Change since the entry closest to 7 days before `latestDay`.
  *
  * Used by the dashboard's Body Weight tile ("latest value with the change from
  * 7 days ago"). Returns null when there is nothing to compare against.
+ *
+ * `key` picks which series the change is measured on, so the analytics card can
+ * show the change of the 7-day average when that is what it draws.
  */
 export function changeFromSevenDaysAgo(
   series: BodyWeightPoint[],
   latestDay?: string,
+  key: "weight" | "average" = "weight",
 ): number | null {
   if (series.length === 0) return null;
 
@@ -89,7 +123,7 @@ export function changeFromSevenDaysAgo(
   const baseline = [...series].reverse().find((point) => point.day <= cutoff);
 
   if (!baseline) return null;
-  return round2(last.weight - baseline.weight);
+  return round2(last[key] - baseline[key]);
 }
 
 /** The most recent point, or null for an empty series. */

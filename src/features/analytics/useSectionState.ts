@@ -25,6 +25,8 @@ export interface SectionState {
   setTypeId: string | null;
   /** A5's grain. */
   grain: "week" | "month" | "year";
+  /** A8's line: the weigh-ins themselves, or their 7-day average. */
+  bodyWeightMode: "actual" | "average";
 }
 
 const DEFAULTS: SectionState = {
@@ -39,6 +41,7 @@ const DEFAULTS: SectionState = {
   equipmentId: null,
   setTypeId: null,
   grain: "week",
+  bodyWeightMode: "actual",
 };
 
 const storageKey = (sectionId: string) => `peakhealth.analytics.${sectionId}`;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  bodyWeightPointsInRange,
   buildBodyWeightSeries,
   changeFromSevenDaysAgo,
   latestPoint,
@@ -111,6 +112,38 @@ describe("changeFromSevenDaysAgo", () => {
   });
 });
 
+describe("bodyWeightPointsInRange", () => {
+  const series = buildBodyWeightSeries([
+    { measuredAt: noon(2026, 3, 1), weight: 185 },
+    { measuredAt: noon(2026, 3, 10), weight: 183 },
+    { measuredAt: noon(2026, 3, 20), weight: 181 },
+  ]);
+
+  it("keeps only the days inside the inclusive bounds", () => {
+    const sliced = bodyWeightPointsInRange(series, {
+      from: "2026-03-05",
+      to: "2026-03-15",
+    });
+    expect(sliced.map((point) => point.day)).toEqual(["2026-03-10"]);
+  });
+
+  it("keeps an open lower bound", () => {
+    const sliced = bodyWeightPointsInRange(series, { from: null, to: "2026-03-10" });
+    expect(sliced.map((point) => point.day)).toEqual(["2026-03-01", "2026-03-10"]);
+  });
+
+  it("keeps everything for an all-time range", () => {
+    expect(bodyWeightPointsInRange(series, { from: null, to: null })).toEqual(series);
+  });
+
+  it("keeps the full 7-day window of the first day in range", () => {
+    // 03-10's window (03-04..03-10) contains no other point, but 03-01 is not in
+    // range, so the point must keep its own value as the average.
+    const sliced = bodyWeightPointsInRange(series, { from: "2026-03-10", to: null });
+    expect(sliced[0].average).toBe(series[1].average);
+  });
+});
+
 describe("latestPoint", () => {
   it("returns the newest point", () => {
     const series = buildBodyWeightSeries([
@@ -122,5 +155,19 @@ describe("latestPoint", () => {
 
   it("returns null for an empty series", () => {
     expect(latestPoint([])).toBeNull();
+  });
+});
+
+describe("changeFromSevenDaysAgo on the average series", () => {
+  it("measures the change of the 7-day average when asked", () => {
+    const series = buildBodyWeightSeries([
+      { measuredAt: noon(2026, 3, 1), weight: 190 },
+      { measuredAt: noon(2026, 3, 2), weight: 188 },
+      { measuredAt: noon(2026, 3, 8), weight: 180 },
+    ]);
+    // Weight basis: 03-08 vs the 03-01 point (190) = -10.
+    expect(changeFromSevenDaysAgo(series, "2026-03-08")).toBe(-10);
+    // Average basis: 03-08 avg (184) vs the 03-01 avg (190) = -6.
+    expect(changeFromSevenDaysAgo(series, "2026-03-08", "average")).toBe(-6);
   });
 });
