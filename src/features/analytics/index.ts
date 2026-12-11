@@ -22,12 +22,14 @@ export {
 } from "./logic/date-range";
 export {
   BODY_WEIGHT_MODE_OPTIONS,
+  bodyWeightEntriesInRange,
   bodyWeightPointsInRange,
   buildBodyWeightSeries,
   changeFromSevenDaysAgo,
   latestPoint,
   type BodyWeightMode,
   type BodyWeightPoint,
+  type WeightEntry,
 } from "./logic/body-weight";
 export {
   exerciseProgress,

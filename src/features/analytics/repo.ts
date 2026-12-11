@@ -8,6 +8,7 @@
 import type { PrRecord } from "@/lib/db-types";
 import { db } from "@/lib/db";
 import { sortByName } from "@/lib/sort";
+import type { WeightEntry } from "./logic/body-weight";
 import type { AnalyticsSnapshot } from "./logic/flatten";
 import type { FilterOptions } from "./components/SectionFilterBar";
 
@@ -23,7 +24,7 @@ export interface AnalyticsData {
     focus: Map<string, string>;
   };
   prRecords: PrRecord[];
-  bodyWeights: Array<{ measuredAt: string; weight: number }>;
+  bodyWeights: WeightEntry[];
 }
 
 /**
@@ -90,6 +91,7 @@ export async function loadAnalyticsData(): Promise<AnalyticsData> {
     },
     prRecords,
     bodyWeights: bodyWeightRows.map((row) => ({
+      id: row.id,
       measuredAt: row.measured_at,
       weight: row.weight,
     })),

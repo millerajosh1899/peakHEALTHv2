@@ -17,6 +17,14 @@ export interface BodyWeightEntry {
   weight: number;
 }
 
+/**
+ * One weigh-in as the analytics page carries it. The id is kept so the A8 table
+ * can edit or delete the record itself, not just the day it belongs to.
+ */
+export interface WeightEntry extends BodyWeightEntry {
+  id: string;
+}
+
 export interface BodyWeightPoint {
   /** Local day key, `yyyy-MM-dd`. */
   day: string;
@@ -94,6 +102,24 @@ export function bodyWeightPointsInRange(
   return points.filter((point) => {
     if (range.from && point.day < range.from) return false;
     if (range.to && point.day > range.to) return false;
+    return true;
+  });
+}
+
+/**
+ * The weigh-ins whose local day falls inside an inclusive range.
+ *
+ * Unlike `bodyWeightPointsInRange` this keeps each entry, with its id, so the
+ * table can act on a record. The average still comes from the full series.
+ */
+export function bodyWeightEntriesInRange(
+  entries: WeightEntry[],
+  range: DayRange,
+): WeightEntry[] {
+  return entries.filter((entry) => {
+    const day = dayKey(entry.measuredAt);
+    if (range.from && day < range.from) return false;
+    if (range.to && day > range.to) return false;
     return true;
   });
 }

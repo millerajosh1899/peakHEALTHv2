@@ -13,6 +13,7 @@ import {
   muscleByPeriod,
   workoutMetrics,
 } from "../logic/aggregations";
+import type { WeightEntry } from "../logic/body-weight";
 import { flattenSets, NO_FACTS, type AnalyticsSnapshot } from "../logic/flatten";
 import { toAnalyticsFilters } from "../logic/section-filters";
 
@@ -59,8 +60,8 @@ export interface SectionProps {
   today: string;
   /** PR records, loaded once for A2. */
   prRecords: PrRecord[];
-  /** Body weight entries, loaded once for A8. */
-  bodyWeights: Array<{ measuredAt: string; weight: number }>;
+  /** Body weight entries, loaded once for A8. Each keeps its id for the table. */
+  bodyWeights: WeightEntry[];
 }
 
 /** A1 Exercise Progress. Open by default, so it is the one section that always runs. */

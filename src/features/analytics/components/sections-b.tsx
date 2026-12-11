@@ -6,7 +6,11 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { AnalyticsSection } from "./AnalyticsSection";
 import { useSectionState } from "../useSectionState";
 import { cardioByPeriod, equipmentUsage, trainingLoad } from "../logic/aggregations-load";
-import { bodyWeightPointsInRange, buildBodyWeightSeries } from "../logic/body-weight";
+import {
+  bodyWeightEntriesInRange,
+  bodyWeightPointsInRange,
+  buildBodyWeightSeries,
+} from "../logic/body-weight";
 import { flattenSets, NO_FACTS } from "../logic/flatten";
 import { sectionRange, toAnalyticsFilters } from "../logic/section-filters";
 import type { SectionProps } from "./sections-a";
@@ -152,6 +156,12 @@ export function BodyWeightSection({ options, unit, bodyWeights, today }: Section
     );
   }, [open, bodyWeights, state, today]);
 
+  // The table lists whole records, so it can edit or delete one.
+  const entries = useMemo(
+    () => (open ? bodyWeightEntriesInRange(bodyWeights, sectionRange(state, today)) : []),
+    [open, bodyWeights, state, today],
+  );
+
   return (
     <AnalyticsSection
       id="a8"
@@ -166,6 +176,7 @@ export function BodyWeightSection({ options, unit, bodyWeights, today }: Section
     >
       <BodyWeightPanel
         points={points}
+        entries={entries}
         view={state.view}
         unit={unit}
         mode={state.bodyWeightMode}

@@ -101,7 +101,12 @@ export function ExerciseCard({
       <Collapsible
         open={open}
         onOpenChange={onOpenChange}
-        className="card-edge rounded-card border border-hairline bg-card"
+        className={
+          // §2: a finished exercise gets the same green outline as a superset.
+          complete
+            ? "card-edge rounded-card border border-success bg-success/5"
+            : "card-edge rounded-card border border-hairline bg-card"
+        }
       >
       <CollapsibleHeader
         action={

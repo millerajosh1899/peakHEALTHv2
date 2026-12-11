@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  bodyWeightEntriesInRange,
   bodyWeightPointsInRange,
   buildBodyWeightSeries,
   changeFromSevenDaysAgo,
@@ -10,6 +11,25 @@ import {
 function noon(year: number, month: number, day: number, hour = 12): string {
   return new Date(year, month - 1, day, hour, 0, 0).toISOString();
 }
+
+describe("bodyWeightEntriesInRange (§7.8 A8 table)", () => {
+  const entries = [
+    { id: "a", measuredAt: noon(2026, 3, 1), weight: 181 },
+    { id: "b", measuredAt: noon(2026, 3, 5), weight: 180 },
+    { id: "c", measuredAt: noon(2026, 3, 9), weight: 179 },
+  ];
+
+  it("keeps the records inside the range, with their ids", () => {
+    const kept = bodyWeightEntriesInRange(entries, { from: "2026-03-03", to: "2026-03-07" });
+
+    expect(kept.map((entry) => entry.id)).toEqual(["b"]);
+    expect(kept[0].measuredAt).toBe(entries[1].measuredAt);
+  });
+
+  it("keeps everything when the range is open at both ends", () => {
+    expect(bodyWeightEntriesInRange(entries, { from: null, to: null })).toHaveLength(3);
+  });
+});
 
 describe("buildBodyWeightSeries (§7.8 A8)", () => {
   it("averages multiple entries on the same local day", () => {
