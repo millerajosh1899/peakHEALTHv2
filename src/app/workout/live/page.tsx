@@ -21,7 +21,13 @@ import {
 import { useProfile } from "@/features/profile";
 import { db } from "@/lib/db";
 import { listLive } from "@/lib/repo";
-import type { PlateConfig, SplitDay, WorkoutExercise, WorkoutSet } from "@/lib/db-types";
+import type {
+  PlateConfig,
+  PrRecord,
+  SplitDay,
+  WorkoutExercise,
+  WorkoutSet,
+} from "@/lib/db-types";
 import { compareAlphabetical } from "@/lib/sort";
 import { ExerciseCard } from "@/features/workout/components/ExerciseCard";
 import { LiveWorkoutHeader } from "@/features/workout/components/LiveWorkoutHeader";
@@ -339,9 +345,20 @@ export default function LiveWorkoutPage() {
     void prefillFirstSet(link.exercise_id, firstSet.id);
   };
 
-  /** §7.3: create a superset and open its first exercise. */
-  const handleCreateSuperset = async (exerciseIds: string[], rounds: number) => {
-    const created = await createSuperset({ workoutId: workout.id, exerciseIds, rounds });
+  /** §7.3: create a superset with its setup weight and reps, and open it. */
+  const handleCreateSuperset = async (
+    exerciseIds: string[],
+    rounds: number,
+    weightLbs: number,
+    reps: number,
+  ) => {
+    const created = await createSuperset({
+      workoutId: workout.id,
+      exerciseIds,
+      rounds,
+      weight: weightLbs,
+      reps,
+    });
     const first = created[0];
     if (first) setOpenCards((current) => ({ ...current, [first.id]: true }));
   };
@@ -350,10 +367,32 @@ export default function LiveWorkoutPage() {
     await moveSupersetMember(linkId, direction);
   };
 
-  /** §7.3: complete every remaining set in a superset, then rebuild its PRs. */
+  /**
+   * §7.3: complete every remaining set in a superset, then rebuild its PRs.
+   *
+   * The sets left open before the tap are remembered, so a PR they create can be
+   * announced once, the same way a single set is announced.
+   */
   const handleCompleteSuperset = async (supersetId: string) => {
+    const pendingSetIds = (supersetGroups.get(supersetId) ?? []).flatMap((link) =>
+      (setsByLink.get(link.id) ?? [])
+        .filter((set) => !set.completed)
+        .map((set) => set.id),
+    );
+
     const exerciseIds = await completeSuperset(supersetId);
-    for (const id of exerciseIds) await rebuildBoardsForExercise(id);
+
+    const created: PrRecord[] = [];
+    for (const id of exerciseIds) {
+      const records = await rebuildBoardsForExercise(id);
+      for (const setId of pendingSetIds) created.push(...recordsForSet(records, setId));
+    }
+
+    show(
+      created.length > 0
+        ? { title: "New PR", description: prAlertText(created, scopeLabels), tone: "pr" }
+        : { title: "Superset complete" },
+    );
   };
 
   const handlePause = async () => {
@@ -539,22 +578,50 @@ export default function LiveWorkoutPage() {
 
             if (block.links.length === 1) return renderCard(block.links[0]);
 
+            // The whole block turns green once every set in it is complete.
+            const blockSets = block.links.flatMap((link) => setsByLink.get(link.id) ?? []);
+            const blockComplete =
+              blockSets.length > 0 && blockSets.every((set) => set.completed);
+
             return (
               <section
                 key={block.id}
-                className="space-y-2 rounded-card border border-hairline bg-card p-2"
+                className={
+                  blockComplete
+                    ? "space-y-2 rounded-card border border-success bg-success/5 p-2"
+                    : "space-y-2 rounded-card border border-hairline bg-card p-2"
+                }
               >
                 <header className="flex items-center justify-between gap-2 px-1">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-                    Superset
+                  <span className="flex items-center gap-2">
+                    <span
+                      className={
+                        blockComplete
+                          ? "text-xs font-semibold uppercase tracking-wider text-success"
+                          : "text-xs font-semibold uppercase tracking-wider text-muted"
+                      }
+                    >
+                      Superset
+                    </span>
+                    {blockComplete && (
+                      <span
+                        aria-label="Superset complete"
+                        className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-xs font-medium text-success"
+                      >
+                        <Check aria-hidden className="h-3 w-3" />
+                        Complete
+                      </span>
+                    )}
                   </span>
                   <Button
                     variant="outline"
                     size="sm"
+                    disabled={blockComplete}
+                    className={blockComplete ? "border-success text-success" : undefined}
                     onClick={() => void handleCompleteSuperset(block.id)}
                   >
                     <Check aria-hidden className="h-4 w-4" />
-                    Complete superset
+                    {blockComplete ? "Superset complete" : "Complete superset"}
                   </Button>
                 </header>
                 <div className="space-y-2">

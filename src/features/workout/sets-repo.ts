@@ -215,11 +215,18 @@ export interface CreateSupersetInput {
   exerciseIds: string[];
   /** Rounds: this many sets are created on every exercise in the superset. */
   rounds: number;
+  /** Starting weight for every set, already in stored lbs. Defaults to 0. */
+  weight?: number;
+  /** Starting reps for every set. Defaults to 0. */
+  reps?: number;
 }
 
 /**
  * §7.3 create a superset: group the exercises and seed each with `rounds` sets
  * typed "Super Set". A superset deliberately gets **no** warm-up set.
+ *
+ * The setup's weight and reps fill every seeded set. The athlete can still edit
+ * any set afterwards.
  */
 export async function createSuperset(input: CreateSupersetInput): Promise<WorkoutExercise[]> {
   const exerciseIds = [...new Set(input.exerciseIds)];
@@ -254,8 +261,8 @@ export async function createSuperset(input: CreateSupersetInput): Promise<Workou
           workout_exercise_id: link.id,
           position: round,
           set_type_id: superSetType.id,
-          weight: 0,
-          reps: 0,
+          weight: input.weight ?? 0,
+          reps: input.reps ?? 0,
           duration_seconds: null,
           distance: null,
           speed: null,

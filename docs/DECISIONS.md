@@ -790,18 +790,22 @@ set of each, then start the next round. Nothing in the data model expressed that
 table: `workout_exercises` gains a nullable `superset_id` (v3 migration), and the members
 of a superset share one non-null id and stay **consecutive** by `position`. The order
 within a superset is the member order, edited with per-card up/down buttons that swap
-positions. Creating a superset asks for the number of **rounds**, then creates that many
-sets on every exercise, each typed a shared **"Super Set"** set type (ensured by name,
-PR-eligible, created lazily so existing installs get it without a re-seed). A superset has
-no warm-up set.
+positions. Creating a superset asks for the number of **rounds** and the **weight and reps**
+those rounds start at (entered in the profile's unit and stored in lbs), then creates that
+many sets on every exercise, each typed a shared **"Super Set"** set type (ensured by
+name, PR-eligible, created lazily so existing installs get it without a re-seed). The setup
+weight and reps fill every seeded set; any single set can still be edited afterwards, so a
+round that differs is a normal row edit. A superset has no warm-up set.
 
 **Why consecutive members, not a table.** Only within-superset ordering is required (not
 reordering supersets among themselves or against standalone exercises), so a shared id on
 consecutive rows is enough — less schema, no join. Completing a set auto-advances to the
 next exercise that still has work, wrapping from the last back to the first, and marks the
 superset complete once nothing is left; the "Complete superset" button remains for doing
-it by hand. Removing a member that drops the group below two dissolves it (clears the
-remaining member's `superset_id`).
+it by hand. That button marks every set still open and announces a new PR when the sets
+set one, and the whole block turns green (success border, "Complete" badge, button reads
+"Superset complete") once no set in it is open. Removing a member that drops the group
+below two dissolves it (clears the remaining member's `superset_id`).
 
 **Consequence.** `v2-json-schemas` defaults `superset_id` to `null` so old backups import
 and new backups round-trip the grouping; the history CSV does not carry it (grouping is a

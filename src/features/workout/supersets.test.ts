@@ -60,6 +60,31 @@ describe("supersets (§7.3, D-27)", () => {
     }
   });
 
+  it("fills every set with the setup weight and reps", async () => {
+    const bench = await db.exercises.put(exercise("Bench Press"));
+    const row = await db.exercises.put(exercise("Barbell Row"));
+    const workout = await startWorkout({
+      focusLabel: "Push",
+      gymId: null,
+      gymOther: null,
+      splitDayId: null,
+    });
+
+    const links = await createSuperset({
+      workoutId: workout.id,
+      exerciseIds: [bench, row],
+      rounds: 2,
+      weight: 135,
+      reps: 8,
+    });
+
+    for (const link of links) {
+      const sets = await listSets(link.id);
+      expect(sets).toHaveLength(2);
+      expect(sets.every((set) => set.weight === 135 && set.reps === 8)).toBe(true);
+    }
+  });
+
   it("reorders members by swapping their positions", async () => {
     const a = await db.exercises.put(exercise("A"));
     const b = await db.exercises.put(exercise("B"));
