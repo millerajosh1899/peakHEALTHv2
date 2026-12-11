@@ -1,9 +1,13 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useLiveQuery } from "dexie-react-hooks";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ToastProvider } from "@/components/ui/Toast";
 import { db } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
+import { logBodyWeight } from "@/features/bodyweight/repo";
 import type { BodyWeightPoint, WeightEntry } from "../logic/body-weight";
+import { buildBodyWeightSeries } from "../logic/body-weight";
+import { loadAnalyticsData } from "../repo";
 import { BodyWeightPanel } from "./dashboards/BodyWeightPanel";
 
 /** Noon local, so the day key and the short date never drift. */
@@ -44,6 +48,25 @@ beforeEach(async () => {
   await ensureSeeded();
 });
 
+/**
+ * The real read path: one live query of the database, as `AnalyticsContent` does
+ * it, so a delete is proved to reach the table and not only the repo.
+ */
+function LivePanel() {
+  const data = useLiveQuery(() => loadAnalyticsData(), []);
+  if (!data) return null;
+  return (
+    <BodyWeightPanel
+      points={buildBodyWeightSeries(data.bodyWeights)}
+      entries={data.bodyWeights}
+      view="table"
+      unit="lbs"
+      mode="actual"
+      onModeChange={() => undefined}
+    />
+  );
+}
+
 afterEach(cleanup);
 
 describe("the body weight table", () => {
@@ -76,5 +99,24 @@ describe("the body weight table", () => {
     );
 
     expect(screen.getByText("Delete this weigh-in?")).toBeTruthy();
+  });
+
+  it("removes the record once the delete is confirmed", async () => {
+    await logBodyWeight(181, noon(3, 6));
+    render(
+      <ToastProvider>
+        <LivePanel />
+      </ToastProvider>,
+    );
+
+    fireEvent.click(
+      (await screen.findAllByRole("button", { name: /Delete weigh-in/ }))[0],
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+
+    // Gone from the table, gone from the store, and the toast says so.
+    await waitFor(() => expect(screen.queryByText(/181/)).toBeNull());
+    expect(await db.body_weights.where("deleted").equals(0).count()).toBe(0);
+    expect(screen.getByText("Weigh-in deleted")).toBeTruthy();
   });
 });

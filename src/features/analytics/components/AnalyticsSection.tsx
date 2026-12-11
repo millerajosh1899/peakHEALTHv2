@@ -50,14 +50,12 @@ export function AnalyticsSection({
       className="card-edge rounded-card border border-hairline bg-card"
     >
       <CollapsibleHeader
-        trailing={
-          <span className="flex shrink-0 items-center gap-2">
-            <ViewToggle
-              value={state.view}
-              onChange={(view) => onStateChange({ view })}
-              label={title}
-            />
-          </span>
+        action={
+          <ViewToggle
+            value={state.view}
+            onChange={(view) => onStateChange({ view })}
+            label={title}
+          />
         }
       >
         <span className="block">{title}</span>

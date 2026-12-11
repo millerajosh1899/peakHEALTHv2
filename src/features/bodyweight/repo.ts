@@ -49,6 +49,17 @@ export async function updateBodyWeight(
   await putRow(db.body_weights, TABLE, { ...current, ...patch });
 }
 
+/**
+ * Delete a weigh-in.
+ *
+ * The result is read back: a delete that wrote nothing must not report success,
+ * because the table would still show the record and the toast would lie.
+ */
 export async function deleteBodyWeight(id: string): Promise<void> {
   await softDeleteRowById(db.body_weights, TABLE, id);
+
+  const stored = await db.body_weights.get(id);
+  if (!stored || stored.deleted !== 1) {
+    throw new Error("The record is no longer on this device");
+  }
 }

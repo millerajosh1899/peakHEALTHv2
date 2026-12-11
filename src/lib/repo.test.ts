@@ -54,6 +54,18 @@ describe("repo write transactions", () => {
     expect(await listLive(db.gyms)).toHaveLength(0);
   });
 
+  it("soft-deletes a row that is listed but carries a stray deleted_at", async () => {
+    // The row is visible (the `deleted` flag is what every query filters on), so
+    // a delete that trusted `deleted_at` alone did nothing the user could see.
+    const row = { ...gym("Home Gym"), deleted_at: "2026-01-01T00:00:00.000Z", deleted: 0 as const };
+    await db.gyms.put(row);
+    expect(await listLive(db.gyms)).toHaveLength(1);
+
+    await softDeleteRowById(db.gyms, "gyms", row.id);
+
+    expect((await db.gyms.get(row.id))?.deleted).toBe(1);
+  });
+
   it("reorder writes every row without a NotFoundError", async () => {
     const first = await putRow(db.gyms, "gyms", gym("A"));
     const second = await putRow(db.gyms, "gyms", gym("B"));

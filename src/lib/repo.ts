@@ -49,13 +49,20 @@ export async function listLiveForKeys<T extends BaseRow>(
   return chunks.flat();
 }
 
-/** Read one live row by id, treating a soft-deleted row as absent. */
+/**
+ * Read one live row by id, treating a soft-deleted row as absent.
+ *
+ * The `deleted` flag decides, not `deleted_at`: every read filters on the flag
+ * (D-18), so a row the app shows must be readable here too. A row with a stray
+ * `deleted_at` but `deleted: 0` used to load as absent, which made its repo
+ * silently do nothing.
+ */
 export async function getLive<T extends BaseRow>(
   table: Table<T, string>,
   id: string,
 ): Promise<T | undefined> {
   const row = await table.get(id);
-  return row && row.deleted_at === null ? row : undefined;
+  return row && row.deleted !== 1 ? row : undefined;
 }
 
 /**
@@ -97,14 +104,21 @@ export async function putRow<T extends BaseRow>(
   return next;
 }
 
-/** Soft-delete a row by id (I-2). A missing row is a no-op. */
+/**
+ * Soft-delete a row by id (I-2). A missing row, or one already flagged deleted,
+ * is a no-op.
+ *
+ * Only `deleted` is trusted: a row with a `deleted_at` timestamp but
+ * `deleted: 0` is still listed by every query, so returning early on
+ * `deleted_at` alone left a row on screen that nothing could delete.
+ */
 export async function softDeleteRowById<T extends BaseRow>(
   table: Table<T, string>,
   tableName: string,
   id: string,
 ): Promise<void> {
   const current = await table.get(id);
-  if (!current || current.deleted_at !== null) return;
+  if (!current || current.deleted === 1) return;
   const next = softDeleteRow(current);
   await writeTransaction(table, async () => {
     await table.put(next);
