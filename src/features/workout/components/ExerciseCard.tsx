@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { NotesSheet } from "@/components/ui/NotesSheet";
+import { ConfirmSheet } from "@/components/ui/Sheet";
 import {
   Collapsible,
   CollapsibleContent,
@@ -89,6 +90,8 @@ export function ExerciseCard({
   const complete = isExerciseComplete(sets);
   const completedCount = sets.filter((set) => set.completed).length;
   const [notesOpen, setNotesOpen] = useState(false);
+  // Removing an exercise deletes its sets, so it is always confirmed.
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const muscleLabels = exercise.muscle_group_ids
     .map((id) => muscleGroups.find((group) => group.id === id)?.name)
     .filter((label): label is string => Boolean(label));
@@ -211,8 +214,8 @@ export function ExerciseCard({
           <Button
             variant="ghost"
             size="sm"
-            onClick={onRemove}
             aria-label={`Remove ${exercise.name} from this workout`}
+            onClick={() => setConfirmRemove(true)}
           >
             <Trash2 aria-hidden className="h-4 w-4 text-danger" />
             Remove
@@ -228,6 +231,17 @@ export function ExerciseCard({
         value={link.notes}
         onSave={onUpdateNotes}
       />
+
+      {confirmRemove && (
+        <ConfirmSheet
+          open={confirmRemove}
+          onOpenChange={setConfirmRemove}
+          title={`Remove ${exercise.name}?`}
+          message={`It and its ${sets.length} set${sets.length === 1 ? "" : "s"} will be removed from this workout. This cannot be undone.`}
+          confirmLabel="Remove"
+          onConfirm={onRemove}
+        />
+      )}
     </>
   );
 }

@@ -1,9 +1,11 @@
 "use client";
 
 import { AlertTriangle, ChevronDown, Play, RotateCcw, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
+import { ConfirmSheet } from "@/components/ui/Sheet";
 import {
   Collapsible,
   CollapsibleContent,
@@ -66,6 +68,8 @@ export function PlanPreview({
 }) {
   const sets = totalPlannedSets(plan);
   const labels = supersetLabels(plan.blocks);
+  // Discarding throws the plan away, so it is always confirmed.
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   return (
     <Card className="overflow-hidden">
@@ -161,12 +165,23 @@ export function PlanPreview({
             <RotateCcw aria-hidden className="h-4 w-4" />
             Rebuild
           </Button>
-          <Button variant="ghost" className="flex-1" onClick={onDiscard}>
+          <Button variant="ghost" className="flex-1" onClick={() => setConfirmDiscard(true)}>
             <Trash2 aria-hidden className="h-4 w-4" />
             Discard
           </Button>
         </div>
       </footer>
+
+      {confirmDiscard && (
+        <ConfirmSheet
+          open={confirmDiscard}
+          onOpenChange={setConfirmDiscard}
+          title="Discard this plan?"
+          message="The plan goes away. You can build a new one."
+          confirmLabel="Discard"
+          onConfirm={onDiscard}
+        />
+      )}
     </Card>
   );
 }

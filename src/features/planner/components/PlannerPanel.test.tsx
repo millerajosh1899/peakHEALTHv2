@@ -216,6 +216,8 @@ describe("editing the preview", () => {
     await buildPlan(fakeClient());
 
     fireEvent.click(await screen.findByRole("button", { name: "Remove Bench Press" }));
+    // The removal is confirmed first.
+    fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
 
     await waitFor(() => expect(screen.queryByText("Bench Press")).toBeNull());
   });

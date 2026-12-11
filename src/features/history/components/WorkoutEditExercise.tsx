@@ -3,6 +3,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { ConfirmSheet } from "@/components/ui/Sheet";
 import { emptyPlateConfig, PlateCalculatorSheet } from "@/features/plates";
 import type { PlateConfig, SetType, WeightUnit } from "@/lib/db-types";
 import { SetRow } from "@/features/workout/components/SetRow";
@@ -45,6 +46,8 @@ export function WorkoutEditExercise({
 }) {
   const [plateSetId, setPlateSetId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Removing an exercise deletes its sets, so it is always confirmed.
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   // §7.3: an exercise's first set is a warm-up.
   const firstSetTypeId = warmupSetTypeId(setTypes);
@@ -67,6 +70,7 @@ export function WorkoutEditExercise({
     : undefined;
 
   return (
+    <>
     <section className="card-edge rounded-card border border-accent bg-card">
       <header className="flex items-start justify-between gap-2 border-b border-hairline px-4 py-3">
         <h3 className="text-sm font-semibold">
@@ -78,9 +82,7 @@ export function WorkoutEditExercise({
           size="sm"
           disabled={busy}
           aria-label={`Remove ${exercise.name} from this workout`}
-          onClick={() =>
-            void run(() => removeExerciseAndRebuild(exercise.linkId, exercise.exerciseId))
-          }
+          onClick={() => setConfirmRemove(true)}
         >
           <Trash2 aria-hidden className="h-4 w-4 text-danger" />
           Remove
@@ -162,6 +164,22 @@ export function WorkoutEditExercise({
         />
       )}
     </section>
+
+    {confirmRemove && (
+      <ConfirmSheet
+        open={confirmRemove}
+        onOpenChange={setConfirmRemove}
+        title={`Remove ${exercise.name}?`}
+        message={`It and its ${exercise.sets.length} set${
+          exercise.sets.length === 1 ? "" : "s"
+        } will be removed from this workout. PRs are rebuilt afterwards.`}
+        confirmLabel="Remove"
+        onConfirm={() =>
+          void run(() => removeExerciseAndRebuild(exercise.linkId, exercise.exerciseId))
+        }
+      />
+    )}
+    </>
   );
 }
 

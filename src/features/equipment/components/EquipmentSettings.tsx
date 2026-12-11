@@ -6,8 +6,10 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
+import { ConfirmSheet } from "@/components/ui/Sheet";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
+import type { Equipment } from "@/lib/db-types";
 import { db } from "@/lib/db";
 import { listLive } from "@/lib/repo";
 import { compareAlphabetical } from "@/lib/sort";
@@ -38,6 +40,8 @@ export function EquipmentSettings() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
   const [busy, setBusy] = useState(false);
+  // An equipment delete is always confirmed, so an accidental tap can be cancelled.
+  const [pendingDelete, setPendingDelete] = useState<Equipment | null>(null);
 
   const fail = (error: unknown) =>
     show({
@@ -120,20 +124,35 @@ export function EquipmentSettings() {
                   setBusy(false);
                 }
               }}
-              onDelete={async () => {
-                try {
-                  await deleteEquipment(item.id);
-                  show({ title: `${item.name} deleted` });
-                } catch (error) {
-                  fail(error);
-                }
-              }}
+              onDelete={() => setPendingDelete(item)}
               onGymIdsChange={(next) => {
                 void updateEquipment(item.id, { gym_ids: next }).catch(fail);
               }}
             />
           ))}
         </ul>
+      )}
+
+      {pendingDelete && (
+        <ConfirmSheet
+          open={pendingDelete !== null}
+          onOpenChange={(open) => {
+            if (!open) setPendingDelete(null);
+          }}
+          title={`Delete ${pendingDelete.name}?`}
+          message="It will be removed from your equipment list. Exercises that use it are not changed."
+          confirmLabel="Delete"
+          onConfirm={async () => {
+            const target = pendingDelete;
+            try {
+              await deleteEquipment(target.id);
+              show({ title: `${target.name} deleted` });
+              setPendingDelete(null);
+            } catch (error) {
+              fail(error);
+            }
+          }}
+        />
       )}
     </div>
   );

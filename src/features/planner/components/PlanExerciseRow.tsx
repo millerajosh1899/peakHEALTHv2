@@ -1,8 +1,10 @@
 "use client";
 
 import { ArrowLeftRight, ChevronDown, Minus, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
+import { ConfirmSheet } from "@/components/ui/Sheet";
 import {
   Collapsible,
   CollapsibleContent,
@@ -39,6 +41,8 @@ export function PlanExerciseRow({
   onChangeSets: (delta: number) => void;
   onChangeWeight: (delta: number) => void;
 }) {
+  // Removing an exercise drops its sets from the plan, so it is confirmed.
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const estimate = e1rmLabel(exercise.e1rmEstimate, unit);
   const hasDetails =
     Boolean(exercise.why) ||
@@ -47,6 +51,7 @@ export function PlanExerciseRow({
     estimate !== null;
 
   return (
+    <>
     <li className="px-3 py-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
@@ -118,7 +123,7 @@ export function PlanExerciseRow({
             variant="ghost"
             size="icon"
             aria-label={`Remove ${exercise.exerciseName}`}
-            onClick={onRemove}
+            onClick={() => setConfirmOpen(true)}
           >
             <Trash2 aria-hidden className="h-4 w-4 text-danger" />
           </Button>
@@ -168,5 +173,17 @@ export function PlanExerciseRow({
         </Collapsible>
       )}
     </li>
+
+    {confirmOpen && (
+      <ConfirmSheet
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={`Remove ${exercise.exerciseName}?`}
+        message={`Its ${exercise.sets} set${exercise.sets === 1 ? "" : "s"} will be removed from this plan.`}
+        confirmLabel="Remove"
+        onConfirm={onRemove}
+      />
+    )}
+    </>
   );
 }

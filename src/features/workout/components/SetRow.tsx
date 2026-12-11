@@ -1,8 +1,10 @@
 "use client";
 
 import { Calculator, Check, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input, NumberDraftInput } from "@/components/ui/Input";
+import { ConfirmSheet } from "@/components/ui/Sheet";
 import { cn } from "@/lib/cn";
 import type { PlateConfig, PrRecord, SetType, WeightUnit, WorkoutSet } from "@/lib/db-types";
 import type { PlateConfigLike } from "@/features/plates";
@@ -51,8 +53,11 @@ export function SetRow({
 }) {
   // §7.9: set types keep their configured order, not A-Z.
   const setType = setTypes.find((type) => type.id === set.set_type_id);
+  // Deleting a set is one tap away from the row, so it is always confirmed.
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   return (
+    <>
     <li
       className={
         set.completed
@@ -165,7 +170,7 @@ export function SetRow({
           variant="ghost"
           aria-label={`Delete set ${index + 1}`}
           disabled={disabled}
-          onClick={onDelete}
+          onClick={() => setConfirmOpen(true)}
         >
           <Trash2 aria-hidden className="h-4 w-4 text-danger" />
         </Button>
@@ -189,6 +194,18 @@ export function SetRow({
         </div>
       )}
     </li>
+
+    {confirmOpen && (
+      <ConfirmSheet
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={`Delete set ${index + 1}?`}
+        message="This set will be removed from the workout. This cannot be undone."
+        confirmLabel="Delete set"
+        onConfirm={onDelete}
+      />
+    )}
+    </>
   );
 }
 

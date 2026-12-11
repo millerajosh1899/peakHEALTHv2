@@ -6,10 +6,11 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
+import { ConfirmSheet } from "@/components/ui/Sheet";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { createPlate, deletePlate, listPlates } from "../repo";
-import type { WeightUnit } from "@/lib/db-types";
+import type { Plate, WeightUnit } from "@/lib/db-types";
 
 const UNITS: WeightUnit[] = ["lbs", "kg"];
 
@@ -25,6 +26,8 @@ export function PlatesSettings() {
   const [weight, setWeight] = useState("");
   const [unit, setUnit] = useState<WeightUnit>("lbs");
   const [busy, setBusy] = useState(false);
+  // A plate delete is always confirmed, so an accidental tap can be cancelled.
+  const [pendingDelete, setPendingDelete] = useState<Plate | null>(null);
 
   const add = async () => {
     const parsed = Number.parseFloat(weight);
@@ -113,13 +116,26 @@ export function PlatesSettings() {
                 size="icon"
                 variant="ghost"
                 aria-label={`Delete ${plate.weight} ${plate.unit} plate`}
-                onClick={() => void deletePlate(plate.id)}
+                onClick={() => setPendingDelete(plate)}
               >
                 <Trash2 aria-hidden className="h-4 w-4 text-danger" />
               </Button>
             </li>
           ))}
         </ul>
+      )}
+
+      {pendingDelete && (
+        <ConfirmSheet
+          open={pendingDelete !== null}
+          onOpenChange={(open) => {
+            if (!open) setPendingDelete(null);
+          }}
+          title={`Delete the ${pendingDelete.weight} ${pendingDelete.unit} plate?`}
+          message="The plate calculator will stop using this plate. Past sets keep their weight."
+          confirmLabel="Delete plate"
+          onConfirm={() => void deletePlate(pendingDelete.id)}
+        />
       )}
     </div>
   );
