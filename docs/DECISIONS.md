@@ -803,9 +803,11 @@ consecutive rows is enough — less schema, no join. Completing a set auto-advan
 next exercise that still has work, wrapping from the last back to the first, and marks the
 superset complete once nothing is left; the "Complete superset" button remains for doing
 it by hand. That button marks every set still open and announces a new PR when the sets
-set one, and the whole block turns green (success border, "Complete" badge, button reads
-"Superset complete") once no set in it is open. Removing a member that drops the group
-below two dissolves it (clears the remaining member's `superset_id`).
+set one, and the whole block turns green (success border, "Complete" badge) once no set
+in it is open. A block collapses to a single header row the height of a collapsed
+exercise card: member names, a "Superset" chip, the completed/total set counter and the
+"Complete superset" button, so a long workout stays short. Removing a member that drops
+the group below two dissolves it (clears the remaining member's `superset_id`).
 
 **Consequence.** `v2-json-schemas` defaults `superset_id` to `null` so old backups import
 and new backups round-trip the grouping; the history CSV does not carry it (grouping is a

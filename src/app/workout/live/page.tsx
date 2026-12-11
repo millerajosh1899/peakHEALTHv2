@@ -5,6 +5,12 @@ import { Check, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleHeader,
+} from "@/components/ui/Collapsible";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
@@ -69,6 +75,8 @@ export default function LiveWorkoutPage() {
   const workout = useActiveWorkout();
 
   const [openCards, setOpenCards] = useState<Record<string, boolean>>({});
+  // A superset block starts open and can be collapsed to one header row.
+  const [openSupersets, setOpenSupersets] = useState<Record<string, boolean>>({});
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pauseOpen, setPauseOpen] = useState(false);
   const [plateSetId, setPlateSetId] = useState<string | null>(null);
@@ -473,6 +481,8 @@ export default function LiveWorkoutPage() {
         }
 
         if (next) {
+          // Open the block too, so a collapsed superset cannot hide the next set.
+          setOpenSupersets((current) => ({ ...current, [link.superset_id as string]: true }));
           setOpenCards((current) => ({ ...current, [linkId]: false, [next.id]: true }));
           document
             .getElementById(`exercise-card-${next.id}`)
@@ -580,56 +590,71 @@ export default function LiveWorkoutPage() {
 
             // The whole block turns green once every set in it is complete.
             const blockSets = block.links.flatMap((link) => setsByLink.get(link.id) ?? []);
+            const completedSets = blockSets.filter((set) => set.completed).length;
             const blockComplete =
-              blockSets.length > 0 && blockSets.every((set) => set.completed);
+              blockSets.length > 0 && completedSets === blockSets.length;
+            const memberNames = block.links.map(
+              (link) =>
+                exercises.find((item) => item.id === link.exercise_id)?.name ?? "Exercise",
+            );
 
+            // A superset collapses to one header row, the same height as a
+            // collapsed exercise card, with the member names and a Superset chip.
             return (
-              <section
+              <Collapsible
                 key={block.id}
+                open={openSupersets[block.id] ?? true}
+                onOpenChange={(open) =>
+                  setOpenSupersets((current) => ({ ...current, [block.id]: open }))
+                }
                 className={
                   blockComplete
-                    ? "space-y-2 rounded-card border border-success bg-success/5 p-2"
-                    : "space-y-2 rounded-card border border-hairline bg-card p-2"
+                    ? "card-edge rounded-card border border-success bg-success/5"
+                    : "card-edge rounded-card border border-hairline bg-card"
                 }
               >
-                <header className="flex items-center justify-between gap-2 px-1">
-                  <span className="flex items-center gap-2">
-                    <span
-                      className={
-                        blockComplete
-                          ? "text-xs font-semibold uppercase tracking-wider text-success"
-                          : "text-xs font-semibold uppercase tracking-wider text-muted"
-                      }
+                <CollapsibleHeader
+                  action={
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={blockComplete}
+                      className={blockComplete ? "border-success text-success" : undefined}
+                      onClick={() => void handleCompleteSuperset(block.id)}
                     >
-                      Superset
-                    </span>
-                    {blockComplete && (
-                      <span
-                        aria-label="Superset complete"
-                        className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-xs font-medium text-success"
-                      >
-                        <Check aria-hidden className="h-3 w-3" />
-                        Complete
+                      <Check aria-hidden className="h-4 w-4" />
+                      Complete superset
+                    </Button>
+                  }
+                  trailing={
+                    <span className="flex shrink-0 items-center gap-2">
+                      <span className="tnum font-mono text-xs text-muted">
+                        {completedSets}/{blockSets.length} sets
                       </span>
-                    )}
+                      {blockComplete && (
+                        <span
+                          aria-label="Superset complete"
+                          className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-xs font-medium text-success"
+                        >
+                          <Check aria-hidden className="h-3 w-3" />
+                          Complete
+                        </span>
+                      )}
+                    </span>
+                  }
+                >
+                  <span className="block truncate">{memberNames.join(" + ")}</span>
+                  <span className="mt-1 flex flex-wrap gap-1">
+                    <Chip tone="accent">Superset</Chip>
                   </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={blockComplete}
-                    className={blockComplete ? "border-success text-success" : undefined}
-                    onClick={() => void handleCompleteSuperset(block.id)}
-                  >
-                    <Check aria-hidden className="h-4 w-4" />
-                    {blockComplete ? "Superset complete" : "Complete superset"}
-                  </Button>
-                </header>
-                <div className="space-y-2">
+                </CollapsibleHeader>
+
+                <CollapsibleContent className="space-y-2 border-t border-hairline p-2">
                   {block.links.map((link, index) =>
                     renderCard(link, { index, total: block.links.length }),
                   )}
-                </div>
-              </section>
+                </CollapsibleContent>
+              </Collapsible>
             );
           })
         )}

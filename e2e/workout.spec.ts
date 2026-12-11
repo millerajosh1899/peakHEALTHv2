@@ -262,6 +262,15 @@ test("supersets: create, round-robin, auto-complete", async ({ page }) => {
     page.getByLabel("Set type for set 1").locator("option:checked"),
   ).toHaveText("Super Set");
 
+  // The block collapses to one header row that still says it is a superset.
+  const blockHeader = page.getByRole("button", { name: /Bench Press \+ Barbell Row/ });
+  await blockHeader.click();
+  await expect(page.getByLabel("Set type for set 1")).toHaveCount(0);
+  await expect(page.getByText("Superset", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Complete superset" })).toBeVisible();
+  await blockHeader.click();
+  await expect(page.getByLabel("Set type for set 1")).toBeVisible();
+
   // §7.3: completing a set round-robins through the superset, wrapping to the
   // first exercise for the next round, then auto-completes when nothing is left.
   // Round 1: Bench -> Row (the next member's set is blank).
@@ -284,6 +293,7 @@ test("supersets: create, round-robin, auto-complete", async ({ page }) => {
   // No incomplete sets remain, so the superset auto-completed.
   await expect(page.getByText("2/2 sets").first()).toBeVisible();
   await expect(page.getByText("2/2 sets").nth(1)).toBeVisible();
+  await expect(page.locator('[aria-label="Superset complete"]')).toBeVisible();
 });
 
 test("data survives a reload (local-first)", async ({ page }) => {
