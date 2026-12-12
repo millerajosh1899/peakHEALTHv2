@@ -16,7 +16,7 @@ import { sectionRange, toAnalyticsFilters } from "../logic/section-filters";
 import type { SectionProps } from "./sections-a";
 
 /** See sections-a: chart panels (recharts) load on first expand, not upfront. */
-const chartFallback = () => <Skeleton className="h-64 w-full" />;
+const chartFallback = () => <Skeleton className="h-72 w-full" />;
 
 const BodyWeightPanel = dynamic(
   () => import("./dashboards/BodyWeightPanel").then((m) => m.BodyWeightPanel),
@@ -58,7 +58,7 @@ export function TrainingLoadSection({ snapshot, options, unit, today }: SectionP
   return (
     <AnalyticsSection
       id="a5"
-      title="Training Load Trends"
+      title="Training load trends"
       description="Workouts, volume and reps per period"
       filters={["date", "grain", "gym", "split", "muscle", "equipment"]}
       options={options}
@@ -87,7 +87,7 @@ export function EquipmentSection({ snapshot, options, names, unit, today }: Sect
   return (
     <AnalyticsSection
       id="a6"
-      title="Equipment Usage"
+      title="Equipment usage"
       description="How much work each piece of equipment carries"
       filters={["date", "gym"]}
       options={options}
@@ -165,7 +165,7 @@ export function BodyWeightSection({ options, unit, bodyWeights, today }: Section
   return (
     <AnalyticsSection
       id="a8"
-      title="Body Weight Trend"
+      title="Body weight trend"
       description="Actual weigh-ins or the 7-day rolling average"
       filters={["date"]}
       options={options}

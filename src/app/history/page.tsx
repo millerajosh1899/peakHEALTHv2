@@ -115,13 +115,13 @@ export default function HistoryPage() {
     // Keep the static chrome in the prerendered HTML so LCP settles on the
     // header instead of post-query list content (see dashboard for details).
     return (
-      <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
-        <header className="flex items-start justify-between gap-3">
+      <div className="page">
+        <header className="flex items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold tracking-tight">History</h1>
+            <h1 className="text-title font-medium">History</h1>
           </div>
           <Button variant="outline" onClick={() => setFiltersOpen(true)}>
-            <Filter aria-hidden className="h-4 w-4" />
+            <Filter aria-hidden className="h-4 w-4" strokeWidth={1.5} />
             Filters
           </Button>
         </header>
@@ -182,22 +182,18 @@ export default function HistoryPage() {
     );
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
-      <header className="flex items-start justify-between gap-3">
+    <div className="page">
+      <header className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">History</h1>
+          <h1 className="text-title font-medium">History</h1>
           <p className="mt-1 text-sm text-muted">
             {filtered.length} workout{filtered.length === 1 ? "" : "s"}
+            {activeCount > 0 && ` · ${activeCount} filter${activeCount === 1 ? "" : "s"}`}
           </p>
         </div>
         <Button variant="outline" onClick={() => setFiltersOpen(true)}>
-          <Filter aria-hidden className="h-4 w-4" />
+          <Filter aria-hidden className="h-4 w-4" strokeWidth={1.5} />
           Filters
-          {activeCount > 0 && (
-            <span className="tnum ml-1 rounded-full bg-accent px-1.5 font-mono text-xs text-accent-fg">
-              {activeCount}
-            </span>
-          )}
         </Button>
       </header>
 
@@ -225,9 +221,7 @@ export default function HistoryPage() {
       )}
 
       {selected.length === 1 && (
-        <p className="mt-3 text-xs text-muted">
-          Select one more workout to compare. (1/2)
-        </p>
+        <p className="mt-3 text-xs text-muted">Select one more workout to compare (1 of 2)</p>
       )}
 
       {filtered.length === 0 ? (
@@ -237,8 +231,8 @@ export default function HistoryPage() {
             title={activeCount > 0 ? "No workouts match" : "No workouts yet"}
             description={
               activeCount > 0
-                ? "Try clearing a filter."
-                : "Finish a workout and it will appear here."
+                ? "Try clearing a filter"
+                : "Finish a workout and it appears here with its volume and muscle split"
             }
             action={
               activeCount > 0 ? (
@@ -260,8 +254,8 @@ export default function HistoryPage() {
             onToggleSelected={toggleSelected}
           />
           {visible < filtered.length && (
-            <div ref={sentinel} className="flex justify-center py-4">
-              <span className="text-xs text-muted">Loading more…</span>
+            <div ref={sentinel} className="flex justify-center py-6">
+              <span className="text-xs text-muted">Loading more</span>
             </div>
           )}
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Sparkles } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { formatTimeOfDay } from "@/lib/dates";
 import type { ConversationItem, SessionTurn } from "../logic/conversation";
@@ -40,12 +40,12 @@ function CopyAnswer({ text }: { text: string }) {
           window.setTimeout(() => setCopied(false), 2000);
         });
       }}
-      className="flex h-9 items-center gap-1 rounded-card px-2 text-[11px] font-medium text-muted hover:bg-raised hover:text-fg active:bg-raised"
+      className="flex h-9 items-center gap-1 rounded-control px-2 text-[11px] font-medium text-muted transition-colors duration-[120ms] ease-out-soft hover:bg-raised hover:text-fg active:bg-raised"
     >
       {copied ? (
-        <Check aria-hidden className="h-3.5 w-3.5 text-success" />
+        <Check aria-hidden className="h-3.5 w-3.5 text-success" strokeWidth={1.5} />
       ) : (
-        <Copy aria-hidden className="h-3.5 w-3.5" />
+        <Copy aria-hidden className="h-3.5 w-3.5" strokeWidth={1.5} />
       )}
       <span>{copied ? "Copied" : "Copy"}</span>
     </button>
@@ -53,23 +53,18 @@ function CopyAnswer({ text }: { text: string }) {
 }
 
 /**
- * The user's side: a tinted bubble, right-aligned, with a squared-off corner on
- * the author's side. Deliberately unlike the coach card so a glance tells whose
- * turn it is.
+ * The user's side: a raised bubble, right-aligned, with the corner squared off
+ * on the author's side. Quiet chrome, so the answer is the thing that reads.
  */
 function UserMessage({ text, createdAt }: { text: string; createdAt?: string }) {
   const time = timeLabel(createdAt);
   return (
-    <div className="ml-auto w-fit max-w-[90%] rounded-card rounded-br-md border border-accent/30 bg-accent-soft px-4 py-3 sm:max-w-[80%]">
-      <p className="flex items-baseline justify-end gap-3 text-[11px] font-semibold uppercase tracking-wider text-accent">
+    <div className="ml-auto w-fit max-w-[90%] rounded-card rounded-br-tag bg-raised px-4 py-3 sm:max-w-[80%]">
+      <p className="flex items-baseline justify-end gap-3 text-[11px] text-muted">
         <span>You</span>
-        {time && (
-          <span className="tnum font-mono normal-case tracking-normal text-muted">
-            {time}
-          </span>
-        )}
+        {time && <span className="tnum font-mono">{time}</span>}
       </p>
-      <p className="mt-1.5 max-w-prose whitespace-pre-wrap text-sm font-medium text-fg">
+      <p className="mt-1.5 whitespace-pre-wrap text-[15px] leading-relaxed text-fg">
         {text}
       </p>
     </div>
@@ -79,12 +74,9 @@ function UserMessage({ text, createdAt }: { text: string; createdAt?: string }) 
 function CoachReply({ text, createdAt }: { text: string; createdAt?: string }) {
   const time = timeLabel(createdAt);
   return (
-    <div className="card-edge rounded-card rounded-bl-md border border-hairline border-l-2 border-l-accent/70 bg-card p-4">
+    <div className="card-edge rounded-card rounded-bl-tag border border-hairline bg-card p-4 md:p-5">
       <div className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-accent">
-          <Sparkles aria-hidden className="h-3.5 w-3.5" />
-          Coach
-        </p>
+        <p className="text-[11px] text-muted">Coach</p>
         <div className="flex items-center gap-2">
           {time && (
             <span className="tnum font-mono text-[11px] text-muted">{time}</span>

@@ -43,13 +43,13 @@ describe("the Overview body-weight trend card", () => {
     expect(chart.dataset.mode).toBe("actual");
     expect(chart.dataset.points).toBe("2");
     // The latest weigh-in, not the average of it and the earlier entry.
-    expect(screen.getByRole("region", { name: "Body Weight" }).textContent).toContain("183");
+    expect(screen.getByRole("region", { name: "Body weight" }).textContent).toContain("183");
 
     fireEvent.click(screen.getByRole("button", { name: "7-day average" }));
 
     await waitFor(() => expect(screen.getByTestId("chart").dataset.mode).toBe("average"));
     // (185 + 183) / 2
-    expect(screen.getByRole("region", { name: "Body Weight" }).textContent).toContain("184");
+    expect(screen.getByRole("region", { name: "Body weight" }).textContent).toContain("184");
   });
 
   it("saves the chosen mode for the Body Weight tab", async () => {

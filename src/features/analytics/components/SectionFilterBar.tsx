@@ -29,6 +29,9 @@ export interface FilterOptions {
  *
  * The section declares which keys it wants, so A6 never shows a muscle-group
  * filter and A8 shows only a date range.
+ *
+ * v5: one 20px band under the header, with the date and grain rows on one line
+ * where they fit, so a section does not open with three stacked blocks.
  */
 export function SectionFilterBar({
   sectionId,
@@ -46,11 +49,15 @@ export function SectionFilterBar({
   const has = (key: FilterKey) => show.includes(key);
 
   return (
-    <div className="space-y-3 border-b border-hairline p-4">
-      {has("date") && <DateRangeControl state={state} onChange={onChange} />}
-      {has("grain") && <GrainControl state={state} onChange={onChange} />}
+    <div className="space-y-4 border-b border-hairline px-5 py-4">
+      {(has("date") || has("grain")) && (
+        <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
+          {has("date") && <DateRangeControl state={state} onChange={onChange} />}
+          {has("grain") && <GrainControl state={state} onChange={onChange} />}
+        </div>
+      )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {has("gym") && (
           <FilterSelect
             id={`${sectionId}-gym`}

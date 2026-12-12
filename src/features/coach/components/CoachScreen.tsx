@@ -341,7 +341,7 @@ export function CoachScreen({
         title={NOT_CONNECTED_MESSAGE}
         action={
           <Button asChild variant="secondary">
-            <Link href="/settings/">Data Management</Link>
+            <Link href="/settings/">Data management</Link>
           </Button>
         }
       />
@@ -369,29 +369,38 @@ export function CoachScreen({
 
   return (
     <div className="w-full">
-      <div className="mx-auto w-full max-w-5xl px-4 pb-4 pt-6">
-        <CoachHeader
-          connected={connected}
-          busy={waiting}
-          historyCount={items.length}
-          onNewChat={startNewChat}
-          onOpenHistory={() => setHistoryOpen(true)}
-        />
-        <nav aria-label="Coach sections" className="pt-4">
-          <SegmentedControl
-            options={COACH_TAB_OPTIONS}
-            selected={tab}
-            onSelect={selectTab}
+      {/*
+       * v5: the page runs to the app's full width, and the conversation keeps a
+       * readable measure inside it instead of stretching a line across a desk.
+       */}
+      <div className="page pb-4">
+        <div className="mx-auto w-full max-w-[760px]">
+          <CoachHeader
+            connected={connected}
+            busy={waiting}
+            historyCount={items.length}
+            onNewChat={startNewChat}
+            onOpenHistory={() => setHistoryOpen(true)}
           />
-        </nav>
-        <div className="pt-4">
-          {tab === "coach" ? (
-            body
-          ) : (
-            <PlannerPanel connected={connected} url={url} createClient={createClient} />
+          <nav aria-label="Coach sections" className="pt-4">
+            <SegmentedControl
+              className="max-w-[320px]"
+              options={COACH_TAB_OPTIONS}
+              selected={tab}
+              onSelect={selectTab}
+            />
+          </nav>
+          <div className="pt-4">
+            {tab === "coach" ? (
+              body
+            ) : (
+              <PlannerPanel connected={connected} url={url} createClient={createClient} />
+            )}
+          </div>
+          {tab === "coach" && (
+            <p className="mt-6 text-xs text-muted">{COACH_FOOTNOTE}</p>
           )}
         </div>
-        {tab === "coach" && <p className="mt-6 text-xs text-muted">{COACH_FOOTNOTE}</p>}
       </div>
 
       {connected && tab === "coach" && (

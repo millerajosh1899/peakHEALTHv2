@@ -1,6 +1,5 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -22,7 +21,12 @@ import {
   clampMinutes,
 } from "../logic/request";
 
-/** A chip-style choice, matching the start-workout focus buttons. */
+/**
+ * A choice chip, matching the start-workout focus buttons.
+ *
+ * v5: a 10px control on the hairline, and the chosen one lifts onto the raised
+ * surface. The accent is not spent on three chip rows.
+ */
 function ChoiceChip({
   label,
   selected,
@@ -38,10 +42,10 @@ function ChoiceChip({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "min-h-12 rounded-full border px-3 text-sm font-medium",
+        "min-h-11 rounded-control border px-3 text-sm transition-colors duration-[120ms] ease-out-soft",
         selected
-          ? "border-accent bg-accent text-accent-fg"
-          : "border-hairline bg-raised text-fg hover:border-accent",
+          ? "border-hairline bg-raised font-medium text-fg"
+          : "border-hairline bg-transparent text-muted hover:bg-raised hover:text-fg",
       )}
     >
       {label}
@@ -92,17 +96,17 @@ export function PlannerForm({
   const disabled = busy || blocked || offline;
 
   return (
-    <Card className="p-4">
+    <Card className="p-4 md:p-5">
       <form
-        className="space-y-4"
+        className="space-y-5"
         onSubmit={(event) => {
           event.preventDefault();
           if (!disabled) onSubmit();
         }}
       >
         <fieldset>
-          <legend className="text-xs font-medium text-muted">Time</legend>
-          <div className="mt-1 flex flex-wrap gap-2">
+          <legend className="text-xs text-muted">Time in minutes</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
             {MINUTE_CHOICES.map((minutes) => (
               <ChoiceChip
                 key={minutes}
@@ -142,8 +146,8 @@ export function PlannerForm({
         </fieldset>
 
         <fieldset>
-          <legend className="text-xs font-medium text-muted">Focus</legend>
-          <div className="mt-1 flex flex-wrap gap-2">
+          <legend className="text-xs text-muted">Focus</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
             {FOCUS_OPTIONS.map((option) => (
               <ChoiceChip
                 key={option.value}
@@ -156,8 +160,8 @@ export function PlannerForm({
         </fieldset>
 
         <fieldset>
-          <legend className="text-xs font-medium text-muted">Energy</legend>
-          <div className="mt-1 flex flex-wrap gap-2">
+          <legend className="text-xs text-muted">Energy</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
             {ENERGY_OPTIONS.map((option) => (
               <ChoiceChip
                 key={option.value}
@@ -192,7 +196,6 @@ export function PlannerForm({
         </Field>
 
         <Button type="submit" size="lg" className="w-full" disabled={disabled}>
-          <Sparkles aria-hidden className="h-5 w-5" />
           {busy ? "Building…" : "Build plan"}
         </Button>
 

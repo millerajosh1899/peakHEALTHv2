@@ -59,14 +59,14 @@ export function WorkoutCompare({
       <CardContent>
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-xs uppercase tracking-wider text-muted">
-              <th scope="col" className="py-1 text-left font-medium">
+            <tr className="text-xs text-muted">
+              <th scope="col" className="pb-2 pt-1 text-left font-medium">
                 Metric
               </th>
-              <th scope="col" className="py-1 text-right font-medium">
+              <th scope="col" className="pb-2 pt-1 text-right font-medium">
                 {left.workout.focus_label}
               </th>
-              <th scope="col" className="py-1 text-right font-medium">
+              <th scope="col" className="pb-2 pt-1 text-right font-medium">
                 {right.workout.focus_label}
               </th>
             </tr>
@@ -74,11 +74,11 @@ export function WorkoutCompare({
           <tbody className="divide-y divide-hairline">
             {rows.map((row) => (
               <tr key={row.label}>
-                <th scope="row" className="py-2 text-left font-normal text-muted">
+                <th scope="row" className="h-10 text-left font-normal text-muted">
                   {row.label}
                 </th>
-                <td className="tnum py-2 text-right font-mono">{row.a}</td>
-                <td className="tnum py-2 text-right font-mono">{row.b}</td>
+                <td className="tnum h-10 text-right font-mono text-[13px]">{row.a}</td>
+                <td className="tnum h-10 text-right font-mono text-[13px]">{row.b}</td>
               </tr>
             ))}
           </tbody>

@@ -57,7 +57,7 @@ export function WorkoutStatsCard({
         </dl>
 
         {distribution.length > 0 && (
-          <ul className="mt-4 space-y-2">
+          <ul className="mt-5 space-y-2.5">
             {distribution.map((row) => {
               const percent = total > 0 ? (row.volume / total) * 100 : 0;
               return (
@@ -67,9 +67,9 @@ export function WorkoutStatsCard({
                     <span className="tnum font-mono text-muted">{percent.toFixed(1)}%</span>
                   </div>
                   {/* §11: the segmented "ledger bar". */}
-                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-raised">
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-tag bg-raised">
                     <div
-                      className="h-full rounded-full bg-accent"
+                      className="h-full rounded-tag bg-accent"
                       style={{ width: `${percent}%` }}
                     />
                   </div>

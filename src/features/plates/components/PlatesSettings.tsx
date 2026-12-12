@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { ConfirmSheet } from "@/components/ui/Sheet";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
+import { plateColor } from "@/lib/theme";
 import { createPlate, deletePlate, listPlates } from "../repo";
 import type { Plate, WeightUnit } from "@/lib/db-types";
 
@@ -63,7 +64,7 @@ export function PlatesSettings() {
         }}
       >
         <div className="min-w-0 flex-1">
-          <label className="mb-1 block text-xs font-medium text-muted" htmlFor="plate-weight">
+          <label className="mb-1 block text-xs text-muted" htmlFor="plate-weight">
             Plate weight
           </label>
           <Input
@@ -78,14 +79,14 @@ export function PlatesSettings() {
           />
         </div>
         <div className="w-28">
-          <label className="mb-1 block text-xs font-medium text-muted" htmlFor="plate-unit">
+          <label className="mb-1 block text-xs text-muted" htmlFor="plate-unit">
             Unit
           </label>
           <select
             id="plate-unit"
             value={unit}
             onChange={(event) => setUnit(event.target.value as WeightUnit)}
-            className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
+            className="min-h-12 w-full rounded-control border border-hairline bg-card px-3 text-sm text-fg"
           >
             {UNITS.map((option) => (
               <option key={option} value={option}>
@@ -95,7 +96,7 @@ export function PlatesSettings() {
           </select>
         </div>
         <Button type="submit" disabled={busy || !weight.trim()}>
-          <Plus aria-hidden className="h-4 w-4" />
+          <Plus aria-hidden className="h-4 w-4" strokeWidth={1.5} />
           Add
         </Button>
       </form>
@@ -108,8 +109,13 @@ export function PlatesSettings() {
       ) : (
         <ul className="divide-y divide-hairline rounded-card border border-hairline">
           {plates.map((plate) => (
-            <li key={plate.id} className="flex items-center gap-2 p-2">
-              <span className="tnum min-w-0 flex-1 px-1 font-mono text-sm">
+            <li key={plate.id} className="flex items-center gap-2 px-2 py-1.5">
+              <span
+                aria-hidden
+                className="h-5 w-1.5 shrink-0 rounded-[2px]"
+                style={{ backgroundColor: plateColor(plate.weight) }}
+              />
+              <span className="tnum min-w-0 flex-1 font-mono text-sm">
                 {plate.weight} {plate.unit}
               </span>
               <Button
@@ -118,7 +124,7 @@ export function PlatesSettings() {
                 aria-label={`Delete ${plate.weight} ${plate.unit} plate`}
                 onClick={() => setPendingDelete(plate)}
               >
-                <Trash2 aria-hidden className="h-4 w-4 text-danger" />
+                <Trash2 aria-hidden className="h-4 w-4 text-danger" strokeWidth={1.5} />
               </Button>
             </li>
           ))}

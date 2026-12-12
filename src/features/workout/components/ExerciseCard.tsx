@@ -89,6 +89,8 @@ export function ExerciseCard({
 }) {
   const complete = isExerciseComplete(sets);
   const completedCount = sets.filter((set) => set.completed).length;
+  // The next set the athlete still has to log carries the accent tick.
+  const nextSetIndex = sets.findIndex((set) => !set.completed);
   const [notesOpen, setNotesOpen] = useState(false);
   // Removing an exercise deletes its sets, so it is always confirmed.
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -104,7 +106,7 @@ export function ExerciseCard({
         className={
           // §2: a finished exercise gets the same green outline as a superset.
           complete
-            ? "card-edge rounded-card border border-success bg-success/5"
+            ? "card-edge rounded-card border border-success/50 bg-card"
             : "card-edge rounded-card border border-hairline bg-card"
         }
       >
@@ -120,7 +122,7 @@ export function ExerciseCard({
                   disabled={superset.index === 0}
                   onClick={superset.onMoveUp}
                 >
-                  <ChevronUp aria-hidden className="h-5 w-5" />
+                  <ChevronUp aria-hidden className="h-4 w-4" strokeWidth={1.5} />
                 </Button>
                 <Button
                   size="icon"
@@ -129,7 +131,7 @@ export function ExerciseCard({
                   disabled={superset.index === superset.total - 1}
                   onClick={superset.onMoveDown}
                 >
-                  <ChevronDown aria-hidden className="h-5 w-5" />
+                  <ChevronDown aria-hidden className="h-4 w-4" strokeWidth={1.5} />
                 </Button>
               </>
             )}
@@ -139,7 +141,7 @@ export function ExerciseCard({
               onClick={() => setNotesOpen(true)}
               aria-label={`Note for ${exercise.name}`}
             >
-              <StickyNote aria-hidden className="h-5 w-5" />
+              <StickyNote aria-hidden className="h-4 w-4" strokeWidth={1.5} />
             </Button>
             <Button
               variant="ghost"
@@ -147,7 +149,7 @@ export function ExerciseCard({
               onClick={onOpenHistory}
               aria-label={`History for ${exercise.name}`}
             >
-              <History aria-hidden className="h-5 w-5" />
+              <History aria-hidden className="h-4 w-4" strokeWidth={1.5} />
             </Button>
           </span>
         }
@@ -159,9 +161,9 @@ export function ExerciseCard({
             {complete && (
               <span
                 aria-label="All sets complete"
-                className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-xs font-medium text-success"
+                className="inline-flex items-center gap-1 rounded-tag border border-hairline bg-raised px-2 py-0.5 text-xs font-medium text-success"
               >
-                <Check aria-hidden className="h-3 w-3" />
+                <Check aria-hidden className="h-3 w-3" strokeWidth={1.5} />
                 Complete
               </span>
             )}
@@ -180,7 +182,7 @@ export function ExerciseCard({
 
       <CollapsibleContent className="border-t border-hairline">
         {exercise.notes.trim() && (
-          <p className="whitespace-pre-wrap border-b border-hairline px-4 py-2 text-xs text-muted">
+          <p className="whitespace-pre-wrap border-b border-hairline px-4 py-3 text-xs text-muted">
             {exercise.notes}
           </p>
         )}
@@ -206,6 +208,7 @@ export function ExerciseCard({
                 onOpenPlateCalculator={() => onOpenPlateCalculator(set.id)}
                 prRecords={prBySetId?.get(set.id) ?? []}
                 scopeLabels={scopeLabels}
+                current={index === nextSetIndex}
               />
             ))}
           </ul>
@@ -213,7 +216,7 @@ export function ExerciseCard({
 
         <div className="flex items-center justify-between gap-2 p-3">
           <Button variant="outline" size="sm" onClick={onAddSet}>
-            <Plus aria-hidden className="h-4 w-4" />
+            <Plus aria-hidden className="h-4 w-4" strokeWidth={1.5} />
             Add set
           </Button>
           <Button
@@ -222,7 +225,7 @@ export function ExerciseCard({
             aria-label={`Remove ${exercise.name} from this workout`}
             onClick={() => setConfirmRemove(true)}
           >
-            <Trash2 aria-hidden className="h-4 w-4 text-danger" />
+            <Trash2 aria-hidden className="h-4 w-4 text-danger" strokeWidth={1.5} />
             Remove
           </Button>
         </div>

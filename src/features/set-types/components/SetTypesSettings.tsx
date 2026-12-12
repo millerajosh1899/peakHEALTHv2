@@ -87,7 +87,7 @@ export function SetTypesSettings() {
           <Input
             id="rep-type-name"
             value={newName}
-            placeholder="e.g. Back-off Set"
+            placeholder="Back-off set"
             onChange={(event) => setNewName(event.target.value)}
           />
         </div>
@@ -98,11 +98,11 @@ export function SetTypesSettings() {
       </form>
 
       {types.length === 0 ? (
-        <EmptyState title="No rep types" description="Add at least one rep type." />
+        <EmptyState title="No rep types" description="A set needs a rep type before it can count" />
       ) : (
         <ul className="divide-y divide-hairline rounded-card border border-hairline">
           {types.map((type, index) => (
-            <li key={type.id} className="flex items-center gap-2 p-2">
+            <li key={type.id} className="flex items-center gap-1 p-2">
               <span className="min-w-0 flex-1 truncate px-1 text-sm">{type.name}</span>
               <span className="flex items-center gap-2 text-xs text-muted">
                 <span id={`pr-${type.id}`} className="hidden sm:inline">
@@ -124,7 +124,7 @@ export function SetTypesSettings() {
                 disabled={index === 0}
                 onClick={() => void move(index, -1)}
               >
-                <ArrowUp aria-hidden className="h-4 w-4" />
+                <ArrowUp aria-hidden className="h-4 w-4" strokeWidth={1.5} />
               </Button>
               <Button
                 size="icon"
@@ -133,7 +133,7 @@ export function SetTypesSettings() {
                 disabled={index === types.length - 1}
                 onClick={() => void move(index, 1)}
               >
-                <ArrowDown aria-hidden className="h-4 w-4" />
+                <ArrowDown aria-hidden className="h-4 w-4" strokeWidth={1.5} />
               </Button>
               <Button
                 size="icon"
@@ -141,7 +141,7 @@ export function SetTypesSettings() {
                 aria-label={`Delete ${type.name}`}
                 onClick={() => setPendingDelete(type)}
               >
-                <Trash2 aria-hidden className="h-4 w-4 text-danger" />
+                <Trash2 aria-hidden className="h-4 w-4 text-danger" strokeWidth={1.5} />
               </Button>
             </li>
           ))}

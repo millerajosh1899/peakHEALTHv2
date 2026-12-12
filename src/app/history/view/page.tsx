@@ -69,10 +69,10 @@ function WorkoutViewContent() {
 
   if (!workoutId) {
     return (
-      <div className="mx-auto w-full max-w-5xl px-4 py-6">
+      <div className="page">
         <EmptyState
           title="No workout selected"
-          description="Open a workout from your history."
+          description="Open a workout from your history"
           action={<Button onClick={() => router.push("/history/")}>Go to history</Button>}
         />
       </div>
@@ -128,20 +128,18 @@ function WorkoutViewContent() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
+    <div className="page">
       <Link
         href="/history/"
-        className="inline-flex items-center gap-1 text-xs font-medium text-accent"
+        className="inline-flex items-center gap-1 text-xs text-muted transition-colors duration-[120ms] ease-out-soft hover:text-fg"
       >
-        <ArrowLeft aria-hidden className="h-3 w-3" />
+        <ArrowLeft aria-hidden className="h-3.5 w-3.5" strokeWidth={1.5} />
         History
       </Link>
 
       <header className="mt-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-semibold tracking-tight">
-            {workout.title}
-          </h1>
+          <h1 className="truncate text-title font-medium">{workout.title}</h1>
           <p className="mt-1 text-sm text-muted">
             {formatDateMedium(workout.started_at)} · {formatTimeOfDay(workout.started_at)}
             {gymName ? ` · ${gymName}` : ""}
@@ -149,7 +147,7 @@ function WorkoutViewContent() {
         </div>
         <div className="flex shrink-0 gap-2">
           <Button variant="outline" size="sm" onClick={() => setEditing((value) => !value)}>
-            <Pencil aria-hidden className="h-4 w-4" />
+            <Pencil aria-hidden className="h-4 w-4" strokeWidth={1.5} />
             {editing ? "Done" : "Edit"}
           </Button>
           <Button
@@ -158,7 +156,7 @@ function WorkoutViewContent() {
             aria-label="Delete workout"
             onClick={() => setConfirmDelete(true)}
           >
-            <Trash2 aria-hidden className="h-4 w-4 text-danger" />
+            <Trash2 aria-hidden className="h-4 w-4 text-danger" strokeWidth={1.5} />
           </Button>
         </div>
       </header>
@@ -183,7 +181,7 @@ function WorkoutViewContent() {
       </div>
 
       {workout.notes.trim() && (
-        <Card className="mt-3">
+        <Card className="mt-4">
           <CardHeader>
             <CardTitle>Notes</CardTitle>
           </CardHeader>
@@ -193,11 +191,11 @@ function WorkoutViewContent() {
         </Card>
       )}
 
-      <div className="mt-3 space-y-3">
+      <div className="mt-4 space-y-3">
         {exercises.length === 0 ? (
           <EmptyState
             title="No exercises"
-            description="This workout has no exercises recorded."
+            description="This workout has no exercises recorded"
           />
         ) : editing ? (
           exercises.map((exercise) => (
@@ -232,10 +230,10 @@ function WorkoutViewContent() {
         <div
           role="alertdialog"
           aria-label="Delete workout"
-          className="mt-4 rounded-card border border-danger p-3"
+          className="mt-4 rounded-card border border-danger/50 bg-card p-4"
         >
           <p className="text-sm font-medium">Delete this workout?</p>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-[13px] text-muted">
             Its {allSets.length} set{allSets.length === 1 ? "" : "s"} will be removed and PR
             boards will be rebuilt. This cannot be undone.
           </p>

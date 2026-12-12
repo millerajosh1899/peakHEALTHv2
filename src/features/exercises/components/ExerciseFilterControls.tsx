@@ -9,7 +9,7 @@ import { FOCUS_FILTER, NO_FILTER } from "../use-exercise-filters";
 /** §7.5: the type filter is a single choice; "all" keeps every type. */
 const TYPE_OPTIONS: Array<{ id: ExerciseTypeFilter; label: string }> = [
   { id: "all", label: "All types" },
-  { id: "weight", label: "Weight Lifting" },
+  { id: "weight", label: "Weight lifting" },
   { id: "cardio", label: "Cardio" },
 ];
 
@@ -72,7 +72,7 @@ export function ExerciseFilterControls({
           type="search"
           value={query}
           aria-label="Search exercises"
-          placeholder="Search exercises…"
+          placeholder="Search exercises"
           onChange={(event) => onQueryChange(event.target.value)}
           className="pl-9"
         />

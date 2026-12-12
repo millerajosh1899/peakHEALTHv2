@@ -17,12 +17,14 @@ import type { WeightUnit } from "@/lib/db-types";
 import { formatDuration } from "@/lib/dates";
 import { formatWeight } from "@/lib/units";
 import type { TrainingLoadRow } from "../../logic/aggregations-load";
+import { CHART_AXIS, CHART_GRID, CHART_TOOLTIP_STYLE } from "../chartTheme";
 
 /**
  * A5 Training Load Trends.
  *
- * Chart: bars plus a line for workouts, volume and reps per period.
- * Table: period, workouts, volume, reps, sets, average duration.
+ * Chart: volume in the accent, reps in a neutral step and the workout count as a
+ * grey line, so the three scales read as one story. Table: period, workouts,
+ * volume, reps, sets, average duration.
  *
  * §7.8: workouts with no recorded duration are excluded from the average, so a
  * period where none recorded one shows "—".
@@ -61,31 +63,25 @@ export function TrainingLoadPanel({
       rows={rows}
       getRowKey={(row) => row.period}
       emptyTitle="No training in this range"
+      emptyDescription="Try a wider date range or another filter"
     />
   ) : (
-    <ChartFrame isEmpty={rows.length === 0}>
+    <ChartFrame isEmpty={rows.length === 0} height={300}>
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={rows} margin={{ top: 8, right: 12, bottom: 4, left: -12 }}>
-          <CartesianGrid stroke="var(--hairline)" vertical={false} />
-          <XAxis dataKey="period" stroke="var(--muted)" fontSize={11} minTickGap={16} />
-          <YAxis stroke="var(--muted)" fontSize={11} width={48} />
-          <Tooltip
-            contentStyle={{
-              background: "var(--card)",
-              border: "1px solid var(--hairline)",
-              borderRadius: 12,
-              fontSize: 12,
-            }}
-          />
-          <Bar dataKey="volume" name="Volume" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
-          <Bar dataKey="reps" name="Reps" fill="var(--chart-3)" radius={[4, 4, 0, 0]} />
+        <ComposedChart data={rows} margin={{ top: 8, right: 12, bottom: 4, left: -8 }}>
+          <CartesianGrid {...CHART_GRID} />
+          <XAxis dataKey="period" minTickGap={16} {...CHART_AXIS} />
+          <YAxis width={44} {...CHART_AXIS} />
+          <Tooltip contentStyle={CHART_TOOLTIP_STYLE} cursor={{ fill: "var(--raised)" }} />
+          <Bar dataKey="volume" name="Volume" fill="var(--accent)" radius={[3, 3, 0, 0]} />
+          <Bar dataKey="reps" name="Reps" fill="var(--chart-4)" radius={[3, 3, 0, 0]} />
           <Line
             type="monotone"
             dataKey="workouts"
             name="Workouts"
-            stroke="var(--chart-2)"
-            strokeWidth={2}
-            dot={{ r: 2 }}
+            stroke="var(--muted)"
+            strokeWidth={1.5}
+            dot={false}
           />
         </ComposedChart>
       </ResponsiveContainer>

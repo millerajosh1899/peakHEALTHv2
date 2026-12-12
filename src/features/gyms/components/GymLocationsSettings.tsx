@@ -27,9 +27,9 @@ export function GymLocationsSettings() {
     <NameListEditor
       items={gyms}
       label="Gym name"
-      placeholder="e.g. Riverside Fitness"
+      placeholder="Riverside Fitness"
       emptyTitle="No gyms yet"
-      emptyDescription="Add the places you train so PRs can be tracked per gym."
+      emptyDescription="Add the places you train so PRs can be tracked per gym"
       onCreate={createGym}
       onRename={renameGym}
       onDelete={(gym) => deleteGym(gym.id)}

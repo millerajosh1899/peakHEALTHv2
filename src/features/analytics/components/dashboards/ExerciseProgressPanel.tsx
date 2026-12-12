@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Area,
   CartesianGrid,
   Line,
   LineChart,
@@ -17,11 +16,13 @@ import { formatDateShort } from "@/lib/dates";
 import { formatWeight } from "@/lib/units";
 import type { AnalyticsView } from "@/components/ui/ViewToggle";
 import type { ExerciseSessionRow } from "../../logic/aggregations";
+import { CHART_AXIS, CHART_GRID, CHART_TOOLTIP_STYLE } from "../chartTheme";
+import { PresetButton } from "../PresetButton";
 
 const SERIES = [
-  { key: "bestWeight", label: "Top set", color: "var(--chart-1)" },
-  { key: "e1rm", label: "e1RM", color: "var(--chart-2)" },
-  { key: "volume", label: "Volume", color: "var(--chart-3)" },
+  { key: "bestWeight", label: "Top set" },
+  { key: "e1rm", label: "e1RM" },
+  { key: "volume", label: "Volume" },
 ] as const;
 
 type SeriesKey = (typeof SERIES)[number]["key"];
@@ -29,9 +30,9 @@ type SeriesKey = (typeof SERIES)[number]["key"];
 /**
  * A1 Exercise Progress.
  *
- * Chart: a line of top-set weight, e1RM and session volume, with a series toggle
- * so the three different scales never fight each other on one axis.
- * Table: one row per session.
+ * Chart: a line of top-set weight, e1RM or session volume, with a series toggle
+ * so the three scales never fight each other on one axis. One line, one accent
+ * point on the latest session, a hairline grid. Table: one row per session.
  */
 export function ExerciseProgressPanel({
   rows,
@@ -49,6 +50,7 @@ export function ExerciseProgressPanel({
   gymNames: Record<string, string>;
 }) {
   const selected = SERIES.find((entry) => entry.key === series) as (typeof SERIES)[number];
+  const lastIndex = rows.length - 1;
 
   const columns: Array<Column<ExerciseSessionRow>> = [
     { key: "day", label: "Date", render: (row) => formatDateShort(row.day) },
@@ -80,69 +82,63 @@ export function ExerciseProgressPanel({
   ];
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {/* §7.8 A1: "(series toggle)". */}
       <div className="flex flex-wrap gap-1">
         {SERIES.map((entry) => (
-          <button
+          <PresetButton
             key={entry.key}
-            type="button"
-            aria-pressed={series === entry.key}
+            active={series === entry.key}
             onClick={() => onSeriesChange(entry.key)}
-            className={`min-h-9 rounded-full border px-3 text-xs font-medium ${
-              series === entry.key
-                ? "border-accent bg-accent-soft text-accent"
-                : "border-hairline text-muted hover:text-fg"
-            }`}
           >
             {entry.label}
-          </button>
+          </PresetButton>
         ))}
       </div>
 
       {view === "chart" ? (
         <ChartFrame isEmpty={rows.length === 0}>
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 4, left: -12 }}>
-              <CartesianGrid stroke="var(--hairline)" vertical={false} />
+            <LineChart data={rows} margin={{ top: 12, right: 16, bottom: 4, left: -8 }}>
+              <CartesianGrid {...CHART_GRID} />
               <XAxis
                 dataKey="day"
                 tickFormatter={(value: string) => formatDateShort(value)}
-                stroke="var(--muted)"
-                fontSize={11}
-                minTickGap={24}
+                minTickGap={28}
+                {...CHART_AXIS}
               />
-              <YAxis stroke="var(--muted)" fontSize={11} width={48} />
+              <YAxis width={44} {...CHART_AXIS} />
               <Tooltip
-                contentStyle={{
-                  background: "var(--card)",
-                  border: "1px solid var(--hairline)",
-                  borderRadius: 12,
-                  fontSize: 12,
-                }}
+                contentStyle={CHART_TOOLTIP_STYLE}
+                cursor={{ stroke: "var(--hairline)" }}
                 labelFormatter={(value) => formatDateShort(String(value))}
                 formatter={(value) => [value, selected.label]}
-              />
-              <defs>
-                <linearGradient id="exercise-progress-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.3} />
-                  <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <Area
-                type="monotone"
-                dataKey={selected.key}
-                stroke="none"
-                fill="url(#exercise-progress-fill)"
-                connectNulls
               />
               <Line
                 type="monotone"
                 dataKey={selected.key}
-                stroke={selected.color}
-                strokeWidth={2}
-                dot={{ r: 2 }}
+                stroke="var(--muted)"
+                strokeWidth={1.5}
                 connectNulls
+                dot={(props: { cx?: number; cy?: number; index?: number }) => {
+                  // Only the latest session carries the accent.
+                  const { cx, cy, index } = props;
+                  if (index !== lastIndex || cx === undefined || cy === undefined) {
+                    return <g key={`dot-${index}`} />;
+                  }
+                  return (
+                    <circle
+                      key={`dot-${index}`}
+                      cx={cx}
+                      cy={cy}
+                      r={3.5}
+                      fill="var(--accent)"
+                      stroke="var(--card)"
+                      strokeWidth={1.5}
+                    />
+                  );
+                }}
+                activeDot={{ r: 3.5, fill: "var(--accent)", stroke: "var(--card)" }}
               />
             </LineChart>
           </ResponsiveContainer>
@@ -153,6 +149,7 @@ export function ExerciseProgressPanel({
           rows={rows}
           getRowKey={(row) => row.workoutId}
           emptyTitle="No sessions for this exercise"
+          emptyDescription="Try a wider date range or another exercise"
         />
       )}
     </div>

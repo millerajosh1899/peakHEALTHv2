@@ -64,12 +64,12 @@ export function ImportReportView({ report }: { report: ImportReport }) {
 
   return (
     <div className="space-y-3">
-      <div className="rounded-card border border-hairline bg-raised p-3">
+      <div className="rounded-card border border-hairline bg-raised p-4">
         <p className="text-sm font-medium">Detected: {formatLabel(report.format)}</p>
 
         {rows.length === 0 ? (
-          <p className="mt-1 text-sm text-muted">
-            Nothing new to import — this file is already in your library.
+          <p className="mt-2 text-sm text-muted">
+            Nothing new to import. This file is already in your library.
           </p>
         ) : (
           <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">

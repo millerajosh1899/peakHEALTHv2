@@ -4,6 +4,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -15,12 +16,20 @@ import type { AnalyticsView } from "@/components/ui/ViewToggle";
 import type { WeightUnit } from "@/lib/db-types";
 import { formatWeight } from "@/lib/units";
 import type { EquipmentRow } from "../../logic/aggregations-load";
+import { CHART_AXIS, CHART_TOOLTIP_STYLE } from "../chartTheme";
+import { PresetButton } from "../PresetButton";
+
+const METRICS = [
+  { key: "sets", label: "Sets" },
+  { key: "volume", label: "Volume" },
+] as const;
 
 /**
  * A6 Equipment Usage.
  *
- * Chart: a bar of sets or volume per equipment. Table: equipment, sessions, sets,
- * volume. Rows with no equipment recorded are labelled "No equipment".
+ * Chart: a ranked horizontal bar per piece of equipment, names read left to
+ * right instead of tilted. The biggest one takes the accent. Table: equipment,
+ * sessions, sets, volume. Rows with no equipment are labelled "No equipment".
  */
 export function EquipmentPanel({
   rows,
@@ -37,10 +46,12 @@ export function EquipmentPanel({
   metric: "sets" | "volume";
   onMetricChange: (next: "sets" | "volume") => void;
 }) {
-  const chartData = rows.map((row) => ({
-    ...row,
-    label: row.equipmentId ? (equipmentNames[row.equipmentId] ?? "Unknown") : "No equipment",
-  }));
+  const chartData = [...rows]
+    .sort((a, b) => b[metric] - a[metric])
+    .map((row) => ({
+      ...row,
+      label: row.equipmentId ? (equipmentNames[row.equipmentId] ?? "Unknown") : "No equipment",
+    }));
 
   const columns: Array<Column<(typeof chartData)[number]>> = [
     { key: "label", label: "Equipment" },
@@ -55,49 +66,45 @@ export function EquipmentPanel({
   ];
 
   return (
-    <div className="space-y-3">
-      <div className="flex gap-1">
-        {(["sets", "volume"] as const).map((key) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={metric === key}
-            onClick={() => onMetricChange(key)}
-            className={`min-h-9 rounded-full border px-3 text-xs font-medium capitalize ${
-              metric === key
-                ? "border-accent bg-accent-soft text-accent"
-                : "border-hairline text-muted hover:text-fg"
-            }`}
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-1">
+        {METRICS.map((entry) => (
+          <PresetButton
+            key={entry.key}
+            active={metric === entry.key}
+            onClick={() => onMetricChange(entry.key)}
           >
-            {key}
-          </button>
+            {entry.label}
+          </PresetButton>
         ))}
       </div>
 
       {view === "chart" ? (
-        <ChartFrame isEmpty={rows.length === 0}>
+        <ChartFrame isEmpty={rows.length === 0} height={Math.max(240, chartData.length * 32)}>
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} margin={{ top: 8, right: 12, bottom: 40, left: -12 }}>
-              <CartesianGrid stroke="var(--hairline)" vertical={false} />
-              <XAxis
+            <BarChart
+              data={chartData}
+              layout="vertical"
+              margin={{ top: 4, right: 16, bottom: 4, left: 8 }}
+            >
+              <CartesianGrid stroke="var(--hairline)" horizontal={false} />
+              <XAxis type="number" {...CHART_AXIS} />
+              <YAxis
+                type="category"
                 dataKey="label"
-                stroke="var(--muted)"
-                fontSize={10}
-                angle={-35}
-                textAnchor="end"
-                height={56}
-                interval={0}
+                width={128}
+                {...CHART_AXIS}
+                tick={{ fill: "var(--muted)", fontSize: 11 }}
               />
-              <YAxis stroke="var(--muted)" fontSize={11} width={48} />
-              <Tooltip
-                contentStyle={{
-                  background: "var(--card)",
-                  border: "1px solid var(--hairline)",
-                  borderRadius: 12,
-                  fontSize: 12,
-                }}
-              />
-              <Bar dataKey={metric} fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
+              <Tooltip contentStyle={CHART_TOOLTIP_STYLE} cursor={{ fill: "var(--raised)" }} />
+              <Bar dataKey={metric} radius={[0, 3, 3, 0]}>
+                {chartData.map((row, index) => (
+                  <Cell
+                    key={row.equipmentId ?? "__none__"}
+                    fill={index === 0 ? "var(--accent)" : "var(--chart-3)"}
+                  />
+                ))}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </ChartFrame>
@@ -107,6 +114,7 @@ export function EquipmentPanel({
           rows={chartData}
           getRowKey={(row) => row.equipmentId ?? "__none__"}
           emptyTitle="No equipment usage in this range"
+          emptyDescription="Try a wider date range or another filter"
         />
       )}
     </div>

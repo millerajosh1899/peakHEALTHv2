@@ -20,16 +20,14 @@ export function ExerciseRow({
   onDelete: () => void;
 }) {
   return (
-    <li className="flex items-start gap-2 p-2">
-      <div className="min-w-0 flex-1 px-1 py-1">
+    <li className="flex items-start gap-2 p-4">
+      <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{exercise.name}</p>
         <div className="mt-1 flex flex-wrap items-center gap-1">
           <Chip>{exercise.type === "cardio" ? "Cardio" : "Weight"}</Chip>
           {equipmentLabel && <Chip>{equipmentLabel}</Chip>}
           {muscleLabels.map((label) => (
-            <Chip key={label} tone="accent">
-              {label}
-            </Chip>
+            <Chip key={label}>{label}</Chip>
           ))}
           {exercise.plate_calc_enabled && <Chip>Plate calc</Chip>}
         </div>

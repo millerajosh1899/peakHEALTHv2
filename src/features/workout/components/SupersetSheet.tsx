@@ -158,8 +158,8 @@ export function SupersetSheet({
                       type="button"
                       aria-pressed={isSelected}
                       onClick={() => toggle(exercise.id)}
-                      className={`flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left ${
-                        isSelected ? "bg-accent-soft" : "hover:bg-raised"
+                      className={`flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left transition-colors duration-[120ms] ease-out-soft ${
+                        isSelected ? "bg-raised" : "hover:bg-raised"
                       }`}
                     >
                       <span

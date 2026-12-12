@@ -20,7 +20,7 @@ import { useSectionState } from "../useSectionState";
 /** recharts stays out of the Overview's first-load JS, like every other chart. */
 const BodyWeightTrendChart = dynamic(
   () => import("./dashboards/BodyWeightTrendChart").then((m) => m.BodyWeightTrendChart),
-  { loading: () => <Skeleton className="h-[220px] w-full" /> },
+  { loading: () => <Skeleton className="h-[280px] w-full" /> },
 );
 
 /**
@@ -28,6 +28,9 @@ const BodyWeightTrendChart = dynamic(
  *
  * It shares A8's saved filters (`useSectionState("a8")`), so the Body Weight tab
  * opens on the same period and mode the card was left in.
+ *
+ * v5: a 20px panel, the figure at 20px in tabular figures, and one 300px chart.
+ * The controls sit under the header so the chart is the last thing on the card.
  */
 export function BodyWeightTrendCard({
   bodyWeights,
@@ -58,44 +61,49 @@ export function BodyWeightTrendCard({
   return (
     <section
       aria-labelledby="overview-body-weight"
-      className="card-edge rounded-card border border-hairline bg-card p-4"
+      className="card-edge rounded-panel border border-hairline bg-card p-5"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <div>
-          <h2 id="overview-body-weight" className="font-display text-lg font-bold">
-            Body Weight
+          <h2 id="overview-body-weight" className="text-sm font-medium">
+            Body weight
           </h2>
-          <p className="mt-0.5 text-xs text-muted">
-            {mode === "average" ? "7-day rolling average" : "Every weigh-in, one point per day"}
+          <p className="mt-1 text-[13px] text-muted">
+            {mode === "average"
+              ? "7-day rolling average"
+              : "Every weigh-in, one point per day"}
           </p>
         </div>
         {shown !== null && (
           <div className="text-right">
-            <p className="tnum font-display text-xl font-bold leading-none">
+            <p className="tnum text-xl font-medium leading-none">
               {formatWeight(shown, unit)}{" "}
               <span className="text-xs font-normal text-muted">{unit}</span>
             </p>
             {change !== null && (
-              <p className="tnum mt-1 font-mono text-xs text-muted">
+              <p className="tnum mt-1.5 font-mono text-xs text-muted">
                 {change > 0 ? "+" : ""}
-                {formatWeight(change, unit)} {unit} vs 7d ago
+                {formatWeight(change, unit)} {unit} vs 7 days ago
               </p>
             )}
           </div>
         )}
       </div>
 
-      <div className="mt-3 space-y-3">
-        <SegmentedControl
-          options={BODY_WEIGHT_MODE_OPTIONS}
-          selected={mode}
-          onSelect={(bodyWeightMode) => setState({ bodyWeightMode })}
-        />
+      <div className="mt-4 flex flex-col gap-4 border-b border-hairline pb-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <p className="mb-2 text-xs text-muted">Show</p>
+          <SegmentedControl
+            options={BODY_WEIGHT_MODE_OPTIONS}
+            selected={mode}
+            onSelect={(bodyWeightMode) => setState({ bodyWeightMode })}
+          />
+        </div>
         <DateRangeControl state={state} onChange={setState} />
       </div>
 
-      <div className="mt-3">
-        <BodyWeightTrendChart points={points} mode={mode} unit={unit} height={220} />
+      <div className="mt-4">
+        <BodyWeightTrendChart points={points} mode={mode} unit={unit} height={300} />
       </div>
     </section>
   );

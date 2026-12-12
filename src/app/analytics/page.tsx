@@ -1,7 +1,5 @@
 "use client";
 
-import { BarChart3 } from "lucide-react";
-import { IconTile } from "@/components/ui/IconTile";
 import { AnalyticsContent } from "@/features/analytics";
 
 /**
@@ -9,18 +7,17 @@ import { AnalyticsContent } from "@/features/analytics";
  *
  * A thin page: the dashboards and their filters live in the analytics feature,
  * because every one of them is pure logic over a shared snapshot.
+ *
+ * v5: the day's numbers lead the page, so there is no icon tile above the title.
  */
 export default function AnalyticsPage() {
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
-      <header className="flex items-center gap-3">
-        <IconTile icon={BarChart3} className="h-12 w-12" />
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight">Analytics</h1>
-          <p className="mt-1 text-sm text-muted">
-            Every dashboard keeps its own filters, saved on this device.
-          </p>
-        </div>
+    <div className="page">
+      <header>
+        <h1 className="text-title font-medium">Analytics</h1>
+        <p className="mt-1 text-sm text-muted">
+          Every dashboard keeps its own filters, saved on this device
+        </p>
       </header>
 
       <div className="mt-6">

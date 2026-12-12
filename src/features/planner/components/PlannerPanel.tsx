@@ -301,7 +301,7 @@ export function PlannerPanel({
         title={NOT_CONNECTED_MESSAGE}
         action={
           <Button asChild variant="secondary">
-            <Link href="/settings/">Data Management</Link>
+            <Link href="/settings/">Data management</Link>
           </Button>
         }
       />

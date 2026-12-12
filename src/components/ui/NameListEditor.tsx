@@ -167,7 +167,7 @@ function NameRow<T extends NameListItem>({
 }) {
   if (editing) {
     return (
-      <li className="flex items-center gap-2 p-2">
+      <li className="flex items-center gap-2 p-2 pl-3">
         <Input
           value={editingName}
           onChange={(event) => onEditingNameChange(event.target.value)}
@@ -180,7 +180,7 @@ function NameRow<T extends NameListItem>({
           disabled={busy}
           onClick={onSaveEdit}
         >
-          <Check aria-hidden className="h-4 w-4 text-accent" />
+          <Check aria-hidden className="h-4 w-4 text-success" strokeWidth={1.5} />
         </Button>
         <Button size="icon" variant="ghost" aria-label="Cancel rename" onClick={onCancelEdit}>
           <X aria-hidden className="h-4 w-4" />
@@ -190,8 +190,8 @@ function NameRow<T extends NameListItem>({
   }
 
   return (
-    <li className="flex items-center gap-2 p-2">
-      <span className="min-w-0 flex-1 truncate px-1 text-sm">{item.name}</span>
+    <li className="flex items-center gap-1 p-2 pl-3">
+      <span className="min-w-0 flex-1 truncate text-sm">{item.name}</span>
       <Button
         size="icon"
         variant="ghost"
@@ -229,10 +229,14 @@ function DeleteConfirm<T extends NameListItem>({
   onConfirm: () => void;
 }) {
   return (
-    <div role="alertdialog" aria-label={title} className="rounded-card border border-danger p-3">
+    <div
+      role="alertdialog"
+      aria-label={title}
+      className="rounded-card border border-danger/50 bg-card p-4"
+    >
       <p className="text-sm font-medium">{title}</p>
       <p className="mt-1 text-sm text-muted">
-        {warning ?? `"${item.name}" will be removed.`}
+        {warning ?? `"${item.name}" will be removed`}
       </p>
       <div className="mt-3 flex justify-end gap-2">
         <Button variant="outline" onClick={onCancel}>

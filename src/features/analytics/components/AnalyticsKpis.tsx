@@ -38,7 +38,7 @@ export function AnalyticsKpis({
   const prCount = prRecords.filter((record) => inRange(localDayKey(record.achieved_at))).length;
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <StatTile label="Workouts" value={workoutIds.size} />
       <StatTile label={`Volume (${unit})`} value={formatWeight(volume, unit)} />
       <StatTile label="Reps" value={reps} />

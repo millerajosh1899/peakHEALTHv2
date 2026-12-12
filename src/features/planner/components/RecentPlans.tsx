@@ -11,6 +11,8 @@ import { adherenceLabel, statusLabel } from "../logic/format";
  *
  * Read-only on purpose: opening an old plan is P5's feedback loop, and the list
  * must not look like it can start one.
+ *
+ * v5: the status is a quiet tag, and the figures are tabular.
  */
 export function RecentPlans({
   plans,
@@ -23,8 +25,8 @@ export function RecentPlans({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Recent plans</CardTitle>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-xs text-muted">Recent plans</CardTitle>
       </CardHeader>
       <CardContent>
         {plans === null ? (
@@ -37,7 +39,7 @@ export function RecentPlans({
                 <li key={plan.id} className="flex items-start justify-between gap-3 py-3">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{plan.title}</p>
-                    <p className="mt-0.5 text-xs text-muted">
+                    <p className="tnum mt-1 font-mono text-xs text-muted">
                       {formatDateMedium(plan.created_at)}
                       <span aria-hidden> · </span>
                       {plan.estimated_minutes} min

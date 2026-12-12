@@ -2,10 +2,11 @@ import { THINKING_MESSAGE } from "../logic/conversation";
 
 /**
  * §5: the coach queries the database through MCP tools and can take several
- * seconds, so the wait is shown as a live status rather than a spinner.
+ * seconds, so the wait is shown as a live status rather than decoration.
  *
- * The dots are decorative; the sentence is the accessible text, and
- * `prefers-reduced-motion` stops the animation through `globals.css`.
+ * v5: a still ring that turns while the request runs, and the sentence itself.
+ * No bouncing dots. The sentence is the accessible text, and
+ * `prefers-reduced-motion` stops the turn through `globals.css`.
  */
 export function ThinkingIndicator() {
   return (
@@ -14,15 +15,10 @@ export function ThinkingIndicator() {
       aria-live="polite"
       className="flex items-center gap-3 rounded-card border border-hairline bg-card px-4 py-3"
     >
-      <span aria-hidden className="flex items-center gap-1">
-        {[0, 1, 2].map((index) => (
-          <span
-            key={index}
-            className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent"
-            style={{ animationDelay: `${index * 150}ms` }}
-          />
-        ))}
-      </span>
+      <span
+        aria-hidden
+        className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-[1.5px] border-hairline border-t-accent"
+      />
       <p className="text-sm text-muted">{THINKING_MESSAGE}</p>
     </div>
   );

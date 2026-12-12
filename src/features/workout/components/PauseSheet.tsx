@@ -64,7 +64,7 @@ export function PauseSheet({
           </Button>
 
           {confirming ? (
-            <div className="space-y-2 rounded-card border border-danger/40 p-3">
+            <div className="space-y-2 rounded-control border border-danger/50 p-3">
               <p className="text-xs text-danger">
                 Discard this workout? Your logged sets will be deleted and nothing will be saved.
               </p>

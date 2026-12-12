@@ -33,9 +33,9 @@ type AnalyticsTab = "overview" | "exercise" | "muscles" | "workouts" | "bodyweig
 const TABS: ReadonlyArray<{ id: AnalyticsTab; label: string }> = [
   { id: "overview", label: "Overview" },
   { id: "exercise", label: "Exercise" },
-  { id: "muscles", label: "Muscle Groups" },
+  { id: "muscles", label: "Muscle groups" },
   { id: "workouts", label: "Workouts" },
-  { id: "bodyweight", label: "Body Weight" },
+  { id: "bodyweight", label: "Body weight" },
 ];
 
 /**
@@ -84,7 +84,7 @@ export function AnalyticsContent() {
     };
   }, [data, unit, today]);
 
-  if (!props) return <Skeleton className="m-4 h-96" />;
+  if (!props) return <Skeleton className="h-96 w-full" />;
 
   const hasAnyWorkout = props.snapshot.workouts.some(
     (workout) => workout.deleted_at === null && workout.status === "completed",
@@ -96,18 +96,23 @@ export function AnalyticsContent() {
     return (
       <EmptyState
         title="Nothing to analyse yet"
-        description="Finish a workout or log your weight and these dashboards will fill in automatically."
+        description="Finish a workout or log your weight and these dashboards fill in on their own"
       />
     );
   }
 
   return (
-    <div className="space-y-3">
-      <SegmentedControl
-        options={TABS.map((item) => ({ value: item.id, label: item.label }))}
-        selected={tab}
-        onSelect={setTab}
-      />
+    <div className="space-y-4">
+      {/* One scrolling row on a phone, so the five tabs never break into two
+          ragged lines. */}
+      <div className="-mx-1 overflow-x-auto px-1 pb-1">
+        <SegmentedControl
+          className="min-w-max flex-nowrap"
+          options={TABS.map((item) => ({ value: item.id, label: item.label }))}
+          selected={tab}
+          onSelect={setTab}
+        />
+      </div>
 
       {tab === "overview" && (
         <>

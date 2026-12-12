@@ -269,7 +269,7 @@ export function ServerConnectionSettings({
   return (
     <div className="space-y-5">
       {needsSetup && (
-        <div className="space-y-2 rounded-card border border-accent/40 bg-accent-soft p-3">
+        <div className="space-y-3 rounded-card border border-hairline bg-raised p-4">
           <p className="text-sm">
             Cloud sync has moved to your home server. Set up a server connection to
             reconnect.
@@ -290,7 +290,7 @@ export function ServerConnectionSettings({
       <Field
         label="Server address"
         htmlFor="server-url"
-        hint="The address of your peakHEALTH home server."
+        hint="The address of your peakHEALTH home server"
       >
         <Input
           id="server-url"
@@ -353,7 +353,7 @@ export function ServerConnectionSettings({
           <div className="space-y-1">
             <p className="text-sm">
               Signed in as{" "}
-              <strong className="font-semibold">
+              <strong className="font-medium">
                 {user.displayName || user.username}
               </strong>
             </p>
@@ -388,13 +388,18 @@ export function ServerConnectionSettings({
               </Button>
             )}
 
-            <Button variant="danger" disabled={busy} onClick={() => setSignOutOpen(true)}>
+            <Button
+              variant="outline"
+              className="text-danger"
+              disabled={busy}
+              onClick={() => setSignOutOpen(true)}
+            >
               Sign out
             </Button>
           </div>
 
           {issuesOpen && sync.issues.length > 0 && (
-            <div className="space-y-2 rounded-card border border-hairline p-3">
+            <div className="space-y-2 rounded-card border border-hairline p-4">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-medium">Rows the server refused</p>
                 <Button
@@ -465,7 +470,7 @@ export function ServerConnectionSettings({
             </p>
 
             {sync.pending > 0 && (
-              <p className="rounded-card border border-danger/40 bg-raised p-2 text-xs text-danger">
+              <p className="rounded-control border border-danger/40 bg-raised p-3 text-xs text-danger">
                 <span className="tnum font-mono">{sync.pending}</span> changes haven&apos;t
                 synced to the current server yet.
               </p>

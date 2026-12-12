@@ -40,6 +40,9 @@ function supersetLabels(blocks: Plan["blocks"]): Map<number, string> {
  *
  * Every number here came from the API (or the athlete's own stepper edits), and
  * the Start button is the only way a plan becomes a workout.
+ *
+ * v5: a real plan sheet — title, sets and minutes in tabular figures, then one
+ * row per exercise. The source is meta, so it is a quiet tag, not a badge.
  */
 export function PlanPreview({
   plan,
@@ -73,22 +76,28 @@ export function PlanPreview({
 
   return (
     <Card className="overflow-hidden">
-      <header className="space-y-2 border-b border-hairline p-4">
+      <header className="space-y-2 border-b border-hairline p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <h2 className="min-w-0 text-base font-semibold">{plan.title}</h2>
-          <Chip tone="accent">{sourceLabel(plan.source)}</Chip>
+          <h2 className="min-w-0 text-base font-medium">{plan.title}</h2>
+          <Chip>{sourceLabel(plan.source)}</Chip>
         </div>
         <p className="tnum font-mono text-xs text-muted">
           {minutesLine(plan.estimatedMinutes, plan.request.minutes)}
           <span aria-hidden> · </span>
           {sets} {sets === 1 ? "set" : "sets"}
         </p>
-        {plan.focusSummary && <p className="text-sm text-muted">{plan.focusSummary}</p>}
+        {plan.focusSummary && (
+          <p className="text-[13px] text-muted">{plan.focusSummary}</p>
+        )}
         {warnings.length > 0 && (
           <ul className="space-y-1">
             {warnings.map((warning) => (
               <li key={warning} className="flex items-start gap-2 text-xs text-warning">
-                <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+                <AlertTriangle
+                  aria-hidden
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                  strokeWidth={1.5}
+                />
                 <span>{warning}</span>
               </li>
             ))}
@@ -98,15 +107,16 @@ export function PlanPreview({
 
       {(plan.rationale || plan.nextStep) && (
         <Collapsible className="border-b border-hairline">
-          <CollapsibleTrigger className="group flex min-h-12 w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-medium">
+          <CollapsibleTrigger className="group flex min-h-12 w-full items-center justify-between gap-2 px-5 py-3 text-left text-sm text-muted transition-colors duration-[120ms] ease-out-soft hover:text-fg">
             Why this plan
             <ChevronDown
               aria-hidden
-              className="h-4 w-4 text-muted transition-transform group-data-[state=open]:rotate-180"
+              className="h-4 w-4 transition-transform duration-[160ms] ease-out-soft group-data-[state=open]:rotate-180"
+              strokeWidth={1.5}
             />
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <div className="space-y-2 px-4 pb-4 text-sm text-muted">
+            <div className="max-w-[68ch] space-y-2 px-5 pb-5 text-sm leading-relaxed text-muted">
               {plan.rationale && <p className="whitespace-pre-wrap">{plan.rationale}</p>}
               {plan.nextStep && (
                 <p>
@@ -126,13 +136,13 @@ export function PlanPreview({
           return (
             <section
               key={`${blockIndex}-${block.kind}`}
-              className={isSuperset ? "border-l-2 border-l-accent/60" : undefined}
+              className={isSuperset ? "border-l-2 border-l-accent/40" : undefined}
               aria-label={label ? `Superset ${label}` : undefined}
             >
               {isSuperset && (
-                <p className="px-3 pt-3 text-[11px] font-semibold uppercase tracking-wider text-accent">
-                  Superset {label}
-                  <span className="ml-2 font-normal normal-case tracking-normal text-muted">
+                <p className="px-4 pt-4 text-[11px] text-muted">
+                  <span className="font-medium text-accent-ink">Superset {label}</span>
+                  <span className="ml-2">
                     {block.restSeconds}s rest after each round
                   </span>
                 </p>
@@ -155,18 +165,18 @@ export function PlanPreview({
         })}
       </div>
 
-      <footer className="space-y-2 border-t border-hairline p-4">
+      <footer className="space-y-2 border-t border-hairline p-5">
         <Button size="lg" className="w-full" disabled={starting} onClick={onStart}>
-          <Play aria-hidden className="h-5 w-5" />
+          <Play aria-hidden className="h-4 w-4" strokeWidth={1.5} />
           {starting ? "Starting…" : "Start workout"}
         </Button>
         <div className="flex gap-2">
           <Button variant="outline" className="flex-1" onClick={onRebuild}>
-            <RotateCcw aria-hidden className="h-4 w-4" />
+            <RotateCcw aria-hidden className="h-4 w-4" strokeWidth={1.5} />
             Rebuild
           </Button>
           <Button variant="ghost" className="flex-1" onClick={() => setConfirmDiscard(true)}>
-            <Trash2 aria-hidden className="h-4 w-4" />
+            <Trash2 aria-hidden className="h-4 w-4 text-danger" strokeWidth={1.5} />
             Discard
           </Button>
         </div>
@@ -177,7 +187,7 @@ export function PlanPreview({
           open={confirmDiscard}
           onOpenChange={setConfirmDiscard}
           title="Discard this plan?"
-          message="The plan goes away. You can build a new one."
+          message="The plan goes away and you can build a new one."
           confirmLabel="Discard"
           onConfirm={onDiscard}
         />

@@ -42,7 +42,7 @@ export function WorkoutEditPanel({
   const [busy, setBusy] = useState(false);
 
   const selectClass =
-    "min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg";
+    "min-h-12 w-full rounded-control border border-hairline bg-card px-3 text-sm text-fg";
 
   const save = async () => {
     setBusy(true);
@@ -65,7 +65,7 @@ export function WorkoutEditPanel({
       show({
         title: "Workout updated",
         description: scopeChanged
-          ? "PR boards were rebuilt for the exercises in this workout."
+          ? "PR boards were rebuilt for the exercises in this workout"
           : undefined,
       });
     } catch (error) {
@@ -81,15 +81,13 @@ export function WorkoutEditPanel({
 
   return (
     <form
-      className="card-edge space-y-4 rounded-card border border-accent bg-card p-4"
+      className="card-edge space-y-4 rounded-card border border-hairline bg-card p-5"
       onSubmit={(event) => {
         event.preventDefault();
         void save();
       }}
     >
-      <p className="text-xs font-semibold uppercase tracking-wider text-accent">
-        Editing workout
-      </p>
+      <p className="text-xs text-muted">Editing workout</p>
 
       <Field label="Title" htmlFor="edit-title">
         <Input

@@ -50,10 +50,10 @@ export default function StartWorkoutPage() {
   if (!gyms || !splitDays || !profile) {
     // Static chrome prerenders; only the form waits on data (see dashboard).
     return (
-      <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
-        <h1 className="text-xl font-semibold tracking-tight">Start workout</h1>
-        <p className="mt-1 text-sm text-muted">
-          Pick where you are and what you are training.
+      <div className="page">
+        <h1 className="text-title font-medium">Start workout</h1>
+        <p className="mt-1 text-[13px] text-muted">
+          Pick where you are and what you are training
         </p>
         <Skeleton className="mt-6 h-64 w-full" />
       </div>
@@ -93,10 +93,10 @@ export default function StartWorkoutPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
-      <h1 className="text-xl font-semibold tracking-tight">Start workout</h1>
-      <p className="mt-1 text-sm text-muted">
-        Pick where you are and what you are training.
+    <div className="page">
+      <h1 className="text-title font-medium">Start workout</h1>
+      <p className="mt-1 text-[13px] text-muted">
+        Pick where you are and what you are training
       </p>
 
       <form
@@ -116,7 +116,7 @@ export default function StartWorkoutPage() {
               id="start-gym"
               value={resolvedGymId}
               onChange={(event) => setGymChoice(event.target.value)}
-              className="min-h-12 w-full rounded-card border border-hairline bg-raised pl-9 pr-3 text-sm text-fg"
+              className="min-h-12 w-full rounded-control border border-hairline bg-card pl-9 pr-3 text-sm text-fg"
             >
               <option value="">No gym</option>
               {sortedGyms.map((gym) => (
@@ -145,7 +145,7 @@ export default function StartWorkoutPage() {
           hint={
             nextDay
               ? `Next up in your split: ${nextDay.name}`
-              : "No split is active, so this will be a custom workout."
+              : "No split is active, so this will be a custom workout"
           }
         >
           <div className="grid grid-cols-3 gap-2">
@@ -158,14 +158,16 @@ export default function StartWorkoutPage() {
                   aria-pressed={selected}
                   onClick={() => setFocusChoice(day.id)}
                   className={cn(
-                    "flex min-h-12 items-center justify-center rounded-full border px-2 text-center text-sm font-medium",
+                    "flex min-h-12 items-center justify-center gap-1 rounded-control border px-2 text-center text-sm font-medium transition-colors duration-[120ms] ease-out-soft",
                     selected
-                      ? "border-accent bg-accent text-accent-fg"
-                      : "border-hairline bg-raised text-fg hover:border-accent",
+                      ? "border-accent/50 bg-accent-soft text-accent-ink"
+                      : "border-hairline bg-card text-fg hover:bg-raised",
                   )}
                 >
                   {day.name}
-                  {day.id === nextDay?.id && <span className="text-xs opacity-80">· next</span>}
+                  {day.id === nextDay?.id && (
+                    <span className="text-xs text-muted">next</span>
+                  )}
                 </button>
               );
             })}
@@ -174,10 +176,10 @@ export default function StartWorkoutPage() {
               aria-pressed={resolvedFocusDayId === CUSTOM}
               onClick={() => setFocusChoice(CUSTOM)}
               className={cn(
-                "flex min-h-12 items-center justify-center rounded-full border px-2 text-sm font-medium",
+                "flex min-h-12 items-center justify-center rounded-control border px-2 text-sm font-medium transition-colors duration-[120ms] ease-out-soft",
                 resolvedFocusDayId === CUSTOM
-                  ? "border-accent bg-accent text-accent-fg"
-                  : "border-hairline bg-raised text-fg hover:border-accent",
+                  ? "border-accent/50 bg-accent-soft text-accent-ink"
+                  : "border-hairline bg-card text-fg hover:bg-raised",
               )}
             >
               Custom
@@ -196,8 +198,8 @@ export default function StartWorkoutPage() {
           </Field>
         )}
 
-        <Button type="submit" size="lg" disabled={busy} className="w-full">
-          <Play aria-hidden className="h-5 w-5" />
+        <Button type="submit" size="lg" disabled={busy} className="w-full sm:w-auto">
+          <Play aria-hidden className="h-4 w-4" strokeWidth={1.5} />
           Begin workout
         </Button>
       </form>

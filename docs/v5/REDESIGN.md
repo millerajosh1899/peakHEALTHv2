@@ -99,8 +99,31 @@ Work lands on this branch pass by pass, and each pass gets one commit and a push
 
 ---
 
-## 4. Open questions
+## 4. What landed
 
-1. Direction above: agreed, or a different character and world?
-2. Which screens come first: the five nav screens, the live workout, or the whole app in one phase?
-3. Josh writes `server/` and tests on his phone on `v4-planner`. This branch is app side only until the redesign lands.
+Josh agreed to the direction and asked to keep a choice of accents, so the eight presets stay and every one is now a single solid tone. The whole app was reworked, pass by pass.
+
+- **Spacing.** One 4px rhythm: cards 20 to 24, rows 36 to 44, one row height and one gap per list. One-off paddings are gone.
+- **Colour.** Graphite surfaces (no hue), three text roles, one accent beside the chalk primary action. No gradient, no glow, no coloured border, no coloured shadow anywhere.
+- **Icons.** lucide at 16 or 18px with a 1.5 stroke in the muted role; decorative icons dropped.
+- **Copy.** Sentence case, no greeting, no trailing periods on labels, no exclamation marks. Section descriptions fit one line. The summary says what the athlete did, not "Great work"
+- **Type.** Inter plus JetBrains Mono. Space Grotesk and every 700 heading are gone; the live timer is a plain 48px figure.
+- **Layout.** One `.page` container at 1440 with 32px gutters. The dashboard is a session panel with three figures beside a recent list. Settings sits in a 720px measure.
+- **Details.** Radius by size, nested radii add up, numbers tabular and right-aligned in one column. Signature tick: a 2px gutter mark, muted on a logged set and accent on the set in front of you.
+- **Visuals.** The plate calculator is the moment: real bumper colours, plates at true diameters, collars and the total in mono. Charts lead with the accent and fall back to grey steps.
+- **Motion.** `transition-colors` at 120ms on one easing curve. No `animate-ping`, no `transition-all`, no `hover:scale`.
+
+### Checked in a browser
+
+The static export on a phone-width tab: dashboard, settings, analytics with and without data, start workout, and the live workout. Light and dark. Fixed after looking: the date title wrapped, the empty weight dash read as a rule, the live header squeezed its title to nothing, the analytics tabs and date presets broke into ragged lines, and the KPI row stacked one card per row.
+
+### Not checked
+
+- A desktop-width pixel review and the planner and coach screens in a browser; those are verified through code and tests only.
+- Charts drawn from a full history; only a single weigh-in was on the device.
+- `e2e/` was updated for the renamed settings sections but not run, because it needs a browser install in this VM.
+
+### Still to decide
+
+- Josh writes `server/` and tests on his phone on `v4-planner`. This branch is app side only.
+- The six planner endpoints and columns on `server/` are still open from `docs/v3/PLANNER_PROGRESS.md`.

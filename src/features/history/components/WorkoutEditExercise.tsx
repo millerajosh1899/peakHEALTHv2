@@ -71,9 +71,9 @@ export function WorkoutEditExercise({
 
   return (
     <>
-    <section className="card-edge rounded-card border border-accent bg-card">
+    <section className="card-edge rounded-card border border-hairline bg-card">
       <header className="flex items-start justify-between gap-2 border-b border-hairline px-4 py-3">
-        <h3 className="text-sm font-semibold">
+        <h3 className="text-sm font-medium">
           {exercise.name}
           {exercise.isArchived && <span className="text-muted"> (archived)</span>}
         </h3>

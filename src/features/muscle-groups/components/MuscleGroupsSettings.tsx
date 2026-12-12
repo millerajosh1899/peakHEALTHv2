@@ -27,9 +27,9 @@ export function MuscleGroupsSettings() {
     <NameListEditor
       items={groups}
       label="Muscle group"
-      placeholder="e.g. Traps"
+      placeholder="Traps"
       emptyTitle="No muscle groups yet"
-      emptyDescription="Muscle groups drive the distribution bars and the split days."
+      emptyDescription="Muscle groups drive the distribution bars and the split days"
       onCreate={createMuscleGroup}
       onRename={renameMuscleGroup}
       onDelete={(group) => deleteMuscleGroup(group.id)}

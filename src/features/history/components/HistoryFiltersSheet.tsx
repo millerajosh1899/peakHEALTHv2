@@ -47,7 +47,7 @@ export function HistoryFiltersSheet({
         onOpenChange(next);
       }}
     >
-      <SheetContent title="Filter history" description="All filters combine.">
+      <SheetContent title="Filter history" description="All filters combine">
         <form
           className="space-y-4"
           onSubmit={(event) => {

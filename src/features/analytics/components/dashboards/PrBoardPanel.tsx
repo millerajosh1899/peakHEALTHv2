@@ -17,6 +17,7 @@ import type { PrRecord, WeightUnit } from "@/lib/db-types";
 import { formatDateShort } from "@/lib/dates";
 import { prLabels } from "@/features/prs";
 import { formatWeight } from "@/lib/units";
+import { CHART_AXIS, CHART_TOOLTIP_STYLE } from "../chartTheme";
 
 interface ScatterPoint {
   reps: number;
@@ -102,42 +103,41 @@ export function PrBoardPanel({
       rows={records}
       getRowKey={(record) => record.id}
       emptyTitle="No PRs on this board yet"
-      emptyDescription="Complete a working set on this exercise to set your first PR."
+      emptyDescription="Complete a working set on this exercise to set your first PR"
     />
   ) : (
-    <ChartFrame isEmpty={records.length === 0}>
+    <ChartFrame isEmpty={records.length === 0} height={300}>
       <ResponsiveContainer width="100%" height="100%">
-        <ScatterChart margin={{ top: 8, right: 16, bottom: 8, left: -12 }}>
+        <ScatterChart margin={{ top: 12, right: 20, bottom: 12, left: -8 }}>
           <CartesianGrid stroke="var(--hairline)" />
           <XAxis
             type="number"
             dataKey="reps"
             name="Reps"
-            stroke="var(--muted)"
-            fontSize={11}
             allowDecimals={false}
+            {...CHART_AXIS}
           />
           <YAxis
             type="number"
             dataKey="weight"
             name={`Weight (${unit})`}
-            stroke="var(--muted)"
-            fontSize={11}
-            width={48}
+            width={44}
+            {...CHART_AXIS}
           />
           <Tooltip
-            contentStyle={{
-              background: "var(--card)",
-              border: "1px solid var(--hairline)",
-              borderRadius: 12,
-              fontSize: 12,
-            }}
+            contentStyle={CHART_TOOLTIP_STYLE}
+            cursor={{ stroke: "var(--hairline)" }}
             formatter={(value, name) => [
               name === "Weight" ? `${value} ${unit}` : value,
               name,
             ]}
           />
-          <Legend wrapperStyle={{ fontSize: 11 }} />
+          <Legend
+            iconType="circle"
+            iconSize={6}
+            wrapperStyle={{ fontSize: 11, color: "var(--muted)", paddingTop: 8 }}
+          />
+          {/* Retired records are quiet; the frontier is what stands today. */}
           <Scatter
             name="Retired"
             data={retired.map((record) => point(record, false))}

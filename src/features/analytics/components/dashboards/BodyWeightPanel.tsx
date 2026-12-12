@@ -120,11 +120,11 @@ export function BodyWeightPanel({
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <fieldset>
-        <legend className="text-xs font-medium text-muted">Show</legend>
+        <legend className="text-xs text-muted">Show</legend>
         <SegmentedControl
-          className="mt-1"
+          className="mt-2 max-w-sm"
           options={BODY_WEIGHT_MODE_OPTIONS}
           selected={mode}
           onSelect={onModeChange}
@@ -139,11 +139,11 @@ export function BodyWeightPanel({
               rows={days}
               getRowKey={(row) => row.day}
               emptyTitle="No body weight entries"
-              emptyDescription="Log your weight from the dashboard to start this trend."
+              emptyDescription="Log your weight from the dashboard to start this trend"
             />
             <p className="text-xs text-muted">
               An average is worked out from your weigh-ins. Switch to Actual to edit or
-              delete one.
+              delete one
             </p>
           </div>
         ) : (
@@ -152,11 +152,11 @@ export function BodyWeightPanel({
             rows={records}
             getRowKey={(row) => row.id}
             emptyTitle="No body weight entries"
-            emptyDescription="Log your weight from the dashboard to start this trend."
+            emptyDescription="Log your weight from the dashboard to start this trend"
           />
         )
       ) : (
-        <BodyWeightTrendChart points={points} mode={mode} unit={unit} />
+        <BodyWeightTrendChart points={points} mode={mode} unit={unit} height={300} />
       )}
 
       {editing && (

@@ -28,7 +28,7 @@ export function WorkoutDetailExercise({
   return (
     <section className="card-edge rounded-card border border-hairline bg-card">
       <header className="border-b border-hairline px-4 py-3">
-        <h3 className="text-sm font-semibold">
+        <h3 className="text-sm font-medium">
           {exercise.name}
           {exercise.isArchived && <span className="text-muted"> (archived)</span>}
         </h3>
@@ -36,9 +36,7 @@ export function WorkoutDetailExercise({
           <p className="mt-1 whitespace-pre-wrap text-xs text-muted">{exercise.notes}</p>
         )}
         {exercise.workoutNotes.trim() && (
-          <p className="mt-1 whitespace-pre-wrap text-xs text-accent">
-            {exercise.workoutNotes}
-          </p>
+          <p className="mt-1 whitespace-pre-wrap text-xs text-fg">{exercise.workoutNotes}</p>
         )}
       </header>
 
@@ -60,7 +58,7 @@ export function WorkoutDetailExercise({
                 className={
                   set.completed
                     ? "border-l-2 border-accent py-2 pl-3 pr-4"
-                    : "border-l-2 border-transparent py-2 pl-3 pr-4"
+                    : "border-l-2 border-hairline py-2 pl-3 pr-4"
                 }
               >
                 <div className="flex flex-wrap items-center gap-2">
@@ -75,8 +73,8 @@ export function WorkoutDetailExercise({
                 </div>
 
                 {records.length > 0 && (
-                  <p className="mt-1 flex flex-wrap items-center gap-1 pl-7 text-xs text-accent">
-                    <Trophy aria-hidden className="h-3 w-3" />
+                  <p className="mt-1 flex flex-wrap items-center gap-1 pl-7 text-xs text-accent-ink">
+                    <Trophy aria-hidden className="h-3 w-3" strokeWidth={1.5} />
                     {records.length > 0 && (
                       <span className="font-medium">
                         {[...new Set(records.flatMap((record) => prLabels(record)))].join(

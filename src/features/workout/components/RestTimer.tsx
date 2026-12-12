@@ -42,28 +42,28 @@ export function RestTimerSheet() {
     <Sheet>
       <SheetTrigger asChild>
         <Button variant="outline" size="icon" aria-label="Rest timer">
-          <Timer aria-hidden className="h-4 w-4" />
+          <Timer aria-hidden className="h-4 w-4" strokeWidth={1.5} />
         </Button>
       </SheetTrigger>
       <SheetContent title="Rest timer" description="Track rest between sets.">
-        <div className="flex flex-col items-center gap-5 py-4">
-          <p className="tnum font-display text-6xl font-bold leading-none">
+        <div className="flex flex-col items-center gap-6 py-6">
+          <p className="tnum text-6xl font-medium leading-none">
             {formatDuration(Math.floor(totalMs / 1000))}
           </p>
           <div className="flex items-center gap-2">
             {running ? (
               <Button size="lg" variant="outline" onClick={pause}>
-                <Square aria-hidden className="h-4 w-4" />
+                <Square aria-hidden className="h-4 w-4" strokeWidth={1.5} />
                 Pause
               </Button>
             ) : (
               <Button size="lg" onClick={start}>
-                <Play aria-hidden className="h-4 w-4" />
+                <Play aria-hidden className="h-4 w-4" strokeWidth={1.5} />
                 Start
               </Button>
             )}
             <Button size="lg" variant="ghost" onClick={reset}>
-              <RotateCcw aria-hidden className="h-4 w-4" />
+              <RotateCcw aria-hidden className="h-4 w-4" strokeWidth={1.5} />
               Reset
             </Button>
           </div>

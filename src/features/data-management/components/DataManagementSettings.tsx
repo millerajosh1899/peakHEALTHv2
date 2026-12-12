@@ -233,8 +233,8 @@ export function DataManagementSettings() {
           until you confirm.
         </p>
 
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="w-44">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-48">
             <label
               className="mb-1 block text-xs font-medium text-muted"
               htmlFor="import-strategy"
@@ -245,7 +245,7 @@ export function DataManagementSettings() {
               id="import-strategy"
               value={strategy}
               onChange={(event) => void changeStrategy(event.target.value as ImportStrategy)}
-              className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
+              className="min-h-12 w-full rounded-control border border-hairline bg-card px-3 text-sm text-fg"
             >
               <option value="merge">Keep mine (merge)</option>
               <option value="replace">Replace everything</option>
@@ -270,7 +270,7 @@ export function DataManagementSettings() {
         </div>
 
         {strategy === "replace" && (
-          <p className="rounded-card border border-danger/40 bg-raised p-2 text-xs text-danger">
+          <p className="rounded-control border border-danger/40 bg-raised p-3 text-xs text-danger">
             Replace deletes every workout, exercise and weigh-in already on this device before
             writing the file.
           </p>
@@ -309,15 +309,20 @@ export function DataManagementSettings() {
         {confirmingReset ? (
           <div className="flex flex-wrap gap-2">
             <Button variant="danger" onClick={() => void wipe()} disabled={busy}>
-              Yes, delete everything
+              Delete everything
             </Button>
             <Button variant="ghost" onClick={() => setConfirmingReset(false)} disabled={busy}>
               Cancel
             </Button>
           </div>
         ) : (
-          <Button variant="danger" onClick={() => setConfirmingReset(true)} disabled={busy}>
-            <Trash2 aria-hidden className="h-4 w-4" />
+          <Button
+            variant="outline"
+            className="text-danger"
+            onClick={() => setConfirmingReset(true)}
+            disabled={busy}
+          >
+            <Trash2 aria-hidden className="h-4 w-4" strokeWidth={1.5} />
             Delete all data
           </Button>
         )}

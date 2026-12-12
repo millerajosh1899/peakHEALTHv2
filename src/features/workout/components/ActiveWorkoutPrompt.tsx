@@ -22,20 +22,20 @@ export function ActiveWorkoutPrompt({ workout }: { workout: Workout }) {
   const [busy, setBusy] = useState(false);
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
-      <h1 className="text-xl font-semibold tracking-tight">Workout in progress</h1>
+    <div className="page">
+      <h1 className="text-title font-medium">Workout in progress</h1>
 
-      <div className="card-edge mt-4 rounded-card border border-hairline bg-card p-4">
+      <div className="card-edge mt-4 rounded-card border border-hairline bg-card p-5">
         <p className="text-sm font-medium">{workout.focus_label}</p>
         <p className="mt-1 text-sm text-muted">
           {workout.status === "paused"
-            ? "This workout is paused."
-            : "This workout is still running."}
+            ? "This workout is paused"
+            : "This workout is still running"}
         </p>
 
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
           <Button onClick={() => router.push("/workout/live/")} className="sm:flex-1">
-            <Play aria-hidden className="h-4 w-4" />
+            <Play aria-hidden className="h-4 w-4" strokeWidth={1.5} />
             Resume
           </Button>
           <Button
@@ -43,7 +43,7 @@ export function ActiveWorkoutPrompt({ workout }: { workout: Workout }) {
             onClick={() => setConfirming(true)}
             className="sm:flex-1"
           >
-            <Trash2 aria-hidden className="h-4 w-4" />
+            <Trash2 aria-hidden className="h-4 w-4" strokeWidth={1.5} />
             Discard
           </Button>
         </div>
@@ -52,10 +52,10 @@ export function ActiveWorkoutPrompt({ workout }: { workout: Workout }) {
           <div
             role="alertdialog"
             aria-label="Discard workout"
-            className="mt-4 rounded-card border border-danger p-3"
+            className="mt-4 rounded-control border border-danger/50 p-3"
           >
             <p className="flex items-center gap-2 text-sm font-medium">
-              <AlertTriangle aria-hidden className="h-4 w-4 text-danger" />
+              <AlertTriangle aria-hidden className="h-4 w-4 text-danger" strokeWidth={1.5} />
               Discard this workout?
             </p>
             <p className="mt-1 text-sm text-muted">

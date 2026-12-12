@@ -216,7 +216,7 @@ export default function LiveWorkoutPage() {
   if (!workout) {
     if (leaving) return <Skeleton className="m-4 h-64" />;
     return (
-      <div className="mx-auto w-full max-w-5xl px-4 py-6">
+      <div className="mx-auto w-full max-w-[1440px] px-4 py-6 md:px-8">
         <EmptyState
           title="No workout in progress"
           description="Start a workout to begin logging sets."
@@ -516,15 +516,15 @@ export default function LiveWorkoutPage() {
         onSaveNotes={(notes) => void updateWorkout(workout.id, { notes })}
       />
 
-      <div className="mx-auto w-full max-w-5xl space-y-3 px-4 py-4">
+      <div className="mx-auto w-full max-w-[1440px] space-y-2 px-4 py-4 md:px-8">
         {links.length === 0 ? (
           <EmptyState
             title="No exercises yet"
-            description="Add an exercise, or group a few into a superset."
+            description="Add an exercise, or group a few into a superset"
             action={
-              <div className="flex w-full gap-2">
+              <div className="flex w-full flex-col gap-2 sm:flex-row">
                 <Button className="flex-1" onClick={() => setPickerOpen(true)}>
-                  <Plus aria-hidden className="h-4 w-4" />
+                  <Plus aria-hidden className="h-4 w-4" strokeWidth={1.5} />
                   Add exercise
                 </Button>
                 <Button
@@ -609,7 +609,7 @@ export default function LiveWorkoutPage() {
                 }
                 className={
                   blockComplete
-                    ? "card-edge rounded-card border border-success bg-success/5"
+                    ? "card-edge rounded-card border border-success/50 bg-card"
                     : "card-edge rounded-card border border-hairline bg-card"
                 }
               >
@@ -622,7 +622,7 @@ export default function LiveWorkoutPage() {
                       className={blockComplete ? "border-success text-success" : undefined}
                       onClick={() => void handleCompleteSuperset(block.id)}
                     >
-                      <Check aria-hidden className="h-4 w-4" />
+                      <Check aria-hidden className="h-4 w-4" strokeWidth={1.5} />
                       Complete superset
                     </Button>
                   }
@@ -634,9 +634,9 @@ export default function LiveWorkoutPage() {
                       {blockComplete && (
                         <span
                           aria-label="Superset complete"
-                          className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-xs font-medium text-success"
+                          className="inline-flex items-center gap-1 rounded-tag border border-hairline bg-raised px-2 py-0.5 text-xs font-medium text-success"
                         >
-                          <Check aria-hidden className="h-3 w-3" />
+                          <Check aria-hidden className="h-3 w-3" strokeWidth={1.5} />
                           Complete
                         </span>
                       )}
@@ -645,7 +645,7 @@ export default function LiveWorkoutPage() {
                 >
                   <span className="block truncate">{memberNames.join(" + ")}</span>
                   <span className="mt-1 flex flex-wrap gap-1">
-                    <Chip tone="accent">Superset</Chip>
+                    <Chip>Superset</Chip>
                   </span>
                 </CollapsibleHeader>
 
@@ -662,7 +662,7 @@ export default function LiveWorkoutPage() {
         {links.length > 0 && (
           <div className="flex gap-2">
             <Button variant="outline" className="flex-1" onClick={() => setPickerOpen(true)}>
-              <Plus aria-hidden className="h-4 w-4" />
+              <Plus aria-hidden className="h-4 w-4" strokeWidth={1.5} />
               Add exercise
             </Button>
             <Button variant="outline" className="flex-1" onClick={() => setSupersetOpen(true)}>

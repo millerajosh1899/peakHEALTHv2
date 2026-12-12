@@ -32,9 +32,8 @@ import type { PrRecord } from "@/lib/db-types";
  * AD-6: dynamic pages use query params because the build is a static export, so
  * this reads `?id=…` rather than using an `[id]` route segment.
  *
- * "PRs set this session" and the comparison against the previous workout with
- * the same focus are filled in by Phase 4 and Phase 5; the layout slots already
- * exist so nothing needs restructuring later.
+ * v5: the title is the workout, not a greeting, and the PR block takes the
+ * accent because a record is the one thing worth colouring here.
  */
 function SummaryContent() {
   const router = useRouter();
@@ -76,7 +75,7 @@ function SummaryContent() {
 
   if (!workoutId) {
     return (
-      <div className="mx-auto w-full max-w-5xl px-4 py-6">
+      <div className="page">
         <EmptyState
           title="No workout selected"
           description="Open a workout from your history to see its summary."
@@ -139,25 +138,22 @@ function SummaryContent() {
   const distributionTotal = distributionRows.reduce((sum, row) => sum + row.volume, 0);
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
-      <header className="text-center">
-        <Trophy aria-hidden className="mx-auto h-12 w-12 text-pr-gold" />
-        <h1 className="mt-2 font-display text-2xl font-bold tracking-tight">
-          Great work{profile?.username ? `, ${profile.username}` : ""}!
-        </h1>
-        <p className="mt-1 text-sm text-muted">{workout.title} complete</p>
-        <p className="mt-1 text-xs text-muted">
+    <div className="page">
+      <header>
+        <h1 className="text-title font-medium">{workout.title}</h1>
+        <p className="mt-1 text-[13px] text-muted">
           {formatDateMedium(workout.started_at)}
           {gym ? ` · ${gym.name}` : workout.gym_other ? ` · ${workout.gym_other}` : ""}
+          {` · ${totals.completedSets} sets`}
         </p>
       </header>
 
-      <Card className="mt-5">
+      <Card className="mt-6">
         <CardHeader>
           <CardTitle>Totals</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-5 sm:grid-cols-4">
             <div>
               <MetricLabel>Duration</MetricLabel>
               <MetricValue className="mt-1">
@@ -190,8 +186,8 @@ function SummaryContent() {
               No muscle groups are set on these exercises yet.
             </p>
           ) : (
-            <ul className="space-y-2">
-              {distributionRows.map((row) => {
+            <ul className="space-y-3">
+              {distributionRows.map((row, rowIndex) => {
                 const percent =
                   distributionTotal > 0 ? (row.volume / distributionTotal) * 100 : 0;
                 return (
@@ -202,10 +198,13 @@ function SummaryContent() {
                         {percent.toFixed(1)}%
                       </span>
                     </div>
-                    {/* §11: the "ledger bar" segmented distribution. */}
-                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-raised">
+                    {/* §11: the "ledger bar" segmented distribution. The leading
+                        group takes the accent; the rest sit on the grey ramp. */}
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-tag bg-raised">
                       <div
-                        className="h-full rounded-full bg-accent"
+                        className={
+                          rowIndex === 0 ? "h-full rounded-tag bg-accent" : "h-full rounded-tag bg-muted/40"
+                        }
                         style={{ width: `${percent}%` }}
                       />
                     </div>
@@ -233,7 +232,11 @@ function SummaryContent() {
                 .map((set) => `${formatWeight(set.weight, unit)}×${set.reps}`);
 
               return (
-                <li key={link.id} className="rounded-card border border-hairline p-2">
+                <li key={link.id} className="relative py-2 pl-3">
+                  <span
+                    aria-hidden
+                    className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-muted"
+                  />
                   <p className="text-sm font-medium">
                     {exercise?.name ?? "Unknown exercise"}
                     {exercise?.deleted_at ? " (archived)" : ""}
@@ -249,10 +252,10 @@ function SummaryContent() {
       </Card>
 
       {sessionPrs.length > 0 ? (
-        <section className="mt-3 rounded-card border border-pr-gold/50 bg-card p-4 shadow-[0_0_24px_var(--accent-glow)]">
-          <h2 className="flex items-center gap-2 font-display text-base font-bold text-pr-gold">
-            <Trophy aria-hidden className="h-5 w-5" />
-            {sessionPrs.length} New Personal Record{sessionPrs.length === 1 ? "" : "s"}!
+        <section className="mt-3 rounded-card border border-accent/40 bg-card p-5">
+          <h2 className="flex items-center gap-2 text-sm font-medium text-accent-ink">
+            <Trophy aria-hidden className="h-4 w-4" strokeWidth={1.5} />
+            {sessionPrs.length} new personal record{sessionPrs.length === 1 ? "" : "s"}
           </h2>
           <ul className="mt-3 space-y-2">
             {sessionPrs.map((record) => {
@@ -261,10 +264,10 @@ function SummaryContent() {
               return (
                 <li
                   key={record.id}
-                  className="flex items-center justify-between gap-2 rounded-card border border-hairline px-3 py-2"
+                  className="flex items-center justify-between gap-2 border-t border-hairline pt-2"
                 >
-                  <span className="min-w-0 truncate text-sm font-medium">{name}</span>
-                  <span className="tnum shrink-0 font-display text-sm font-semibold">
+                  <span className="min-w-0 truncate text-sm">{name}</span>
+                  <span className="tnum shrink-0 font-mono text-sm">
                     {record.weight} × {record.reps}
                   </span>
                 </li>
@@ -287,7 +290,7 @@ function SummaryContent() {
 
       <div className="mt-3">
         {confirmingDiscard ? (
-          <div className="space-y-2 rounded-card border border-danger/40 p-3">
+          <div className="space-y-2 rounded-control border border-danger/50 p-3">
             <p className="text-xs text-danger">
               Discard this workout? It will be deleted from your history.
             </p>

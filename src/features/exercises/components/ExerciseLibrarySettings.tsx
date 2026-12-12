@@ -57,7 +57,7 @@ export function ExerciseLibrarySettings() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-end gap-2">
+                <div className="flex items-end gap-2 sm:max-w-[520px]">
         <div className="min-w-0 flex-1">
           <label
             className="mb-1 block text-xs font-medium text-muted"
@@ -75,7 +75,7 @@ export function ExerciseLibrarySettings() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search by name…"
+              placeholder="Search by name"
               className="pl-9"
             />
           </div>
@@ -86,8 +86,8 @@ export function ExerciseLibrarySettings() {
             setFormOpen(true);
           }}
         >
-          <Plus aria-hidden className="h-4 w-4" />
-          New
+          <Plus aria-hidden className="h-4 w-4" strokeWidth={1.5} />
+          New exercise
         </Button>
       </div>
 
@@ -96,7 +96,7 @@ export function ExerciseLibrarySettings() {
           title={needle ? "No matches" : "No exercises yet"}
           description={
             needle
-              ? "Try a different search term."
+              ? "Try a different search"
               : "Add the movements you train. They power logging, PRs and analytics."
           }
         />

@@ -5,9 +5,9 @@ import { Filter } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { FilterSelect } from "@/components/ui/FilterSelect";
 import { Sheet, SheetContent } from "@/components/ui/Sheet";
-import { cn } from "@/lib/cn";
 import { RANGE_PRESETS } from "../logic/date-range";
 import type { SectionState } from "../useSectionState";
+import { PresetButton } from "./PresetButton";
 import type { FilterOptions } from "./SectionFilterBar";
 
 /** §7.8 the dashboard-wide date-range + filter controls that scope the KPIs. */
@@ -32,31 +32,24 @@ export function GlobalFilterBar({
   ].filter(Boolean).length;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap gap-1">
         {RANGE_PRESETS.map((preset) => (
-          <button
+          <PresetButton
             key={preset}
-            type="button"
-            aria-pressed={state.preset === preset}
+            active={state.preset === preset}
             onClick={() => onChange({ preset, from: null, to: null })}
-            className={cn(
-              "min-h-9 rounded-full border px-3 text-xs font-medium",
-              state.preset === preset
-                ? "border-accent bg-accent-soft text-accent"
-                : "border-hairline text-muted hover:text-fg",
-            )}
           >
             {preset}
-          </button>
+          </PresetButton>
         ))}
       </div>
 
       <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        <Filter aria-hidden className="h-4 w-4" />
+        <Filter aria-hidden className="h-4 w-4" strokeWidth={1.5} />
         Filters
         {activeCount > 0 && (
-          <span className="tnum ml-1 rounded-full bg-accent px-1.5 font-mono text-xs text-accent-fg">
+          <span className="tnum ml-1 rounded-tag bg-raised px-1.5 font-mono text-xs text-muted">
             {activeCount}
           </span>
         )}
@@ -65,7 +58,7 @@ export function GlobalFilterBar({
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
           title="Dashboard filters"
-          description="Scope the overview cards and drill-downs."
+          description="Scope the overview cards and drill-downs"
         >
           <div className="space-y-3">
             <FilterSelect

@@ -105,7 +105,7 @@ export default function DashboardPage() {
   return (
     <div className="page">
       <header className="flex items-baseline justify-between gap-3">
-        <h1 className="tnum text-title font-medium">{formatDateMedium(nowIso())}</h1>
+        <h1 className="tnum text-2xl font-medium md:text-title">{formatDateMedium(nowIso())}</h1>
         <p className="shrink-0 text-sm text-muted">
           {streak > 0 ? `${streak} day streak` : "No streak yet"}
         </p>

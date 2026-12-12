@@ -25,7 +25,7 @@ export function ActiveFilterChips({
   if (chips.length === 0) return null;
 
   return (
-    <ul className="mt-3 flex flex-wrap gap-1">
+    <ul className="mt-3 flex flex-wrap gap-1.5">
       {chips.map((chip) => (
         <li key={chip.key}>
           <Chip>
@@ -34,9 +34,9 @@ export function ActiveFilterChips({
               type="button"
               aria-label={`Clear ${chip.label} filter`}
               onClick={() => onClear(chip.key)}
-              className="-mr-0.5 ml-0.5"
+              className="-mr-1 ml-0.5 flex h-5 w-5 items-center justify-center rounded-tag text-muted transition-colors duration-[120ms] ease-out-soft hover:bg-raised hover:text-fg"
             >
-              <X aria-hidden className="h-3 w-3" />
+              <X aria-hidden className="h-3 w-3" strokeWidth={1.5} />
             </button>
           </Chip>
         </li>

@@ -59,7 +59,7 @@ export function EquipmentSettings() {
   return (
     <div className="space-y-4">
       <form
-        className="flex items-end gap-2"
+        className="flex items-end gap-2 sm:max-w-[420px]"
         onSubmit={async (event) => {
           event.preventDefault();
           if (!newName.trim()) return;
@@ -82,7 +82,7 @@ export function EquipmentSettings() {
           <Input
             id="equipment-name"
             value={newName}
-            placeholder="e.g. Trap Bar"
+            placeholder="Trap bar"
             onChange={(event) => setNewName(event.target.value)}
           />
         </div>
@@ -95,7 +95,7 @@ export function EquipmentSettings() {
       {equipment.length === 0 ? (
         <EmptyState
           title="No equipment yet"
-          description="Equipment controls which exercises the picker offers at each gym."
+          description="Equipment decides which exercises the picker offers at each gym."
         />
       ) : (
         <ul className="divide-y divide-hairline rounded-card border border-hairline">

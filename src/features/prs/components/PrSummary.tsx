@@ -36,8 +36,8 @@ export function PrSummary({
 
   return (
     <div>
-      <p className="flex items-center gap-1 text-xs font-medium text-accent">
-        <Trophy aria-hidden className="h-3 w-3" />
+      <p className="flex items-center gap-1 text-xs font-medium text-accent-ink">
+        <Trophy aria-hidden className="h-3 w-3" strokeWidth={1.5} />
         Best at {scopeLabel}
         <span className="tnum font-mono">
           {best.weight} × {best.reps}
@@ -47,7 +47,7 @@ export function PrSummary({
         {top.map((record) => (
           <li
             key={record.id}
-            className="tnum rounded-full border border-hairline px-2 py-0.5 font-mono text-[11px] text-muted"
+            className="tnum rounded-tag border border-hairline px-2 py-0.5 font-mono text-[11px] text-muted"
           >
             {record.weight} × {record.reps}
             <span className="ml-1 opacity-70">{prLabels(record).join("/")}</span>

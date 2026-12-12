@@ -1,10 +1,13 @@
-import { History, Plus, Sparkles } from "lucide-react";
+import { History, MessageCircle, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 
 /**
  * §5: the Coach identity bar — who is answering, whether the home server is
  * reachable, and the two session actions.
+ *
+ * v5: a flat mark on the raised surface, a 20px title, and the count as quiet
+ * mono text. No gradient tile, no glow, no uppercase label.
  */
 export function CoachHeader({
   connected,
@@ -25,23 +28,21 @@ export function CoachHeader({
       <div className="flex items-center gap-3">
         <span
           aria-hidden
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card text-accent-fg [background-image:var(--accent-gradient)] shadow-card"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-raised text-muted"
         >
-          <Sparkles className="h-5 w-5" />
+          <MessageCircle className="h-[18px] w-[18px]" strokeWidth={1.5} />
         </span>
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight">Coach</h1>
+          <h1 className="text-xl font-medium leading-tight">Coach</h1>
           <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
             <span
               aria-hidden
               className={cn(
                 "h-1.5 w-1.5 rounded-full",
-                connected ? "bg-success" : "bg-muted",
+                connected ? "bg-accent" : "bg-muted",
               )}
             />
-            {connected
-              ? "Connected to your home server"
-              : "Offline — connect in Settings"}
+            {connected ? "Connected to your home server" : "Not connected to a server"}
           </p>
         </div>
       </div>
@@ -53,7 +54,7 @@ export function CoachHeader({
           onClick={onNewChat}
           disabled={!connected || busy}
         >
-          <Plus aria-hidden className="h-4 w-4" />
+          <Plus aria-hidden className="h-4 w-4" strokeWidth={1.5} />
           New chat
         </Button>
         <Button
@@ -62,12 +63,10 @@ export function CoachHeader({
           onClick={onOpenHistory}
           disabled={!connected}
         >
-          <History aria-hidden className="h-4 w-4" />
+          <History aria-hidden className="h-4 w-4" strokeWidth={1.5} />
           History
           {historyCount > 0 && (
-            <span className="tnum rounded-full bg-accent-soft px-1.5 text-[11px] font-semibold text-accent">
-              {historyCount}
-            </span>
+            <span className="tnum font-mono text-xs text-muted">{historyCount}</span>
           )}
         </Button>
       </div>

@@ -54,24 +54,22 @@ export function ExerciseHistorySheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent title={exerciseName || "Exercise history"} description="PRs and past sessions.">
+      <SheetContent title={exerciseName || "Exercise history"} description="PRs and past sessions">
         <div className="space-y-5">
-          <section className="space-y-1">
-            <h3 className="text-xs font-medium uppercase tracking-wider text-muted">PRs</h3>
-            <div className="rounded-card border border-hairline p-3">
+          <section className="space-y-1.5">
+            <h3 className="text-xs text-muted">PRs</h3>
+            <div className="rounded-control border border-hairline p-3">
               <PrSummary records={records ?? []} scope={scope} scopeLabel={scopeLabel} />
             </div>
           </section>
 
-          <section className="space-y-1">
-            <h3 className="text-xs font-medium uppercase tracking-wider text-muted">
-              Past sessions
-            </h3>
+          <section className="space-y-1.5">
+            <h3 className="text-xs text-muted">Past sessions</h3>
 
             {sessions === undefined ? (
               <Skeleton className="h-24 w-full" />
             ) : sessions.length === 0 ? (
-              <p className="rounded-card border border-hairline px-3 py-4 text-sm text-muted">
+              <p className="rounded-control border border-hairline px-3 py-4 text-sm text-muted">
                 No completed sessions yet. Finish this workout to start the history.
               </p>
             ) : (
@@ -79,7 +77,7 @@ export function ExerciseHistorySheet({
                 {shown.map((session) => (
                   <li
                     key={session.workoutId}
-                    className="rounded-card border border-hairline"
+                    className="rounded-control border border-hairline"
                   >
                     <div className="flex flex-wrap items-baseline justify-between gap-x-2 border-b border-hairline px-3 py-2">
                       <span className="text-sm font-medium">
@@ -109,8 +107,8 @@ export function ExerciseHistorySheet({
                                 {formatWeight(set.weight, unit)} × {set.reps}
                               </span>
                               {setRecords.length > 0 && (
-                                <span className="flex items-center gap-1 text-xs text-accent">
-                                  <Trophy aria-hidden className="h-3 w-3" />
+                                <span className="flex items-center gap-1 text-xs text-accent-ink">
+                                  <Trophy aria-hidden className="h-3 w-3" strokeWidth={1.5} />
                                   {[
                                     ...new Set(setRecords.flatMap((record) => prLabels(record))),
                                   ].join(" + ")}

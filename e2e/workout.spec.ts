@@ -22,7 +22,7 @@ test("start → log → finish → history → analytics", async ({ page }) => {
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
 
-  await page.getByRole("button", { name: /Exercise Library/ }).click();
+  await page.getByRole("button", { name: /Exercise library/ }).click();
   await page.getByRole("button", { name: "New" }).click();
 
   await page.getByLabel("Name", { exact: true }).fill("Barbell Back Squat");
@@ -118,7 +118,7 @@ test("set row fits on one line: set type, reps, weight, calculator", async ({
   // Create an exercise with the plate calculator on, so the calculator button shows.
   await page.goto("/");
   await page.getByRole("link", { name: "Settings" }).click();
-  await page.getByRole("button", { name: /Exercise Library/ }).click();
+  await page.getByRole("button", { name: /Exercise library/ }).click();
   await page.getByRole("button", { name: "New" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Barbell Bench Press");
   await page.getByRole("switch", { name: /plate calculator/i }).click();
@@ -190,7 +190,7 @@ test("exercise history opens from a live workout with PRs and past sessions", as
   // A movement to build history for.
   await page.goto("/");
   await page.getByRole("link", { name: "Settings" }).click();
-  await page.getByRole("button", { name: /Exercise Library/ }).click();
+  await page.getByRole("button", { name: /Exercise library/ }).click();
   await page.getByRole("button", { name: "New" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Barbell Row");
   await page.getByRole("button", { name: "Create exercise" }).click();
@@ -237,7 +237,7 @@ test("supersets: create, round-robin, auto-complete", async ({ page }) => {
   // Three movements to build a superset from.
   await page.goto("/");
   await page.getByRole("link", { name: "Settings" }).click();
-  await page.getByRole("button", { name: /Exercise Library/ }).click();
+  await page.getByRole("button", { name: /Exercise library/ }).click();
   for (const name of ["Bench Press", "Barbell Row", "Cable Fly"]) {
     await page.getByRole("button", { name: "New" }).click();
     await page.getByLabel("Name", { exact: true }).fill(name);

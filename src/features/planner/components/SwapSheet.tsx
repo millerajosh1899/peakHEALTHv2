@@ -52,7 +52,7 @@ export function SwapSheet({
       <button
         type="button"
         onClick={() => onPick(candidate)}
-        className="flex min-h-12 w-full items-center justify-between gap-3 rounded-card px-2 py-2 text-left text-sm hover:bg-raised active:bg-raised"
+        className="flex min-h-12 w-full items-center justify-between gap-3 rounded-control px-2 py-2 text-left text-sm transition-colors duration-[120ms] ease-out-soft hover:bg-raised active:bg-raised"
       >
         <span className="min-w-0 truncate">{candidate.name}</span>
         {candidate.lastUsedAt && (
@@ -78,17 +78,13 @@ export function SwapSheet({
           <div className="space-y-4">
             {sameMuscle.length > 0 && (
               <section>
-                <h3 className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  Same muscle group
-                </h3>
+                <h3 className="px-2 pb-1.5 text-[11px] text-muted">Same muscle group</h3>
                 <ul className="divide-y divide-hairline">{sameMuscle.map(option)}</ul>
               </section>
             )}
             {others.length > 0 && (
               <section>
-                <h3 className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  Other exercises
-                </h3>
+                <h3 className="px-2 pb-1.5 text-[11px] text-muted">Other exercises</h3>
                 <ul className="divide-y divide-hairline">{others.map(option)}</ul>
               </section>
             )}

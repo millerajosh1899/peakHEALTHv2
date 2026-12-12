@@ -133,7 +133,7 @@ describe("the connect states", () => {
     renderScreen(client);
 
     expect(await screen.findByText(NOT_CONNECTED_MESSAGE)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Data Management" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Data management" })).toBeTruthy();
     expect(screen.queryByLabelText("Question")).toBeNull();
     expect(client.coachMessages).not.toHaveBeenCalled();
   });
@@ -164,7 +164,7 @@ describe("the connect states", () => {
     expect(await screen.findByText(NOT_CONNECTED_MESSAGE)).toBeTruthy();
     // Next renders the stored `/settings/` without its trailing slash here.
     expect(
-      screen.getByRole("link", { name: "Data Management" }).getAttribute("href"),
+      screen.getByRole("link", { name: "Data management" }).getAttribute("href"),
     ).toMatch(/^\/settings\/?$/);
   });
 });

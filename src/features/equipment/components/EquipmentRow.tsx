@@ -33,7 +33,7 @@ export function EquipmentRow({
   onGymIdsChange: (next: string[]) => void;
 }) {
   return (
-    <li className="space-y-2 p-3">
+    <li className="space-y-3 p-4">
       <div className="flex items-center gap-2">
         {editing ? (
           <>
@@ -49,7 +49,7 @@ export function EquipmentRow({
               disabled={busy}
               onClick={onSaveName}
             >
-              <Check aria-hidden className="h-4 w-4 text-accent" />
+              <Check aria-hidden className="h-4 w-4 text-success" strokeWidth={1.5} />
             </Button>
             <Button size="icon" variant="ghost" aria-label="Cancel rename" onClick={onCancelEdit}>
               <X aria-hidden className="h-4 w-4" />
@@ -81,7 +81,7 @@ export function EquipmentRow({
       </div>
 
       <div>
-        <span className="mb-1 block text-xs text-muted">
+        <span className="mb-1.5 block text-xs text-muted">
           Available at{" "}
           {item.gym_ids.length === 0
             ? "all gyms"

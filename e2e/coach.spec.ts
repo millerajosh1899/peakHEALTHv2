@@ -13,9 +13,9 @@ test("coach in local mode shows the connect message", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Coach" })).toBeVisible();
   await expect(
     page.getByText(
-      "Connect to your home server in Settings → Data Management to use Coach.",
+      "Connect your home server in Settings, under Data management, to use Coach",
     ),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Data Management" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Data management" })).toBeVisible();
   await expect(page.getByLabel("Question")).toHaveCount(0);
 });

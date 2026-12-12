@@ -31,7 +31,7 @@ export function ExerciseDeleteDialog({
     <div
       role="alertdialog"
       aria-label="Delete exercise"
-      className="rounded-card border border-danger p-3"
+      className="rounded-card border border-danger p-4"
     >
       <p className="text-sm font-medium">Delete &ldquo;{exercise.name}&rdquo;?</p>
       <p className="mt-1 text-sm text-muted">

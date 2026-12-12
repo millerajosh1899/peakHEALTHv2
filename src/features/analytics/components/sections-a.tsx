@@ -24,7 +24,7 @@ import { toAnalyticsFilters } from "../logic/section-filters";
  * collapsed (Radix), so the chunk loads on first expand and the skeleton
  * bridges the fetch.
  */
-const chartFallback = () => <Skeleton className="h-64 w-full" />;
+const chartFallback = () => <Skeleton className="h-72 w-full" />;
 
 const ExerciseProgressPanel = dynamic(
   () =>
@@ -88,7 +88,7 @@ export function ExerciseProgressSection({ snapshot, options, names, unit, today 
   return (
     <AnalyticsSection
       id="a1"
-      title="Exercise Progress"
+      title="Exercise progress"
       description="Top-set weight, estimated 1RM and session volume over time"
       filters={["date", "exercise", "gym", "setType"]}
       options={options}
@@ -98,7 +98,7 @@ export function ExerciseProgressSection({ snapshot, options, names, unit, today 
       onOpenChange={setOpen}
     >
       {!state.exerciseId ? (
-        <p className="text-sm text-muted">Choose an exercise above to see its progress.</p>
+        <p className="text-sm text-muted">Choose an exercise above to see its progress</p>
       ) : (
         <ExerciseProgressPanel
           rows={rows}
@@ -133,8 +133,8 @@ export function PrBoardSection({ options, names, unit, prRecords }: SectionProps
   return (
     <AnalyticsSection
       id="a2"
-      title="PR Board & History"
-      description="Active records on the Pareto frontier, plus every PR ever set"
+      title="PR board and history"
+      description="Records still standing, plus every PR ever set"
       filters={["exercise", "gym"]}
       options={options}
       state={state}
@@ -143,7 +143,7 @@ export function PrBoardSection({ options, names, unit, prRecords }: SectionProps
       onOpenChange={setOpen}
     >
       {!state.exerciseId ? (
-        <p className="text-sm text-muted">Choose an exercise above to see its PR board.</p>
+        <p className="text-sm text-muted">Choose an exercise above to see its PR board</p>
       ) : (
         <PrBoardPanel
           records={records}
@@ -172,8 +172,8 @@ export function MuscleGroupsSection({ snapshot, options, names, unit, today }: S
   return (
     <AnalyticsSection
       id="a3"
-      title="Muscle Groups"
-      description="Where your volume actually goes, split evenly across each exercise's groups"
+      title="Muscle groups"
+      description="Where your volume goes, split evenly across each exercise's groups"
       filters={["date", "gym", "split", "equipment", "setType"]}
       options={options}
       state={state}
@@ -213,7 +213,7 @@ export function WorkoutMetricsSection({ snapshot, options, names, unit, today }:
   return (
     <AnalyticsSection
       id="a4"
-      title="Workout Metrics"
+      title="Workout metrics"
       description="Volume, duration and reps for each session"
       filters={["date", "gym", "split"]}
       options={options}

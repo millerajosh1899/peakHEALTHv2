@@ -52,18 +52,18 @@ const DataManagementSettings = dynamic(
  */
 export default function SettingsPage() {
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6">
-      <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
-      <p className="mt-1 text-sm text-muted">
+    <div className="page">
+      <h1 className="text-title font-medium">Settings</h1>
+      <p className="mt-2 max-w-[560px] text-sm text-muted">
         Your library is stored on this device. Nothing leaves it unless you turn on sync.
       </p>
 
-      <div className="mt-6 space-y-3">
+      <div className="mt-6 max-w-[720px] space-y-3">
         <SettingsSection
           id="profile"
           icon={User}
-          title="User Profile"
-          description="Name, avatar, date of birth and gender"
+          title="Profile"
+          description="Name and photo"
         >
           <ProfileSettings />
         </SettingsSection>
@@ -72,7 +72,7 @@ export default function SettingsPage() {
           id="appearance"
           icon={Palette}
           title="Appearance"
-          description="Theme, accent color, menu orientation, weight unit and the Coach switch"
+          description="Theme, accent, menu"
         >
           <AppearanceSettings />
         </SettingsSection>
@@ -80,8 +80,8 @@ export default function SettingsPage() {
         <SettingsSection
           id="exercises"
           icon={Dumbbell}
-          title="Exercise Library"
-          description="The movements you train, with equipment and muscle groups"
+          title="Exercise library"
+          description="Movements you train"
         >
           <ExerciseLibrarySettings />
         </SettingsSection>
@@ -89,8 +89,8 @@ export default function SettingsPage() {
         <SettingsSection
           id="splits"
           icon={CalendarDays}
-          title="Workout Splits"
-          description="Ordered training days and which split is active"
+          title="Workout splits"
+          description="Training days in order"
         >
           <SplitsSettings />
         </SettingsSection>
@@ -98,8 +98,8 @@ export default function SettingsPage() {
         <SettingsSection
           id="gyms"
           icon={MapPin}
-          title="Gym Locations"
-          description="Where you train, so PRs can be tracked per gym"
+          title="Gym locations"
+          description="Where you train"
         >
           <GymLocationsSettings />
         </SettingsSection>
@@ -108,7 +108,7 @@ export default function SettingsPage() {
           id="equipment"
           icon={Wrench}
           title="Equipment"
-          description="What each gym has available"
+          description="What each gym has"
         >
           <EquipmentSettings />
         </SettingsSection>
@@ -116,8 +116,8 @@ export default function SettingsPage() {
         <SettingsSection
           id="plates"
           icon={CircleDot}
-          title="Weight Plates"
-          description="The plates available for the plate calculator"
+          title="Weight plates"
+          description="Plates for the calculator"
         >
           <PlatesSettings />
         </SettingsSection>
@@ -125,8 +125,8 @@ export default function SettingsPage() {
         <SettingsSection
           id="muscle-groups"
           icon={Activity}
-          title="Muscle Groups"
-          description="Used by exercises, split days and the distribution bars"
+          title="Muscle groups"
+          description="Used across the app"
         >
           <MuscleGroupsSettings />
         </SettingsSection>
@@ -134,8 +134,8 @@ export default function SettingsPage() {
         <SettingsSection
           id="set-types"
           icon={Repeat}
-          title="Rep Types"
-          description="Set types and which ones count toward PRs"
+          title="Rep types"
+          description="How a set is logged"
         >
           <SetTypesSettings />
         </SettingsSection>
@@ -143,8 +143,8 @@ export default function SettingsPage() {
         <SettingsSection
           id="data-management"
           icon={Database}
-          title="Data Management"
-          description="Export a backup, import a history, or erase everything"
+          title="Data management"
+          description="Backup, import, erase"
         >
           <DataManagementSettings />
         </SettingsSection>
@@ -156,7 +156,7 @@ export default function SettingsPage() {
             id="server-connection"
             icon={Server}
             title="Server connection"
-            description="Your home server, sign-in and sync status"
+            description="Home server and sync"
           >
             <ServerConnectionSettings />
           </SettingsSection>

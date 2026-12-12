@@ -37,19 +37,19 @@ export function DeleteSetTypeDialog({
     <div
       role="alertdialog"
       aria-label="Delete rep type"
-      className="space-y-3 rounded-card border border-danger p-3"
+      className="space-y-3 rounded-card border border-danger/50 bg-card p-4"
     >
       <p className="text-sm font-medium">Delete &ldquo;{setType.name}&rdquo;?</p>
 
       {isLastType ? (
         <p className="text-sm text-muted">
-          You can&rsquo;t delete the last remaining rep type.
+          You can&rsquo;t delete the last remaining rep type
         </p>
       ) : inUse > 0 ? (
         <>
           <p className="text-sm text-muted">
             Used by {inUse} set{inUse === 1 ? "" : "s"}. Choose the rep type that should
-            replace it.
+            replace it
           </p>
           <label className="block text-xs font-medium text-muted" htmlFor="replacement">
             Replacement rep type
@@ -58,7 +58,7 @@ export function DeleteSetTypeDialog({
             id="replacement"
             value={replacementId}
             onChange={(event) => setReplacementId(event.target.value)}
-            className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
+            className="min-h-12 w-full rounded-control border border-hairline bg-card px-3 text-sm text-fg"
           >
             <option value="">Choose…</option>
             {others.map((type) => (
@@ -70,7 +70,7 @@ export function DeleteSetTypeDialog({
         </>
       ) : (
         <p className="text-sm text-muted">
-          &ldquo;{setType.name}&rdquo; will be removed.
+          &ldquo;{setType.name}&rdquo; will be removed
         </p>
       )}
 
@@ -89,7 +89,7 @@ export function DeleteSetTypeDialog({
                 title: `${setType.name} deleted`,
                 description:
                   reassigned > 0
-                    ? `${reassigned} set${reassigned === 1 ? "" : "s"} reassigned.`
+                    ? `${reassigned} set${reassigned === 1 ? "" : "s"} reassigned`
                     : undefined,
               });
               onClose();

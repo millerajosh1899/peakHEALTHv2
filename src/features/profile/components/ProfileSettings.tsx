@@ -110,7 +110,7 @@ export function ProfileSettings() {
             id="profile-avatar"
             type="file"
             accept="image/*"
-            className="block w-full text-xs text-muted file:mr-3 file:min-h-12 file:rounded-card file:border file:border-hairline file:bg-raised file:px-3 file:text-sm file:text-fg"
+            className="block w-full text-xs text-muted file:mr-3 file:min-h-12 file:rounded-control file:border file:border-hairline file:bg-card file:px-4 file:text-sm file:text-fg"
             onChange={(event) => {
               const file = event.target.files?.[0];
               // Allow re-picking the same file after a failed upload.
@@ -135,7 +135,7 @@ export function ProfileSettings() {
         <Input
           id="profile-username"
           value={profile.username}
-          placeholder="What should we call you?"
+          placeholder="Your name"
           onChange={(event) => {
             const parsed = profileFormSchema.shape.username.safeParse(event.target.value);
             if (parsed.success) void save({ username: parsed.data });
@@ -161,7 +161,7 @@ export function ProfileSettings() {
           id="profile-gender"
           value={profile.gender}
           onChange={(event) => void save({ gender: event.target.value as Gender })}
-          className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
+          className="min-h-12 w-full rounded-control border border-hairline bg-card px-3 text-sm text-fg"
         >
           {GENDERS.map((gender) => (
             <option key={gender} value={gender}>
@@ -171,22 +171,20 @@ export function ProfileSettings() {
         </select>
       </Field>
 
-      <div className="rounded-card border border-hairline p-3">
-        <p className="text-xs font-medium uppercase tracking-wider text-muted">
-          Account
-        </p>
+      <div className="rounded-card border border-hairline p-4">
+        <p className="text-xs text-muted">Account</p>
         {sync.user ? (
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-2 text-sm text-muted">
             Signed in as{" "}
-            <strong className="text-fg">
+            <strong className="font-medium text-fg">
               {sync.user.displayName || sync.user.username}
             </strong>
-            . Sign out in Settings → Server connection.
+            . Sign out from Server connection.
           </p>
         ) : (
-          <p className="mt-1 text-sm text-muted">
-            You are in <strong className="text-fg">local-only</strong> mode, so there is
-            no account to manage. Sign in to your home server in Settings → Server
+          <p className="mt-2 text-sm text-muted">
+            This device is <strong className="font-medium text-fg">local-only</strong>, so
+            there is no account to manage. Sign in to your home server from Server
             connection.
           </p>
         )}

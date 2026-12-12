@@ -11,7 +11,7 @@ import { exerciseFormSchema } from "@/lib/zod-schemas";
 import type { ExerciseInput } from "../repo";
 
 const TYPE_LABELS: Record<ExerciseType, string> = {
-  weight: "Weight Lifting",
+  weight: "Weight lifting",
   cardio: "Cardio",
 };
 
@@ -96,7 +96,7 @@ export function ExerciseForm({
               id="exercise-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="e.g. Barbell Back Squat"
+              placeholder="Barbell back squat"
             />
           </Field>
 
@@ -105,7 +105,7 @@ export function ExerciseForm({
               id="exercise-type"
               value={type}
               onChange={(event) => setType(event.target.value as ExerciseType)}
-              className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
+              className="min-h-12 w-full rounded-control border border-hairline bg-card px-3 text-sm text-fg"
             >
               {(Object.keys(TYPE_LABELS) as ExerciseType[]).map((value) => (
                 <option key={value} value={value}>
@@ -120,7 +120,7 @@ export function ExerciseForm({
               id="exercise-equipment"
               value={equipmentId}
               onChange={(event) => setEquipmentId(event.target.value)}
-              className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
+              className="min-h-12 w-full rounded-control border border-hairline bg-card px-3 text-sm text-fg"
             >
               <option value="">None</option>
               {equipmentOptions.map((option) => (
@@ -151,11 +151,11 @@ export function ExerciseForm({
               id="exercise-notes"
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
-              placeholder="Setup cues, grip, tempo…"
+              placeholder="Setup cues, grip, tempo"
             />
           </Field>
 
-          <div className="space-y-3 rounded-card border border-hairline p-3">
+          <div className="space-y-3 rounded-card border border-hairline p-4">
             <span className="flex items-center justify-between gap-3">
               <span className="text-sm">Plate calculator</span>
               <Switch
@@ -184,7 +184,7 @@ export function ExerciseForm({
                     id="exercise-plate-mode"
                     value={plateMode}
                     onChange={(event) => setPlateMode(event.target.value as PlateMode)}
-                    className="min-h-12 w-full rounded-card border border-hairline bg-raised px-3 text-sm text-fg"
+                    className="min-h-12 w-full rounded-control border border-hairline bg-card px-3 text-sm text-fg"
                   >
                     {(Object.keys(PLATE_MODE_LABELS) as PlateMode[]).map((value) => (
                       <option key={value} value={value}>

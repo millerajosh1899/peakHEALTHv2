@@ -109,7 +109,7 @@ export function ExercisePicker({
                     type="button"
                     disabled={busy}
                     onClick={() => void add(exercise.id)}
-                    className="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left hover:bg-raised disabled:opacity-50"
+                    className="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left transition-colors duration-[120ms] ease-out-soft hover:bg-raised disabled:opacity-50"
                   >
                     <span className="min-w-0 flex-1 truncate text-sm">
                       {exercise.name}

@@ -19,11 +19,11 @@ export const COACH_SYNC_WAIT_MS = 10_000;
 
 /** Local mode, or signed out: there is nothing to ask. */
 export const NOT_CONNECTED_MESSAGE =
-  "Connect to your home server in Settings → Data Management to use Coach.";
+  "Connect your home server in Settings, under Data management, to use Coach";
 
 /** The answer can take up to ~90 s, so the wait is explained rather than silent. */
 export const THINKING_MESSAGE =
-  "Analyzing your training data… this can take up to a minute.";
+  "Reading your training data. This can take up to a minute.";
 
 /** The footer note (§5). */
 export const COACH_FOOTNOTE =
@@ -43,12 +43,12 @@ export const STARTER_PROMPTS = [
 ] as const;
 
 /** The four date buckets the history drawer groups by, newest first. */
-export type HistoryGroupLabel = "Today" | "Yesterday" | "Last 7 Days" | "Older";
+export type HistoryGroupLabel = "Today" | "Yesterday" | "Last 7 days" | "Older";
 
 const GROUP_ORDER: readonly HistoryGroupLabel[] = [
   "Today",
   "Yesterday",
-  "Last 7 Days",
+  "Last 7 days",
   "Older",
 ];
 
@@ -128,7 +128,7 @@ export function historyItems(
 }
 
 /**
- * Split the feed into Today / Yesterday / Last 7 Days / Older.
+ * Split the feed into Today / Yesterday / Last 7 days / Older.
  *
  * Days are local calendar days (`calendarDaysBetween`), so a message at 11 pm
  * and one at 1 am land in different buckets even across a UTC midnight. A
@@ -154,7 +154,7 @@ export function groupHistory(
         : days === 1
           ? "Yesterday"
           : days < 7
-            ? "Last 7 Days"
+            ? "Last 7 days"
             : "Older";
 
     buckets.get(label)?.push(item);

@@ -4,6 +4,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -16,12 +17,21 @@ import type { WeightUnit } from "@/lib/db-types";
 import { formatDateShort, formatDuration } from "@/lib/dates";
 import { formatWeight } from "@/lib/units";
 import type { WorkoutMetricRow } from "../../logic/aggregations";
+import { CHART_AXIS, CHART_GRID, CHART_TOOLTIP_STYLE } from "../chartTheme";
+import { PresetButton } from "../PresetButton";
+
+const METRICS = [
+  { key: "volume", label: "Volume" },
+  { key: "duration", label: "Duration" },
+  { key: "reps", label: "Reps" },
+] as const;
 
 /**
  * A4 Workout Metrics.
  *
- * Chart: bars for volume, duration and reps per workout.
- * Table: date, focus, gym, duration, volume, sets, reps.
+ * Chart: one bar per workout for the chosen metric, in a neutral step, with the
+ * most recent workout in the accent — the current period is the one that
+ * matters. Table: date, focus, duration, volume, sets, reps.
  *
  * §7.8: a workout with `duration_seconds = null` renders as "—" and is excluded
  * from the duration bars.
@@ -47,6 +57,7 @@ export function WorkoutMetricsPanel({
     ...row,
     duration: durations.get(row.workoutId) ?? null,
   }));
+  const lastIndex = chartData.length - 1;
 
   const columns: Array<Column<(typeof chartData)[number]>> = [
     { key: "day", label: "Date", render: (row) => formatDateShort(row.day) },
@@ -72,48 +83,44 @@ export function WorkoutMetricsPanel({
   ];
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex flex-wrap gap-1">
-        {(["volume", "duration", "reps"] as const).map((key) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={metric === key}
-            onClick={() => onMetricChange(key)}
-            className={`min-h-9 rounded-full border px-3 text-xs font-medium capitalize ${
-              metric === key
-                ? "border-accent bg-accent-soft text-accent"
-                : "border-hairline text-muted hover:text-fg"
-            }`}
+        {METRICS.map((entry) => (
+          <PresetButton
+            key={entry.key}
+            active={metric === entry.key}
+            onClick={() => onMetricChange(entry.key)}
           >
-            {key}
-          </button>
+            {entry.label}
+          </PresetButton>
         ))}
       </div>
 
       {view === "chart" ? (
         <ChartFrame isEmpty={rows.length === 0}>
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} margin={{ top: 8, right: 12, bottom: 4, left: -12 }}>
-              <CartesianGrid stroke="var(--hairline)" vertical={false} />
+            <BarChart data={chartData} margin={{ top: 8, right: 12, bottom: 4, left: -8 }}>
+              <CartesianGrid {...CHART_GRID} />
               <XAxis
                 dataKey="day"
                 tickFormatter={(value: string) => formatDateShort(value)}
-                stroke="var(--muted)"
-                fontSize={11}
-                minTickGap={24}
+                minTickGap={28}
+                {...CHART_AXIS}
               />
-              <YAxis stroke="var(--muted)" fontSize={11} width={48} />
+              <YAxis width={44} {...CHART_AXIS} />
               <Tooltip
-                contentStyle={{
-                  background: "var(--card)",
-                  border: "1px solid var(--hairline)",
-                  borderRadius: 12,
-                  fontSize: 12,
-                }}
+                contentStyle={CHART_TOOLTIP_STYLE}
+                cursor={{ fill: "var(--raised)" }}
                 labelFormatter={(value) => formatDateShort(String(value))}
               />
-              <Bar dataKey={metric} fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey={metric} radius={[3, 3, 0, 0]}>
+                {chartData.map((row, index) => (
+                  <Cell
+                    key={row.workoutId}
+                    fill={index === lastIndex ? "var(--accent)" : "var(--chart-3)"}
+                  />
+                ))}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </ChartFrame>
@@ -123,6 +130,7 @@ export function WorkoutMetricsPanel({
           rows={chartData}
           getRowKey={(row) => row.workoutId}
           emptyTitle="No workouts in this range"
+          emptyDescription="Try a wider date range or another filter"
         />
       )}
     </div>

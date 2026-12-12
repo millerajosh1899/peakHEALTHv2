@@ -14,12 +14,14 @@ import { DataTable, type Column } from "@/components/ui/DataTable";
 import type { AnalyticsView } from "@/components/ui/ViewToggle";
 import { formatDuration } from "@/lib/dates";
 import type { CardioRow } from "../../logic/aggregations-load";
+import { CHART_AXIS, CHART_GRID, CHART_TOOLTIP_STYLE } from "../chartTheme";
 
 /**
  * A7 Cardio.
  *
- * Chart: bars for duration and distance per period. Table: period, exercise,
- * duration, distance, average speed.
+ * Chart: duration in the accent, distance in a neutral step, one group per
+ * period and exercise. Table: period, exercise, duration, distance, average
+ * speed.
  */
 export function CardioPanel({
   rows,
@@ -63,37 +65,35 @@ export function CardioPanel({
       rows={chartData}
       getRowKey={(row) => `${row.period}-${row.exerciseId}`}
       emptyTitle="No cardio in this range"
+      emptyDescription="Try a wider date range or another filter"
     />
   ) : (
-    <ChartFrame isEmpty={rows.length === 0}>
+    <ChartFrame isEmpty={rows.length === 0} height={300}>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={chartData} margin={{ top: 8, right: 12, bottom: 40, left: -12 }}>
-          <CartesianGrid stroke="var(--hairline)" vertical={false} />
+        <BarChart data={chartData} margin={{ top: 8, right: 12, bottom: 36, left: -8 }}>
+          <CartesianGrid {...CHART_GRID} />
           <XAxis
             dataKey="label"
-            stroke="var(--muted)"
-            fontSize={10}
-            angle={-35}
+            angle={-32}
             textAnchor="end"
-            height={56}
+            height={54}
             interval={0}
+            tick={{ fill: "var(--muted)", fontSize: 11 }}
+            tickLine={false}
+            axisLine={false}
           />
-          <YAxis stroke="var(--muted)" fontSize={11} width={48} />
+          <YAxis width={44} {...CHART_AXIS} />
           <Tooltip
-            contentStyle={{
-              background: "var(--card)",
-              border: "1px solid var(--hairline)",
-              borderRadius: 12,
-              fontSize: 12,
-            }}
+            contentStyle={CHART_TOOLTIP_STYLE}
+            cursor={{ fill: "var(--raised)" }}
             formatter={(value, name) =>
               name === "duration"
                 ? [formatDuration(Number(value)), "Duration"]
                 : [Number(value), "Distance"]
             }
           />
-          <Bar dataKey="duration" name="duration" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
-          <Bar dataKey="distance" name="distance" fill="var(--chart-3)" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="duration" name="duration" fill="var(--accent)" radius={[3, 3, 0, 0]} />
+          <Bar dataKey="distance" name="distance" fill="var(--chart-4)" radius={[3, 3, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </ChartFrame>

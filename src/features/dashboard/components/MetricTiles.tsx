@@ -59,9 +59,11 @@ export function MetricTiles({
       >
         <MetricLabel>Body weight</MetricLabel>
         <p className="mt-2 flex items-baseline gap-1.5">
-          <MetricValue>
-            {latestWeightLbs === undefined ? "—" : formatWeight(latestWeightLbs, unit)}
-          </MetricValue>
+          {latestWeightLbs === undefined ? (
+            <span className="tnum text-2xl font-medium leading-none text-muted">—</span>
+          ) : (
+            <MetricValue>{formatWeight(latestWeightLbs, unit)}</MetricValue>
+          )}
           <span className="text-xs text-muted">
             {latestWeightLbs === undefined ? "log a weight" : unit}
           </span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Send, Sparkles } from "lucide-react";
+import { ArrowRight, Send } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Input";
@@ -15,6 +15,9 @@ import { stopMessage } from "../logic/conversation";
  * Enter sends, Shift+Enter adds a line, and the box grows with the draft up to
  * a few lines before it scrolls. `.dock-above-nav` keeps it clear of the mobile
  * bottom bar (AppShell publishes `--bottom-nav`).
+ *
+ * v5: a solid surface with a hairline above it instead of a blurred band, and
+ * the composer column matches the thread's reading measure.
  */
 export function AskBox({
   value,
@@ -55,15 +58,15 @@ export function AskBox({
   }, [value]);
 
   return (
-    <div className="dock-above-nav sticky z-30 border-t border-hairline bg-bg/95 px-4 pb-3 pt-3 backdrop-blur">
-      <div className="mx-auto w-full max-w-5xl space-y-2">
+    <div className="dock-above-nav sticky z-30 border-t border-hairline bg-bg px-5 pb-3 pt-3 md:px-8">
+      <div className="mx-auto w-full max-w-[760px] space-y-2">
         {suggestion && (
           <button
             type="button"
             onClick={suggestion.onPick}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-accent/40 bg-accent-soft px-3 text-xs font-medium text-accent hover:border-accent"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-hairline bg-raised px-3 text-xs font-medium text-fg transition-colors duration-[120ms] ease-out-soft hover:border-accent/40"
           >
-            <Sparkles aria-hidden className="h-3.5 w-3.5" />
+            <ArrowRight aria-hidden className="h-3.5 w-3.5 text-muted" strokeWidth={1.5} />
             {suggestion.label}
           </button>
         )}
@@ -71,14 +74,14 @@ export function AskBox({
         <label htmlFor="coach-question" className="sr-only">
           Question
         </label>
-        <div className="flex items-end gap-2 rounded-card border border-hairline bg-card p-2 focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent-ring">
+        <div className="flex items-end gap-2 rounded-card border border-hairline bg-card p-1.5 focus-within:border-accent/40">
           <Textarea
             ref={ref}
             id="coach-question"
             rows={1}
             maxLength={COACH_MAX_QUESTION}
             value={value}
-            placeholder="Ask about your training…"
+            placeholder="Ask about your training"
             onChange={(event) => onChange(event.target.value)}
             onKeyDown={(event) => {
               if (
@@ -90,7 +93,7 @@ export function AskBox({
                 if (!disabled) submit();
               }
             }}
-            className="min-h-11 resize-none border-0 bg-transparent px-2 py-2 focus:outline-none"
+            className="min-h-11 resize-none rounded-control border-0 bg-transparent px-2.5 py-2 focus:outline-none"
           />
           <Button
             type="button"
@@ -100,7 +103,7 @@ export function AskBox({
             onClick={submit}
             className="h-11 w-11 shrink-0"
           >
-            <Send aria-hidden className="h-5 w-5" />
+            <Send aria-hidden className="h-[18px] w-[18px]" strokeWidth={1.5} />
           </Button>
         </div>
 

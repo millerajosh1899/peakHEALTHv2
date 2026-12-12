@@ -61,7 +61,7 @@ export function HistoryMonthList({
     <>
       {slices.map((month) => (
         <section key={month.monthKey}>
-          <h2 className="pt-3 text-xs font-semibold uppercase tracking-wider text-muted">
+          <h2 className="pt-4 text-xs text-muted">
             {formatMonthYear(month.monthKey)}
           </h2>
           <div className="mt-2 space-y-2">

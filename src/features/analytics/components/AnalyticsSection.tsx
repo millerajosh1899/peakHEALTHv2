@@ -19,6 +19,9 @@ import type { SectionState } from "../useSectionState";
  *
  * `open` is **controlled by the section** rather than held here, which lets a
  * section skip its own aggregation while collapsed — see `sections-a`/`sections-b`.
+ *
+ * v5: 20px padding, a 13px description in the muted role, and no colour on the
+ * header. The chart inside is the only thing that carries the accent.
  */
 export function AnalyticsSection({
   id,
@@ -47,7 +50,7 @@ export function AnalyticsSection({
     <Collapsible
       open={open}
       onOpenChange={onOpenChange}
-      className="card-edge rounded-card border border-hairline bg-card"
+      className="card-edge overflow-hidden rounded-card border border-hairline bg-card"
     >
       <CollapsibleHeader
         action={
@@ -59,7 +62,7 @@ export function AnalyticsSection({
         }
       >
         <span className="block">{title}</span>
-        <span className="mt-0.5 block text-xs font-normal text-muted">{description}</span>
+        <span className="mt-1 block text-[13px] font-normal text-muted">{description}</span>
       </CollapsibleHeader>
 
       <CollapsibleContent>
@@ -70,7 +73,7 @@ export function AnalyticsSection({
           onChange={onStateChange}
           options={options}
         />
-        <div className="p-4">{children}</div>
+        <div className="p-5">{children}</div>
       </CollapsibleContent>
     </Collapsible>
   );
