@@ -8,8 +8,8 @@ export function Switch({ className, ...props }: SwitchPrimitive.SwitchProps) {
   return (
     <SwitchPrimitive.Root
       className={cn(
-        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-hairline transition-colors",
-        "data-[state=checked]:bg-accent data-[state=unchecked]:bg-raised",
+        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-hairline transition-colors duration-[160ms] ease-out-soft",
+        "data-[state=checked]:border-transparent data-[state=checked]:bg-accent data-[state=unchecked]:bg-raised",
         "disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}

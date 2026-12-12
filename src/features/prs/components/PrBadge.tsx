@@ -6,11 +6,11 @@ import type { PrRecord } from "@/lib/db-types";
 import { prLabels } from "../logic/boards";
 
 /**
- * PR-3 / PR-4 / PR-5: a trophy chip showing the label(s) and `weight × reps`,
+ * PR-3 / PR-4 / PR-5: a trophy tag showing the label(s) and `weight × reps`,
  * qualified with the scope (Overall and/or the gym name).
  *
- * §11: trophy chips use the accent glow, and the confetti burst on the toast is
- * suppressed by the global `prefers-reduced-motion` rule.
+ * v5: this is one of the few places the accent earns its keep, so a PR reads as
+ * the set that mattered. No glow.
  */
 export function PrBadge({
   records,
@@ -35,8 +35,7 @@ export function PrBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-transparent bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent",
-        "shadow-[0_0_12px_var(--accent-glow)]",
+        "inline-flex items-center gap-1 rounded-tag border border-transparent bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent-ink",
         className,
       )}
     >

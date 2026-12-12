@@ -1,50 +1,62 @@
 /**
- * PeakHealth — design tokens (§11).
+ * PeakHealth design tokens — v5, "steel and chalk".
  *
- * §11: "No hard-coded colors in components." Every color a component uses comes
- * from one of these variables, which is what lets the accent setting re-theme
- * the entire app (including charts) at runtime.
+ * The direction: a local-first strength log for one lifter, steady and exact,
+ * from the world of iron plates and chalk at six in the morning.
  *
- * Accent values are DERIVED at runtime by `lib/theme/accent.ts`; the `:root`
- * block below is only the prerendered fallback so a cold load never flashes an
- * unthemed frame (D-7).
+ * Two rules hold every value here together:
+ *   1. The surfaces are grey. They carry no hue, on purpose, because a lifter
+ *      looks at them for an hour and the numbers have to carry the colour.
+ *   2. There is one accent, and it covers a few percent of the screen: the set
+ *      in front of you, a PR, the primary action. Nothing glows.
+ *
+ * §11 still applies: no hard-coded colours in components. Every colour comes
+ * from a variable below, which is what lets the accent setting re-theme the app
+ * at runtime.
  */
 
 /* ------------------------------------------------------------------ *
- * Accent fallback (default "indigo" = #2F6BFF). The accent engine in
+ * Accent fallback (default "orange" = oxide plate). The accent engine in
  * lib/theme/accent.ts overwrites these on <html> before the first paint.
  * ------------------------------------------------------------------ */
 :root {
-  --accent: #2f6bff;
-  --accent-2: #1ea8ff;
-  --accent-strong: #2156d6;
+  --accent: #b4462a;
+  --accent-strong: #8f3520;
   --on-accent: #ffffff;
   --accent-fg: var(--on-accent);
   --accent-soft: color-mix(in oklab, var(--accent) 14%, transparent);
   --accent-ring: color-mix(in oklab, var(--accent) 45%, transparent);
-  --accent-glow: color-mix(in oklab, var(--accent) 35%, transparent);
-  --accent-gradient: linear-gradient(135deg, var(--accent), var(--accent-2));
 }
 
 /* ------------------------------------------------------------------ *
  * Mode surfaces. Dark is the default and is what the HTML is
  * prerendered with, so a cold load never flashes a light frame (D-7).
+ *
+ * Depth on dark comes from the surface step plus a hairline, never a glow.
  * ------------------------------------------------------------------ */
 :root,
 [data-mode="dark"] {
-  --bg: #070d1a;
-  --surface-1: #0e1626;
-  --surface-2: #131d31;
-  --border: #1e2a44;
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  --bg: #0d0e10;
+  --surface-1: #141518;
+  --surface-2: #1c1e21;
+  --border: #26282c;
+  --text-primary: #eceef0;
+  --text-secondary: #a3a8ad;
+  --text-muted: #7e848a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --edge-highlight: rgba(255, 255, 255, 0.04);
 
-  --success: #22c55e;
-  --danger: #ef4444;
-  --warning: #f59e0b;
-  --pr-gold: #f5b70a;
+  /* The primary action on dark is chalk from the ramp, not the accent. */
+  --action-bg: #e9eaeb;
+  --action-hover: #ffffff;
+  --action-fg: #0e1012;
+
+  --success: #4cc38a;
+  --danger: #e5484d;
+  --warning: #d99a4a;
+
+  /* The accent as text: lightened so it reaches 4.5:1 on this surface. */
+  --accent-ink: color-mix(in oklab, var(--accent) 76%, white);
 
   /* Backward-compatible aliases. */
   --card: var(--surface-1);
@@ -57,19 +69,25 @@
 }
 
 [data-mode="light"] {
-  --bg: #f4f7fb;
+  --bg: #f5f6f6;
   --surface-1: #ffffff;
-  --surface-2: #f1f5f9;
-  --border: #e2e8f0;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #94a3b8;
-  --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  --surface-2: #eceeef;
+  --border: #dee1e2;
+  --text-primary: #15181a;
+  --text-secondary: #545a60;
+  --text-muted: #767d83;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --edge-highlight: rgba(0, 0, 0, 0.02);
+
+  --action-bg: #17191b;
+  --action-hover: #000000;
+  --action-fg: #ffffff;
 
   --success: #16a34a;
   --danger: #dc2626;
-  --warning: #d97706;
-  --pr-gold: #d4a000;
+  --warning: #b7791f;
+
+  --accent-ink: color-mix(in oklab, var(--accent) 82%, black);
 
   --card: var(--surface-1);
   --raised: var(--surface-2);
@@ -81,38 +99,45 @@
 }
 
 /* ------------------------------------------------------------------ *
- * Fixed semantic palettes (§2, Layer 3) — muscle groups and plates.
- * These do NOT follow the accent.
+ * Fixed palettes (§2, Layer 3). These do NOT follow the accent, because
+ * here the colour is the information.
  * ------------------------------------------------------------------ */
+
 :root {
-  --muscle-chest: #f97316;
-  --muscle-back: #8b5cf6;
-  --muscle-legs: #3b82f6;
-  --muscle-shoulders: #22c55e;
-  --muscle-arms: #ef4444;
-  --muscle-other: #64748b;
-  --muscle-extra-1: #ec4899;
-  --muscle-extra-2: #14b8a6;
-  --muscle-extra-3: #a855f7;
-  --muscle-extra-4: #0ea5e9;
+  /* Muscle groups read as one tonal ramp, from light to dark, so a
+     distribution bar stays quiet and the accent can mark the leading group. */
+  --muscle-1: #a9afb5;
+  --muscle-2: #939aa1;
+  --muscle-3: #7d848c;
+  --muscle-4: #686f77;
+  --muscle-5: #545b63;
+  --muscle-6: #41474e;
 
-  --plate-45: #3b82f6;
-  --plate-25: #22c55e;
-  --plate-10: #f59e0b;
-  --plate-5: #ef4444;
-  --plate-2-5: #94a3b8;
-  --plate-custom: #64748b;
+  /* Bumper plate colours: the real IWF set, toned to sit in this world. */
+  --plate-45: #a8432f;
+  --plate-35: #2f5f96;
+  --plate-25: #2f7d4f;
+  --plate-10: #b8862b;
+  --plate-5: #cbc4b8;
+  --plate-2-5: #9aa1a8;
+  --plate-custom: #6f767d;
 
-  /* Fixed "on" colors for filled semantic surfaces. */
+  /* Fixed "on" colours for filled semantic surfaces. */
   --on-danger: #ffffff;
-  --scrim: rgba(0, 0, 0, 0.6);
+  --scrim: rgba(8, 9, 10, 0.66);
 
-  /* Chart series follow the accent for the lead hue and use fixed companions
-     for the rest (multi-series charts). */
+  /* Chart series: the accent leads, the rest are steps of the grey ramp.
+     Several hues only when a series truly has to be told apart. */
   --chart-1: var(--accent);
-  --chart-2: var(--accent-2);
-  --chart-3: #22c55e;
-  --chart-4: #f59e0b;
-  --chart-5: #8b5cf6;
-  --chart-6: #ef4444;
+  --chart-2: #8f969d;
+  --chart-3: #5f666d;
+  --chart-4: #b4b9be;
+  --chart-5: #454b51;
+  --chart-6: #d3d6d9;
+
+  /* Radius by size, so nesting adds up: inner = outer − padding. */
+  --radius-tag: 6px;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-panel: 18px;
 }

@@ -1,21 +1,25 @@
 import type { AccentName } from "@/lib/db-types";
 
 /**
- * §11 accent engine (§2, Layer 2). A single base color produces the full accent
- * token set using HSL math, so the whole app — gradients, glows, charts, the
- * logo — derives from one input at runtime.
+ * §11 accent engine (§2, Layer 2). One base color produces the accent token set
+ * using HSL math, so the accent setting reaches the whole app at runtime.
+ *
+ * v5: every preset is one solid tone. There is no second hue and no glow, so an
+ * accent is a colour a lifter picked, not a gradient. The tones are muted on
+ * purpose: they mark the set in front of you and a PR, and they never compete
+ * with the numbers.
  */
 
-/** Base hex per accent preset. The default "indigo" is the mockup's blue. */
+/** Base hex per accent preset. The default "orange" is the oxide plate. */
 export const ACCENT_BASES: Record<AccentName, string> = {
-  indigo: "#2F6BFF",
-  violet: "#7C3AED",
-  emerald: "#047857",
-  teal: "#0F766E",
-  amber: "#F59E0B",
-  orange: "#C2410C",
-  rose: "#E11D48",
-  sky: "#0284C7",
+  indigo: "#3f6690",
+  violet: "#6a5b93",
+  emerald: "#2f7d5c",
+  teal: "#2b757a",
+  amber: "#a8792c",
+  orange: "#b4462a",
+  rose: "#a5434f",
+  sky: "#3a7591",
 };
 
 interface Rgb {
@@ -116,27 +120,20 @@ function clamp(value: number, min: number, max: number): number {
 
 export interface AccentTokens {
   accent: string;
-  accent2: string;
   accentStrong: string;
   accentSoft: string;
-  accentGlow: string;
   onAccent: string;
 }
 
 /**
- * Derive the full accent set from one base color. `--accent-2` shifts the hue
- * +15° and lightens ~10% (blue → cyan for the default); `--accent-strong`
- * darkens ~12%; `--on-accent` picks white or near-black for WCAG AA contrast.
+ * Derive the accent set from one base color. `--accent-strong` darkens ~12% and
+ * is the accent as ink on a light surface; `--on-accent` picks white or
+ * near-black for WCAG AA contrast on a filled accent.
  */
 export function deriveAccentTokens(baseHex: string): AccentTokens {
   const rgb = hexToRgb(baseHex);
   const hsl = rgbToHsl(rgb);
 
-  const accent2 = hslToRgb({
-    h: (hsl.h + 15) % 360,
-    s: hsl.s,
-    l: clamp(hsl.l + 10, 0, 100),
-  });
   const accentStrong = hslToRgb({
     h: hsl.h,
     s: hsl.s,
@@ -151,10 +148,8 @@ export function deriveAccentTokens(baseHex: string): AccentTokens {
 
   return {
     accent: rgbToHex(rgb),
-    accent2: rgbToHex(accent2),
     accentStrong: rgbToHex(accentStrong),
     accentSoft: soft(0.14),
-    accentGlow: soft(0.35),
     onAccent,
   };
 }
@@ -164,10 +159,8 @@ export function accentCssVariables(accent: AccentName): Record<string, string> {
   const tokens = deriveAccentTokens(ACCENT_BASES[accent]);
   return {
     "--accent": tokens.accent,
-    "--accent-2": tokens.accent2,
     "--accent-strong": tokens.accentStrong,
     "--accent-soft": tokens.accentSoft,
-    "--accent-glow": tokens.accentGlow,
     "--on-accent": tokens.onAccent,
   };
 }

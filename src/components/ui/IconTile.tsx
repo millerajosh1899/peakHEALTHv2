@@ -1,34 +1,24 @@
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-type IconTileTone = "accent" | "success" | "danger" | "warning" | "gold";
-
-const TONES: Record<IconTileTone, string> = {
-  accent: "bg-accent-soft text-accent",
-  success: "bg-accent-soft text-success",
-  danger: "bg-accent-soft text-danger",
-  warning: "bg-accent-soft text-warning",
-  gold: "bg-accent-soft text-pr-gold",
-};
-
 /**
- * §2 icon tile: a 40px rounded square with an --accent-soft background and a
- * colored icon. Used by dashboards, settings rows and empty states.
+ * §2 icon tile: a 40px square on the raised surface, with the icon in the muted
+ * text role.
+ *
+ * v5: no accent wash. An icon tile marks a row; it is not a place to spend the
+ * accent.
  */
 export function IconTile({
   icon: Icon,
-  tone = "accent",
   className,
 }: {
   icon: LucideIcon;
-  tone?: IconTileTone;
   className?: string;
 }) {
   return (
     <span
       className={cn(
-        "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
-        TONES[tone],
+        "flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-raised text-muted",
         className,
       )}
     >

@@ -10,7 +10,8 @@ import { useCoachEnabled } from "@/features/appearance/coachSwitch";
 /**
  * §6: the fixed bottom bar, which is the mobile default.
  *
- * Respects `env(safe-area-inset-bottom)` and gives every item a >=48px target.
+ * v5: a solid card surface with a hairline above it. No blur. Respects
+ * `env(safe-area-inset-bottom)` and gives every item a >=48px target.
  */
 export function BottomBar() {
   const pathname = usePathname();
@@ -18,10 +19,8 @@ export function BottomBar() {
   const items = visibleNavItems(coachEnabled);
 
   return (
-    // Translucent --surface-1 with a top border (§2). `backdrop-blur-sm` is the
-    // one deliberate blur in the chrome; it's a small fixed bar, not a list row.
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-card/90 backdrop-blur-sm">
-      <div className="mx-auto w-full max-w-5xl px-2 pb-safe pt-2">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-card">
+      <div className="mx-auto w-full max-w-[1440px] px-2 pb-safe pt-2">
         <div className="flex items-stretch justify-between gap-1">
           {items.map((item) => {
             const active = isActiveRoute(pathname, item.href);
@@ -32,11 +31,11 @@ export function BottomBar() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-12 flex-1 flex-col items-center justify-center gap-1 rounded-card px-2 py-1 text-[11px] font-medium active:bg-raised",
-                  active ? "text-accent" : "text-muted hover:text-fg",
+                  "flex min-h-12 flex-1 flex-col items-center justify-center gap-1 rounded-control px-2 py-1 text-[11px] transition-colors duration-[120ms] ease-out-soft",
+                  active ? "font-medium text-accent-ink" : "text-muted hover:text-fg",
                 )}
               >
-                <Icon aria-hidden className="h-5 w-5" />
+                <Icon aria-hidden className="h-5 w-5" strokeWidth={1.5} />
                 <span>{item.label}</span>
               </Link>
             );

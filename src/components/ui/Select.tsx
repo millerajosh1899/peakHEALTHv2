@@ -23,7 +23,7 @@ export function SelectTrigger({
   return (
     <SelectPrimitive.Trigger
       className={cn(
-        "flex min-h-12 w-full items-center justify-between gap-2 rounded-card border border-hairline bg-raised px-3 text-left text-sm text-fg",
+        "flex min-h-12 w-full items-center justify-between gap-2 rounded-control border border-hairline bg-card px-3 text-left text-sm text-fg",
         "data-[placeholder]:text-muted disabled:opacity-50",
         className,
       )}
@@ -48,7 +48,7 @@ export function SelectContent({
         position="popper"
         sideOffset={4}
         className={cn(
-          "z-50 max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-card border border-hairline bg-card text-fg shadow-lg",
+          "z-50 max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-control border border-hairline bg-card text-fg shadow-card",
           className,
         )}
         {...props}
@@ -67,8 +67,8 @@ export function SelectItem({
   return (
     <SelectPrimitive.Item
       className={cn(
-        "relative flex min-h-12 cursor-default select-none items-center rounded-lg pl-3 pr-9 text-sm outline-none",
-        "data-[highlighted]:bg-accent-soft data-[highlighted]:text-accent",
+        "relative flex min-h-12 cursor-default select-none items-center rounded-tag pl-3 pr-9 text-sm outline-none",
+        "data-[highlighted]:bg-raised data-[highlighted]:text-fg",
         "data-[disabled]:opacity-50",
         className,
       )}
@@ -76,7 +76,7 @@ export function SelectItem({
     >
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
       <SelectPrimitive.ItemIndicator className="absolute right-3">
-        <Check aria-hidden className="h-4 w-4 text-accent" />
+        <Check aria-hidden className="h-4 w-4 text-muted" />
       </SelectPrimitive.ItemIndicator>
     </SelectPrimitive.Item>
   );
@@ -84,7 +84,7 @@ export function SelectItem({
 
 export function SelectLabel({ children }: { children: ReactNode }) {
   return (
-    <SelectPrimitive.Label className="px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-muted">
+    <SelectPrimitive.Label className="px-3 py-1.5 text-xs font-medium text-muted">
       {children}
     </SelectPrimitive.Label>
   );

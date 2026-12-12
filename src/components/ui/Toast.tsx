@@ -15,7 +15,7 @@ export interface Toast {
   id: string;
   title: string;
   description?: string;
-  /** `pr` renders the trophy chip with an accent glow (§11). */
+  /** `pr` shows the trophy and takes the accent border. */
   tone?: "default" | "pr" | "error";
 }
 
@@ -26,10 +26,9 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 /**
- * §11: PR badges are trophy chips with an accent glow. The region is
+ * §11: a PR toast carries the trophy and an accent hairline. The region is
  * `aria-live="polite"` so a PR is announced without stealing focus, and the
- * entrance animation is suppressed by the global `prefers-reduced-motion` rule
- * in `globals.css`.
+ * entrance is suppressed by the global `prefers-reduced-motion` rule.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -63,18 +62,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             className={cn(
-              "pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-card border bg-card p-3 shadow-lg",
-              toast.tone === "pr"
-                ? "border-pr-gold shadow-[0_0_24px_var(--accent-glow)]"
-                : "border-hairline",
-              toast.tone === "error" && "border-danger",
+              "pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-card border bg-card p-3 shadow-card",
+              toast.tone === "pr" ? "border-accent/40" : "border-hairline",
+              toast.tone === "error" && "border-danger/50",
             )}
           >
             {toast.tone === "pr" && (
-              <Trophy aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-pr-gold" />
+              <Trophy aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-accent-ink" />
             )}
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold">{toast.title}</p>
+              <p className="text-sm font-medium">{toast.title}</p>
               {toast.description && (
                 <p className="mt-0.5 text-xs text-muted">{toast.description}</p>
               )}

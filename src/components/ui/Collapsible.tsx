@@ -42,11 +42,11 @@ export function CollapsibleHeader({
         className,
       )}
     >
-      <span className="min-w-0 flex-1 text-sm font-semibold">{children}</span>
+      <span className="min-w-0 flex-1 text-sm font-medium">{children}</span>
       {trailing}
       <ChevronDown
         aria-hidden
-        className="h-5 w-5 shrink-0 text-muted transition-transform group-data-[state=open]:rotate-180"
+        className="h-5 w-5 shrink-0 text-muted transition-transform duration-[160ms] ease-out-soft group-data-[state=open]:rotate-180"
       />
     </CollapsibleTrigger>
   );

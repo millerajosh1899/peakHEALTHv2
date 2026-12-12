@@ -52,13 +52,13 @@ export function DataTable<T>({
       {/* md and up: a real table. */}
       <table className="hidden w-full text-sm md:table">
         <thead>
-          <tr className="text-xs uppercase tracking-wider text-muted">
+          <tr className="text-xs text-muted">
             {columns.map((column) => (
               <th
                 key={column.key}
                 scope="col"
                 className={cn(
-                  "whitespace-nowrap px-2 py-2 font-medium",
+                  "whitespace-nowrap px-2 pb-2 pt-1 font-medium",
                   column.align === "right" ? "text-right" : "text-left",
                 )}
               >
@@ -74,9 +74,9 @@ export function DataTable<T>({
                 <td
                   key={column.key}
                   className={cn(
-                    "px-2 py-2",
+                    "h-11 px-2 py-2",
                     column.align === "right"
-                      ? "tnum text-right font-mono"
+                      ? "tnum text-right font-mono text-[13px]"
                       : "text-left",
                   )}
                 >
@@ -93,7 +93,7 @@ export function DataTable<T>({
         {rows.map((row, index) => (
           <li
             key={getRowKey(row, index)}
-            className="rounded-card border border-hairline p-3"
+            className="rounded-card border border-hairline p-4"
           >
             <dl className="space-y-1">
               {columns.map((column) => (

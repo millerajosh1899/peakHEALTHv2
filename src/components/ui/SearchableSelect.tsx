@@ -89,7 +89,7 @@ export function SearchableSelect({
       <PopoverPrimitive.Trigger
         id={id}
         className={cn(
-          "flex min-h-12 w-full items-center justify-between gap-2 rounded-card border border-hairline bg-raised px-3 text-left text-sm",
+          "flex min-h-12 w-full items-center justify-between gap-2 rounded-control border border-hairline bg-card px-3 text-left text-sm",
           !selected && "text-muted",
         )}
       >
@@ -102,7 +102,7 @@ export function SearchableSelect({
         <PopoverPrimitive.Content
           align="start"
           sideOffset={4}
-          className="z-50 w-[var(--radix-popover-trigger-width)] rounded-card border border-hairline bg-card p-1 text-fg shadow-lg"
+          className="z-50 w-[var(--radix-popover-trigger-width)] rounded-control border border-hairline bg-card p-1 text-fg shadow-card"
         >
           <input
             type="search"
@@ -111,7 +111,7 @@ export function SearchableSelect({
             placeholder={searchPlaceholder}
             aria-label="Search options"
             // text-base: 16px prevents iOS Safari zooming when this search field is focused.
-            className="mb-1 min-h-12 w-full rounded-lg border border-hairline bg-raised px-3 text-base"
+            className="mb-1 min-h-12 w-full rounded-tag border border-hairline bg-card px-3 text-base"
           />
           <div className="max-h-64 overflow-y-auto">
             {sections.length === 0 ? (
@@ -120,7 +120,7 @@ export function SearchableSelect({
               sections.map((section) => (
                 <div key={section.title ?? "__flat__"}>
                   {section.title && (
-                    <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                    <p className="px-3 pb-1 pt-2 text-[11px] font-medium text-muted">
                       {section.title}
                     </p>
                   )}
@@ -136,10 +136,10 @@ export function SearchableSelect({
                           onChange(option.id);
                           close(false);
                         }}
-                        className="flex min-h-12 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-raised active:bg-raised"
+                        className="flex min-h-12 w-full items-center gap-2 rounded-tag px-3 text-left text-sm hover:bg-raised active:bg-raised"
                       >
                         <span className="min-w-0 flex-1 truncate">{option.label}</span>
-                        {isSelected && <Check aria-hidden className="h-4 w-4 text-accent" />}
+                        {isSelected && <Check aria-hidden className="h-4 w-4 text-muted" />}
                       </button>
                     );
                   })}

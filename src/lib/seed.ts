@@ -55,7 +55,7 @@ export const DEFAULT_PROFILE_FIELDS: Omit<Profile, keyof BaseRow> = {
   gender: "prefer_not",
   weight_unit: "lbs",
   theme_mode: "system",
-  accent: "indigo",
+  accent: "orange",
   nav_orientation: "bottom",
   last_gym_id: null,
 };

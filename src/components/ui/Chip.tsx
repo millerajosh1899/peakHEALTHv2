@@ -2,9 +2,10 @@ import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 /**
- * A small pill used for muscle groups, set types and equipment tags (§7.3).
+ * A small tag used for muscle groups, set types and equipment (§7.3).
  *
- * `tone="accent"` is used for PR badges and the completed-set rail (§11).
+ * v5: a 6px tag, not a pill. `tone="accent"` is the only coloured one, and it is
+ * reserved for the PR and the set in front of you.
  */
 export function Chip({
   className,
@@ -17,15 +18,15 @@ export function Chip({
 }) {
   const tones: Record<string, string> = {
     neutral: "border-hairline bg-raised text-muted",
-    accent: "border-transparent bg-accent-soft text-accent",
-    success: "border-transparent bg-accent-soft text-success",
-    danger: "border-transparent bg-raised text-danger",
+    accent: "border-transparent bg-accent-soft text-accent-ink",
+    success: "border-hairline bg-raised text-success",
+    danger: "border-hairline bg-raised text-danger",
   };
 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-1 rounded-tag border px-2 py-0.5 text-xs font-medium",
         tones[tone],
         className,
       )}

@@ -39,7 +39,7 @@ describe("seed (§5 first-run data)", () => {
     const profiles = live(await db.profiles.toArray());
     expect(profiles).toHaveLength(1);
     expect(profiles[0].weight_unit).toBe("lbs");
-    expect(profiles[0].accent).toBe("indigo");
+    expect(profiles[0].accent).toBe("orange");
     expect(profiles[0].nav_orientation).toBe("bottom");
     expect(profiles[0].user_id).toBe("local");
   });

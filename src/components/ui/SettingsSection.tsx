@@ -42,15 +42,15 @@ export function SettingsSection({
         void setMeta(META_KEYS.lastSettingsSection, next ? id : "");
       }}
       className={cn(
-        "card-edge rounded-card border bg-card",
-        open ? "border-accent/40 shadow-[0_0_20px_var(--accent-glow)]" : "border-hairline",
+        "card-edge overflow-hidden rounded-card border bg-card transition-colors duration-[120ms] ease-out-soft",
+        open ? "border-hairline" : "border-hairline",
       )}
     >
       <CollapsibleHeader trailing={trailing}>
         <span className="flex items-center gap-3">
           {icon && <IconTile icon={icon} />}
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold">{title}</span>
+            <span className="block truncate text-sm font-medium">{title}</span>
             {description && (
               <span className="mt-0.5 block truncate text-xs font-normal text-muted">
                 {description}

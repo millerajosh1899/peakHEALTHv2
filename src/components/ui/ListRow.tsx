@@ -29,7 +29,7 @@ export function ListRow({
     <>
       <IconTile icon={icon} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{title}</span>
+        <span className="block truncate text-sm font-medium">{title}</span>
         {description && (
           <span className="mt-0.5 block truncate text-xs text-muted">{description}</span>
         )}
@@ -41,8 +41,9 @@ export function ListRow({
   );
 
   const styles = cn(
-    "flex w-full items-center gap-3 rounded-card border px-3 py-3 text-left",
-    selected ? "border-accent/40 bg-accent-soft shadow-[0_0_16px_var(--accent-glow)]" : "border-transparent",
+    "flex w-full items-center gap-3 rounded-card border px-3 py-3 text-left transition-colors duration-[120ms] ease-out-soft",
+    selected ? "border-hairline bg-raised" : "border-transparent",
+    onClick && "hover:bg-raised",
     className,
   );
 

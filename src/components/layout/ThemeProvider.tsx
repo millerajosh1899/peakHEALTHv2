@@ -16,7 +16,7 @@ import { useIsomorphicLayoutEffect } from "@/lib/use-isomorphic-layout-effect";
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const profile = useProfile();
   const mode = profile?.theme_mode ?? "system";
-  const accent = profile?.accent ?? "indigo";
+  const accent = profile?.accent ?? "orange";
 
   const [systemPrefersDark, setSystemPrefersDark] = useState(true);
 
@@ -34,7 +34,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement;
     root.dataset.mode = resolvedMode;
     root.dataset.accent = accent;
-    // Derive the full accent token set from the chosen accent (§2, Layer 2).
+    // Derive the accent token set from the chosen accent (§2, Layer 2).
     applyAccent(accent);
 
     // §13: the PWA's theme color follows the accent and the mode. Read the

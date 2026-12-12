@@ -25,7 +25,7 @@ export function ViewToggle({
     <div
       role="group"
       aria-label={`${label} view`}
-      className="inline-flex overflow-hidden rounded-card border border-hairline"
+      className="inline-flex overflow-hidden rounded-control border border-hairline"
     >
       {(
         [
@@ -39,8 +39,8 @@ export function ViewToggle({
           aria-pressed={value === view}
           onClick={() => onChange(view)}
           className={cn(
-            "flex min-h-9 items-center gap-1 px-2.5 text-xs font-medium",
-            value === view ? "bg-accent-soft text-accent" : "text-muted hover:text-fg",
+            "flex min-h-9 items-center gap-1 px-2.5 text-xs font-medium transition-colors duration-[120ms] ease-out-soft",
+            value === view ? "bg-raised text-fg" : "text-muted hover:text-fg",
           )}
         >
           <Icon aria-hidden className="h-3.5 w-3.5" />

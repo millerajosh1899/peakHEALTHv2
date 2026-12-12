@@ -41,8 +41,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       {showSide && <SideNav />}
       <div className="flex min-w-0 flex-1 flex-col">
         {showTopBar && (
-          <header className="sticky top-0 z-30 border-b border-hairline bg-card">
-            <div className="mx-auto w-full max-w-5xl px-4">
+          <header className="sticky top-0 z-30 border-b border-hairline bg-bg">
+            <div className="mx-auto w-full max-w-[1440px] px-4 md:px-8">
               <Link
                 href="/"
                 aria-label="PeakHealth — go to dashboard"

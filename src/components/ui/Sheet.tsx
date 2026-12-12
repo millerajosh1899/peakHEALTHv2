@@ -27,20 +27,20 @@ export function SheetContent({
 }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim backdrop-blur-sm" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim" />
       <DialogPrimitive.Content
         className={cn(
-          "fixed z-50 flex flex-col border border-hairline bg-card text-fg shadow-xl",
+          "fixed z-50 flex flex-col border border-hairline bg-card text-fg shadow-card",
           // Mobile: bottom sheet. Desktop: centered dialog.
-          "inset-x-0 bottom-0 max-h-[90dvh] rounded-t-card",
-          "sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-card",
+          "inset-x-0 bottom-0 max-h-[90dvh] rounded-t-panel",
+          "sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-panel",
           className,
         )}
         {...props}
       >
         <div className="flex items-start justify-between gap-3 border-b border-hairline p-4">
           <div className="min-w-0">
-            <DialogPrimitive.Title className="text-sm font-semibold">
+            <DialogPrimitive.Title className="text-sm font-medium">
               {title}
             </DialogPrimitive.Title>
             {description && (
@@ -51,7 +51,7 @@ export function SheetContent({
           </div>
           <DialogPrimitive.Close
             aria-label="Close"
-            className="-m-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-card text-muted hover:bg-raised hover:text-fg active:bg-raised"
+            className="-m-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-control text-muted hover:bg-raised hover:text-fg active:bg-raised"
           >
             <X aria-hidden className="h-5 w-5" />
           </DialogPrimitive.Close>
@@ -90,7 +90,7 @@ export function ConfirmSheet({
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="h-12 rounded-card border border-hairline px-4 text-sm font-medium hover:bg-raised active:bg-raised"
+              className="h-12 rounded-control border border-hairline px-4 text-sm font-medium hover:bg-raised active:bg-raised"
             >
               Cancel
             </button>
@@ -100,7 +100,7 @@ export function ConfirmSheet({
                 onConfirm();
                 onOpenChange(false);
               }}
-              className="h-12 rounded-card bg-danger px-4 text-sm font-medium text-on-danger hover:brightness-110 active:brightness-95"
+              className="h-12 rounded-control bg-danger px-4 text-sm font-medium text-on-danger hover:opacity-90 active:opacity-90"
             >
               {confirmLabel}
             </button>

@@ -25,8 +25,11 @@
   --color-text-muted: var(--text-muted);
 
   --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-action: var(--action-bg);
+  --color-action-hover: var(--action-hover);
+  --color-action-fg: var(--action-fg);
   --color-accent-fg: var(--accent-fg);
-  --color-accent-2: var(--accent-2);
   --color-accent-strong: var(--accent-strong);
   --color-accent-soft: var(--accent-soft);
   --color-accent-ring: var(--accent-ring);
@@ -37,7 +40,6 @@
   --color-danger: var(--danger);
   --color-success: var(--success);
   --color-warning: var(--warning);
-  --color-pr-gold: var(--pr-gold);
 
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -46,16 +48,24 @@
   --color-chart-5: var(--chart-5);
   --color-chart-6: var(--chart-6);
 
-  /* §11: corner radius is 14px. */
-  --radius-card: 14px;
+  /* Radius by size. Cards 14, controls 10, panels 18, tags 6. */
+  --radius-tag: var(--radius-tag);
+  --radius-control: var(--radius-control);
+  --radius-card: var(--radius-card);
+  --radius-panel: var(--radius-panel);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
-  --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
+  /* The display face is the interface face at one weight step. */
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-  /* §11: big metrics are 32-40px condensed. */
-  --text-metric: 2.25rem;
-  --text-metric--line-height: 2.5rem;
+  /* §11: a card figure is 28 to 32; the live timer is its own size. */
+  --text-metric: 2rem;
+  --text-metric--line-height: 2.25rem;
+  --text-title: 1.75rem;
+  --text-title--line-height: 2rem;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
@@ -99,12 +109,12 @@
 }
 
 @layer utilities {
+  /**
+   * A card's top edge: one hairline of light, no gradient wash. This is the
+   * only depth a card gets on dark. Callers that want it use `card-edge`.
+   */
   .card-edge {
-    background-image: linear-gradient(
-      to bottom,
-      color-mix(in oklab, var(--accent) 12%, transparent),
-      transparent 1px
-    );
+    box-shadow: inset 0 1px 0 var(--edge-highlight);
   }
 
   /* The spec's card shadow, driven by the mode token. */
@@ -112,12 +122,24 @@
     box-shadow: var(--shadow);
   }
 
-  /* Accent gradient text (timer, hero metrics). */
-  .text-accent-gradient {
-    background-image: var(--accent-gradient);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+  /**
+   * The page container. Every screen uses this one class, so the app runs to a
+   * real desktop width instead of a narrow column, and every screen has the
+   * same edge.
+   */
+  .page {
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: 20px;
+    padding-block: 24px 40px;
+  }
+
+  @media (min-width: 768px) {
+    .page {
+      padding-inline: 32px;
+      padding-block: 32px 48px;
+    }
   }
 
   .pb-safe {
@@ -158,28 +180,29 @@ iframe[id*="nl-badge" i] {
 
 /**
  * Coach history: a bottom sheet on phones, a slide-over from the right on
- * larger screens. The global prefers-reduced-motion rule above disables it.
+ * larger screens. One easing curve, 200ms. The global prefers-reduced-motion
+ * rule above disables it.
  */
 .coach-drawer[data-state="open"] {
-  animation: coach-drawer-up 200ms ease-out;
+  animation: coach-drawer-up 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (min-width: 640px) {
   .coach-drawer[data-state="open"] {
-    animation: coach-drawer-side 200ms ease-out;
+    animation: coach-drawer-side 200ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
 @keyframes coach-drawer-up {
   from {
     opacity: 0;
-    transform: translateY(1.5rem);
+    transform: translateY(0.75rem);
   }
 }
 
 @keyframes coach-drawer-side {
   from {
     opacity: 0;
-    transform: translateX(1.5rem);
+    transform: translateX(0.75rem);
   }
 }
