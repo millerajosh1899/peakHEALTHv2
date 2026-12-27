@@ -1,4 +1,4 @@
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
 import { SYNC_TABLES, tableColumns } from "./schema.ts";
 
 /**
@@ -12,6 +12,7 @@ export async function migrate(pool: Pool): Promise<void> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    const nowIso = new Date().toISOString();
 
     await client.query(`
       CREATE TABLE IF NOT EXISTS users (
@@ -87,10 +88,53 @@ export async function migrate(pool: Pool): Promise<void> {
       );
     }
 
-    // The contract's example of a rejected row: one live gym per name per user.
+    // Duplicates with the same name or number must go before the unique
+    // indexes below can be created.
+    await dedupeLiveRows(client, nowIso);
+
+    // One live row per value: a second device uploading its own copy of
+    // "Cable" or "Warm-up" is rejected instead of adding another row.
     await client.query(`
       CREATE UNIQUE INDEX IF NOT EXISTS gyms_user_name_live_idx
         ON gyms (user_id, LOWER(name)) WHERE deleted_at IS NULL
+    `);
+    for (const table of ["muscle_groups", "set_types", "equipment"] as const) {
+      await client.query(`
+        CREATE UNIQUE INDEX IF NOT EXISTS ${table}_user_name_live_idx
+          ON ${table} (user_id, LOWER(name)) WHERE deleted_at IS NULL
+      `);
+    }
+    await client.query(`
+      CREATE UNIQUE INDEX IF NOT EXISTS plates_user_weight_unit_live_idx
+        ON plates (user_id, weight, unit) WHERE deleted_at IS NULL
+    `);
+    // Profiles is a singleton per account.
+    await client.query(`
+      CREATE UNIQUE INDEX IF NOT EXISTS profiles_user_live_idx
+        ON profiles (user_id) WHERE deleted_at IS NULL
+    `);
+
+    // Server-only planner records. Never part of SYNC_TABLES.
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS workout_plans (
+        id          UUID PRIMARY KEY,
+        user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        status      TEXT NOT NULL DEFAULT 'draft'
+                      CHECK (status IN ('draft','started','completed','discarded')),
+        source      TEXT NOT NULL CHECK (source IN ('ai','engine')),
+        request     JSONB NOT NULL,
+        plan        JSONB NOT NULL,
+        context     JSONB,
+        ai_raw      JSONB,
+        validation  JSONB,
+        workout_id  TEXT
+      )
+    `);
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS workout_plans_user_created_idx
+        ON workout_plans (user_id, created_at DESC)
     `);
 
     await client.query("COMMIT");
@@ -102,6 +146,169 @@ export async function migrate(pool: Pool): Promise<void> {
   }
 
   await grantRoles(pool);
+}
+
+interface LiveListRow {
+  id: string;
+  user_id: string;
+  name: string;
+}
+
+/**
+ * Collapse duplicate live rows left by older builds.
+ *
+ * Each fresh install used to seed its own random ids, so signing in on several
+ * devices uploaded several rows with the same name (or the same plate weight)
+ * and several profile rows. Keep the newest row per value, move references onto
+ * it, and soft-delete the rest. Tombstones get a new `sync_seq`, so each device
+ * hides the extra rows on its next pull.
+ */
+async function dedupeLiveRows(client: PoolClient, nowIso: string): Promise<void> {
+  await dedupeNamed(client, "muscle_groups", nowIso);
+  await dedupeNamed(client, "set_types", nowIso);
+  await dedupeNamed(client, "equipment", nowIso);
+  await dedupePlates(client, nowIso);
+  await dedupeProfiles(client, nowIso);
+}
+
+async function tombstone(
+  client: PoolClient,
+  table: string,
+  id: string,
+  nowIso: string,
+): Promise<void> {
+  await client.query(
+    `UPDATE ${table}
+        SET deleted = 1, deleted_at = $2, updated_at = $2,
+            sync_seq = nextval('sync_seq_seq')
+      WHERE id = $1`,
+    [id, nowIso],
+  );
+}
+
+async function dedupeNamed(
+  client: PoolClient,
+  table: "muscle_groups" | "set_types" | "equipment",
+  nowIso: string,
+): Promise<void> {
+  const { rows } = await client.query<LiveListRow>(
+    `SELECT id, user_id, name FROM ${table}
+      WHERE deleted_at IS NULL
+      ORDER BY updated_at DESC, created_at DESC, id ASC`,
+  );
+
+  const keep = new Map<string, string>();
+  for (const row of rows) {
+    const key = `${row.user_id}\u0000${row.name.trim().toLowerCase()}`;
+    const keeperId = keep.get(key);
+    if (keeperId === undefined) {
+      keep.set(key, row.id);
+      continue;
+    }
+    await moveReferences(client, table, keeperId, row, nowIso);
+    await tombstone(client, table, row.id, nowIso);
+  }
+}
+
+/** Point rows that referenced the removed duplicate at the row that is kept. */
+async function moveReferences(
+  client: PoolClient,
+  table: "muscle_groups" | "set_types" | "equipment",
+  keeperId: string,
+  duplicate: LiveListRow,
+  nowIso: string,
+): Promise<void> {
+  if (table === "set_types") {
+    await client.query(
+      `UPDATE sets
+          SET set_type_id = $1, updated_at = $3,
+              sync_seq = nextval('sync_seq_seq')
+        WHERE user_id = $2 AND set_type_id = $4 AND deleted_at IS NULL`,
+      [keeperId, duplicate.user_id, nowIso, duplicate.id],
+    );
+    return;
+  }
+  if (table === "equipment") {
+    await client.query(
+      `UPDATE exercises
+          SET equipment_id = $1, updated_at = $3,
+              sync_seq = nextval('sync_seq_seq')
+        WHERE user_id = $2 AND equipment_id = $4 AND deleted_at IS NULL`,
+      [keeperId, duplicate.user_id, nowIso, duplicate.id],
+    );
+    return;
+  }
+  await replaceInArray(client, "exercises", keeperId, duplicate, nowIso);
+  await replaceInArray(client, "split_days", keeperId, duplicate, nowIso);
+}
+
+async function replaceInArray(
+  client: PoolClient,
+  table: "exercises" | "split_days",
+  keeperId: string,
+  duplicate: LiveListRow,
+  nowIso: string,
+): Promise<void> {
+  const { rows } = await client.query<{ id: string; muscle_group_ids: unknown }>(
+    `SELECT id, muscle_group_ids FROM ${table}
+      WHERE user_id = $1 AND deleted_at IS NULL`,
+    [duplicate.user_id],
+  );
+
+  for (const row of rows) {
+    const value = row.muscle_group_ids;
+    if (!Array.isArray(value) || !value.includes(duplicate.id)) continue;
+    const ids = [
+      ...new Set(value.map((id) => (id === duplicate.id ? keeperId : String(id)))),
+    ];
+    await client.query(
+      `UPDATE ${table}
+          SET muscle_group_ids = $1::jsonb, updated_at = $3,
+              sync_seq = nextval('sync_seq_seq')
+        WHERE id = $2`,
+      [JSON.stringify(ids), row.id, nowIso],
+    );
+  }
+}
+
+async function dedupePlates(client: PoolClient, nowIso: string): Promise<void> {
+  const { rows } = await client.query<{
+    id: string;
+    user_id: string;
+    weight: number;
+    unit: string;
+  }>(
+    `SELECT id, user_id, weight, unit FROM plates
+      WHERE deleted_at IS NULL
+      ORDER BY updated_at DESC, created_at DESC, id ASC`,
+  );
+
+  const keep = new Set<string>();
+  for (const row of rows) {
+    const key = `${row.user_id}\u0000${Number(row.weight)}\u0000${row.unit}`;
+    if (!keep.has(key)) {
+      keep.add(key);
+      continue;
+    }
+    await tombstone(client, "plates", row.id, nowIso);
+  }
+}
+
+async function dedupeProfiles(client: PoolClient, nowIso: string): Promise<void> {
+  const { rows } = await client.query<{ id: string; user_id: string }>(
+    `SELECT id, user_id FROM profiles
+      WHERE deleted_at IS NULL
+      ORDER BY updated_at DESC, created_at DESC, id ASC`,
+  );
+
+  const keep = new Set<string>();
+  for (const row of rows) {
+    if (!keep.has(row.user_id)) {
+      keep.add(row.user_id);
+      continue;
+    }
+    await tombstone(client, "profiles", row.id, nowIso);
+  }
 }
 
 /**
@@ -140,6 +347,7 @@ async function grantRoles(pool: Pool): Promise<void> {
     "GRANT USAGE ON SCHEMA public TO ph_api, ph_coach_ro",
     `GRANT SELECT, INSERT, UPDATE, DELETE ON ${syncedTables}, sessions TO ph_api`,
     "GRANT SELECT, INSERT, UPDATE, DELETE ON coach_messages TO ph_api",
+    "GRANT SELECT, INSERT, UPDATE, DELETE ON workout_plans TO ph_api",
     "GRANT SELECT, UPDATE ON users TO ph_api",
     "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ph_api",
     `GRANT SELECT ON ${syncedTables} TO ph_coach_ro`,

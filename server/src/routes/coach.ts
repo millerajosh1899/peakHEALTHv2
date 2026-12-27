@@ -4,25 +4,19 @@ import type { App } from "../http.ts";
 import { HttpError, readJson, sendJson } from "../http.ts";
 import { requireUser } from "../auth.ts";
 import { stripMarkdown } from "../markdown.ts";
-import { secretEquals } from "../passwords.ts";
 import {
   buildCoachPayload,
   extractAnswer,
   type CoachHistoryTurn,
 } from "../coach-payload.ts";
 import { todayInTimeZone } from "../time.ts";
-
-/** The app waits 95 s, so the webhook budget is 90 s. */
-const COACH_TIMEOUT_MS = 90_000;
+import { COACH_TIMEOUT_MS, getAiLock, aiBusyExtra } from "../ai/aiLock.ts";
 
 const MAX_QUESTION = 1000;
 const MAX_HISTORY = 6;
 const MAX_HISTORY_TEXT = 2000;
 const DEFAULT_MESSAGE_LIMIT = 20;
 const MAX_MESSAGE_LIMIT = 50;
-
-/** One request in flight per user (contract: second one is `429 busy`). */
-const inFlight = new Set<string>();
 
 interface CoachBody {
   question?: unknown;
@@ -81,10 +75,7 @@ async function questionsToday(app: App, userId: string): Promise<number> {
 }
 
 /** The n8n coach workflow: POST the payload, read the answer back. */
-async function askWebhook(
-  app: App,
-  payload: Record<string, unknown>,
-): Promise<string> {
+async function askWebhook(app: App, payload: Record<string, unknown>): Promise<string> {
   const url = app.config.n8nCoachWebhookUrl;
   if (!url) throw new HttpError(503, "coach_unavailable");
 
@@ -165,14 +156,22 @@ export async function handleCoach(
   }
   const history = parseHistory(body?.history);
 
-  if (inFlight.has(auth.user.id)) throw new HttpError(429, "busy");
-  inFlight.add(auth.user.id);
+  if ((await questionsToday(app, auth.user.id)) >= app.config.coachDailyLimit) {
+    throw new HttpError(429, "daily_limit");
+  }
+
+  const lock = getAiLock();
+  const lease = lock.tryAcquire(auth.user.id, "coach");
+  if (!lease.ok) {
+    throw new HttpError(
+      409,
+      "ai_busy",
+      undefined,
+      aiBusyExtra(lease.active, app.config.plannerAiTimeoutMs),
+    );
+  }
 
   try {
-    if ((await questionsToday(app, auth.user.id)) >= app.config.coachDailyLimit) {
-      throw new HttpError(429, "daily_limit");
-    }
-
     const payload = buildCoachPayload({
       sessionToken: auth.token,
       userId: auth.user.id,
@@ -211,7 +210,7 @@ export async function handleCoach(
 
     sendJson(req, res, 200, { id: saved.id, answer, createdAt: saved.createdAt });
   } finally {
-    inFlight.delete(auth.user.id);
+    lock.release(auth.user.id, lease.requestId);
   }
 }
 
@@ -250,88 +249,4 @@ export async function handleCoachMessages(
       createdAt: new Date(row.created_at).toISOString(),
     })),
   );
-}
-
-/**
- * `POST /internal/daily-summary/run` — the morning check-in trigger.
- *
- * Called by cron or n8n with `X-Internal-Secret` (or a bearer token). One daily
- * message per user per day is generated through the same coach webhook; users
- * who already have one today are skipped, so a double cron run is harmless.
- */
-export async function handleDailySummary(
-  app: App,
-  req: IncomingMessage,
-  res: ServerResponse,
-): Promise<void> {
-  const provided =
-    (typeof req.headers["x-internal-secret"] === "string"
-      ? req.headers["x-internal-secret"]
-      : "") ||
-    (String(req.headers.authorization ?? "").startsWith("Bearer ")
-      ? String(req.headers.authorization).slice("Bearer ".length).trim()
-      : "");
-
-  if (!app.config.internalSecret || !secretEquals(provided, app.config.internalSecret)) {
-    throw new HttpError(401, "unauthorized");
-  }
-  if (!app.config.n8nCoachWebhookUrl) throw new HttpError(503, "coach_unavailable");
-
-  const { rows: users } = await app.api.query<{ id: string; display_name: string }>(
-    "SELECT id, display_name FROM users ORDER BY created_at",
-  );
-
-  let created = 0;
-  let skipped = 0;
-  const failed: string[] = [];
-
-  for (const user of users) {
-    const { rows: existing } = await app.api.query<{ count: number }>(
-      `SELECT COUNT(*)::int AS count
-         FROM coach_messages
-        WHERE user_id = $1 AND kind = 'daily'
-          AND created_at >= date_trunc('day', NOW() AT TIME ZONE $2) AT TIME ZONE $2`,
-      [user.id, app.config.timezone],
-    );
-    if (Number(existing[0]?.count ?? 0) > 0) {
-      skipped += 1;
-      continue;
-    }
-
-    const question = "Morning check-in";
-    const payload = buildCoachPayload({
-      sessionToken: null,
-      userId: user.id,
-      displayName: user.display_name,
-      today: todayInTimeZone(app.config.timezone),
-      weightUnit: await weightUnitFor(app, user.id),
-      question,
-      history: [],
-      kind: "daily",
-    });
-
-    try {
-      const answer = await askWebhook(app, payload);
-      await saveMessage(app, {
-        userId: user.id,
-        kind: "daily",
-        question,
-        answer,
-        error: null,
-      });
-      created += 1;
-    } catch (error) {
-      const code = error instanceof HttpError ? error.code : "coach_failed";
-      failed.push(`${user.display_name}: ${code}`);
-      await saveMessage(app, {
-        userId: user.id,
-        kind: "daily",
-        question,
-        answer: null,
-        error: code,
-      }).catch(() => undefined);
-    }
-  }
-
-  sendJson(req, res, 200, { created, skipped, failed });
 }

@@ -6,10 +6,12 @@ import {
   type ServerResponse,
 } from "node:http";
 import type { App } from "./http.ts";
-import { MAX_JSON_BYTES, readBody } from "./http.ts";
+import { HttpError, MAX_JSON_BYTES, readBody } from "./http.ts";
 import { SERVER_VERSION } from "./env.ts";
 import { hashToken, secretEquals } from "./passwords.ts";
 import { TOOLS, ToolInputError, runTool } from "./tools.ts";
+import { todayInTimeZone } from "./time.ts";
+import { handlePlannerDebug } from "./routes/planner.ts";
 
 /**
  * The coach MCP server (port 8081, path `/mcp`).
@@ -109,7 +111,13 @@ async function handleToolCall(
   }
 
   try {
-    const data = await runTool(app.coach, userId, name, args);
+    const data = await runTool(
+      app.coach,
+      userId,
+      name,
+      args,
+      todayInTimeZone(app.config.timezone),
+    );
     return rpcResult(id, {
       content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
       isError: false,
@@ -245,6 +253,29 @@ export function createMcpServer(app: App): Server {
   return createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     const method = (req.method ?? "GET").toUpperCase();
+
+    if (url.pathname === "/internal/planner/debug") {
+      if (method !== "POST") {
+        res.writeHead(405, { allow: "POST", "content-type": "application/json" });
+        res.end(JSON.stringify(rpcError(null, -32000, "Use POST /internal/planner/debug")));
+        return;
+      }
+      void handlePlannerDebug(app, req, res).catch((error: unknown) => {
+        if (res.headersSent) {
+          res.end();
+          return;
+        }
+        if (error instanceof HttpError) {
+          res.writeHead(error.status, { "content-type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ error: error.code, ...(error.extra ?? {}) }));
+          return;
+        }
+        console.error("[planner] debug endpoint error:", error);
+        res.writeHead(500, { "content-type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ error: "server_error" }));
+      });
+      return;
+    }
 
     if (url.pathname !== "/mcp") {
       res.writeHead(404, { "content-type": "application/json" });

@@ -5,6 +5,7 @@ import { createPool } from "./db.ts";
 import { startMigrations } from "./migrate.ts";
 import { createRestServer } from "./rest.ts";
 import { createMcpServer } from "./mcp.ts";
+import { COACH_TIMEOUT_MS, configureAiLock } from "./ai/aiLock.ts";
 
 function listen(server: Server, port: number, label: string): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -29,6 +30,7 @@ function listen(server: Server, port: number, label: string): Promise<void> {
 async function main(): Promise<void> {
   const config = loadConfig();
   configureCors(config.corsOrigins);
+  configureAiLock(Math.max(COACH_TIMEOUT_MS, config.plannerAiTimeoutMs) + 15_000);
 
   const admin = createPool(config.adminUrl, 5);
   const api = createPool(config.apiUrl, 10);
@@ -58,6 +60,16 @@ async function main(): Promise<void> {
   }
   if (!config.internalSecret) {
     console.warn("[api] INTERNAL_SECRET is not set: /internal/* refuses every request");
+  }
+  if (config.plannerEnabled) {
+    if (config.plannerAiEnabled && !config.n8nPlannerWebhookUrl) {
+      console.warn(
+        "[planner] PLANNER_AI_ENABLED is true but N8N_PLANNER_WEBHOOK_URL is not set: plans will use the engine fallback",
+      );
+    }
+    if (config.plannerAiEnabled && !config.n8nWebhookSecret) {
+      console.warn("[planner] N8N_WEBHOOK_SECRET is not set: n8n will not receive X-Webhook-Secret");
+    }
   }
 
   let shuttingDown = false;

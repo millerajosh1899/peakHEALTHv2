@@ -1,4 +1,16 @@
 import type { Pool } from "pg";
+import { ToolInputError } from "./tool-error.ts";
+import {
+  estimateDurationTool,
+  getExerciseCatalogTool,
+  getExerciseHistoryTool,
+  getExerciseRecencyTool,
+  getHabitsTool,
+  getLoadSuggestionsTool,
+  getTrainingBalanceTool,
+} from "./planner/mcpTools.ts";
+
+export { ToolInputError };
 
 /**
  * The coach's read-only tools.
@@ -32,6 +44,9 @@ function schema(
   };
 }
 
+const PLANNER_TOOL_NOTE =
+  "Numbers returned here are authoritative. The final plan's weights and reps are filled in by the server; use these values only to explain your choices.";
+
 export const TOOLS: readonly ToolDefinition[] = [
   {
     name: "get_athlete_context",
@@ -54,23 +69,29 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
   {
     name: "get_exercise_history",
-    description:
-      "One exercise's session-by-session progression: top weight, best estimated 1RM, volume and set count over time.",
-    inputSchema: schema(
-      {
-        exercise: {
-          type: "string",
-          description: "Exercise name (case-insensitive) or exercise id.",
-        },
-        limit: {
-          type: "integer",
-          minimum: 1,
-          maximum: 50,
-          description: "How many recent sessions to return (default 20).",
-        },
+    description: `${PLANNER_TOOL_NOTE} One exercise's recent sessions. Coach form: pass "exercise" (name or id) and optional "limit". Planner form: pass "exercise_id" and optional "days", and read date plus sets x reps @ weight.`,
+    inputSchema: schema({
+      exercise: {
+        type: "string",
+        description: "Coach form: exercise name (case-insensitive) or exercise id.",
       },
-      ["exercise"],
-    ),
+      limit: {
+        type: "integer",
+        minimum: 1,
+        maximum: 50,
+        description: "Coach form: how many recent sessions to return (default 20).",
+      },
+      exercise_id: {
+        type: "string",
+        description: "Planner form: the exercise id from the catalog.",
+      },
+      days: {
+        type: "integer",
+        minimum: 1,
+        maximum: 120,
+        description: "Planner form: how far back to look in days (default 60, max 120).",
+      },
+    }),
   },
   {
     name: "get_personal_records",
@@ -105,9 +126,75 @@ export const TOOLS: readonly ToolDefinition[] = [
     description: "All training splits and their days, with muscle-group names.",
     inputSchema: schema({}),
   },
+  {
+    name: "get_exercise_catalog",
+    description: `${PLANNER_TOOL_NOTE} The athlete's own exercises with movement pattern, primary muscles, equipment, days since last done and sessions in the last 56 days.`,
+    inputSchema: schema({
+      focus: {
+        type: "string",
+        enum: ["auto", "upper", "lower", "push", "pull", "legs", "full_body"],
+        description: "Optional focus filter (default auto = all exercises with relevant history).",
+      },
+    }),
+  },
+  {
+    name: "get_exercise_recency",
+    description: `${PLANNER_TOOL_NOTE} When each exercise was last done and how many sessions in the last 56 days included it.`,
+    inputSchema: schema({
+      exercise_ids: {
+        type: "array",
+        items: { type: "string" },
+        description: "Optional list of exercise ids to filter to (default all).",
+      },
+    }),
+  },
+  {
+    name: "get_training_balance",
+    description: `${PLANNER_TOOL_NOTE} Working-set counts per movement pattern and primary muscle for 7, 28 and 120 days, plus under-trained patterns.`,
+    inputSchema: schema({}),
+  },
+  {
+    name: "get_habits",
+    description: `${PLANNER_TOOL_NOTE} Usual training weekdays, median session minutes, median exercises per session, top exercise pairings and the usual first exercise per pattern.`,
+    inputSchema: schema({}),
+  },
+  {
+    name: "get_load_suggestions",
+    description: `${PLANNER_TOOL_NOTE} Suggested rep range, weight and reason for up to 12 exercises.`,
+    inputSchema: schema(
+      {
+        exercise_ids: {
+          type: "array",
+          items: { type: "string" },
+          maxItems: 12,
+          description: "Exercise ids to get numbers for (1 to 12).",
+        },
+        roles: {
+          type: "array",
+          items: { type: "string", enum: ["primary", "accessory", "isolation"] },
+          description: "Optional role per exercise, in the same order (default accessory).",
+        },
+      },
+      ["exercise_ids"],
+    ),
+  },
+  {
+    name: "estimate_duration",
+    description: `${PLANNER_TOOL_NOTE} Estimate minutes for a list of blocks in the AiPlanDraft shape and whether they fit the requested minutes.`,
+    inputSchema: schema(
+      {
+        blocks: {
+          type: "array",
+          description:
+            "Blocks as in the AiPlanDraft shape: { kind: 'single' | 'superset', exercises: [{ role, sets }] }.",
+          items: { type: "object" },
+        },
+        minutes: { type: "integer", minimum: 15, maximum: 120 },
+      },
+      ["blocks", "minutes"],
+    ),
+  },
 ];
-
-export class ToolInputError extends Error {}
 
 function stringArg(args: Record<string, unknown>, name: string): string {
   const value = args[name];
@@ -606,6 +693,7 @@ export async function runTool(
   userId: string,
   name: string,
   args: Record<string, unknown>,
+  today: string = new Date().toISOString().slice(0, 10),
 ): Promise<unknown> {
   switch (name) {
     case "get_athlete_context":
@@ -613,6 +701,10 @@ export async function runTool(
     case "get_recent_workouts":
       return getRecentWorkouts(pool, userId, args);
     case "get_exercise_history":
+      // One tool, two argument shapes: the planner passes exercise_id/days.
+      if (args.exercise_id !== undefined || args.days !== undefined) {
+        return getExerciseHistoryTool(pool, userId, args, today);
+      }
       return getExerciseHistory(pool, userId, args);
     case "get_personal_records":
       return getPersonalRecords(pool, userId, args);
@@ -620,6 +712,18 @@ export async function runTool(
       return getBodyWeights(pool, userId, args);
     case "get_splits":
       return getSplits(pool, userId);
+    case "get_exercise_catalog":
+      return getExerciseCatalogTool(pool, userId, args, today);
+    case "get_exercise_recency":
+      return getExerciseRecencyTool(pool, userId, args, today);
+    case "get_training_balance":
+      return getTrainingBalanceTool(pool, userId, args, today);
+    case "get_habits":
+      return getHabitsTool(pool, userId, args, today);
+    case "get_load_suggestions":
+      return getLoadSuggestionsTool(pool, userId, args, today);
+    case "estimate_duration":
+      return estimateDurationTool(pool, userId, args, today);
     default:
       throw new ToolInputError(`Unknown tool "${name}".`);
   }

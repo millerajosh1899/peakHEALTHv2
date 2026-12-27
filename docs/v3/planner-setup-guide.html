@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>peakHEALTH Planner — Simple Server Setup Guide</title>
+<style>
+  @page { size: A4; margin: 15mm 14mm 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; font-size: 10.4pt; line-height: 1.5; color: #0f172a; margin: 0; }
+  h1 { font-size: 25pt; line-height: 1.15; margin: 0 0 4mm; }
+  h2 { font-size: 16pt; margin: 9mm 0 3mm; padding-bottom: 1.5mm; border-bottom: 2px solid #2f6bff; color: #123a9e; page-break-after: avoid; }
+  h3 { font-size: 12.5pt; margin: 6mm 0 2mm; color: #0f172a; page-break-after: avoid; }
+  h4 { font-size: 10.8pt; margin: 4mm 0 1.5mm; color: #123a9e; page-break-after: avoid; }
+  p { margin: 0 0 2.4mm; }
+  ul, ol { margin: 0 0 2.6mm; padding-left: 5.5mm; }
+  li { margin-bottom: 1.1mm; }
+  code { font-family: "Cascadia Mono", Consolas, "Courier New", monospace; font-size: 9pt; background: #eef2f7; padding: 0.4mm 1.1mm; border-radius: 1.5mm; color: #0b2545; }
+  pre { font-family: "Cascadia Mono", Consolas, "Courier New", monospace; font-size: 8.6pt; line-height: 1.45; background: #f4f6fb; color: #0b1a33; border: 1px solid #d7dfef; padding: 3mm 3.5mm; border-radius: 2mm; overflow-wrap: anywhere; white-space: pre-wrap; margin: 1.5mm 0 3mm; page-break-inside: avoid; }
+  pre code { background: transparent; padding: 0; color: inherit; font-size: inherit; }
+  table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 3.5mm; font-size: 9.3pt; page-break-inside: auto; }
+  th { background: #e8eefc; text-align: left; padding: 1.7mm 2mm; border: 1px solid #c7d4ee; vertical-align: top; }
+  td { padding: 1.6mm 2mm; border: 1px solid #d4dcea; vertical-align: top; }
+  tr { page-break-inside: avoid; }
+  blockquote { margin: 2mm 0 3mm; padding: 2.4mm 3mm; background: #f3f6fc; border-left: 3px solid #2f6bff; color: #1e293b; }
+  .cover { padding-top: 22mm; }
+  .cover .kicker { text-transform: uppercase; letter-spacing: 0.12em; font-size: 8.5pt; font-weight: 700; color: #2f6bff; margin-bottom: 5mm; }
+  .cover .sub { font-size: 13pt; color: #475569; margin-bottom: 12mm; }
+  .meta { font-size: 9.5pt; color: #475569; margin-top: 10mm; }
+  .meta td { border: none; padding: 1mm 0; }
+  .meta td:first-child { width: 40mm; font-weight: 600; color: #0f172a; }
+  .note { background: #fff7e6; border: 1px solid #f1c36b; border-left: 3px solid #d97706; padding: 2.4mm 3mm; margin: 2mm 0 3mm; border-radius: 1.5mm; }
+  .stop { background: #fdeeee; border: 1px solid #efb0b0; border-left: 3px solid #dc2626; padding: 2.4mm 3mm; margin: 2mm 0 3mm; border-radius: 1.5mm; }
+  .ok { background: #edf9f1; border: 1px solid #a7e0b9; border-left: 3px solid #16a34a; padding: 2.4mm 3mm; margin: 2mm 0 3mm; border-radius: 1.5mm; }
+  .toc ol { columns: 2; column-gap: 10mm; }
+  .toc li { margin-bottom: 1.4mm; }
+  .page-break { page-break-before: always; }
+  .small { font-size: 8.8pt; color: #475569; }
+  .checklist { list-style: none; padding-left: 0; }
+  .checklist li { margin-left: 1mm; }
+  .checklist li::before { content: "☐  "; color: #2f6bff; font-weight: 700; }
+  .step { margin: 5mm 0 0; }
+  .step h3 { margin-top: 0; }
+  .label { display: inline-block; font-size: 8pt; font-weight: 700; padding: 0.4mm 1.6mm; border-radius: 1.2mm; background: #e8eefc; color: #123a9e; margin-bottom: 1mm; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="kicker">Simple setup guide · no coding needed</div>
+  <h1>peakHEALTH Planner<br>Server Setup</h1>
+  <div class="sub">Copy and paste these steps to put the new planner server code on your server and turn it on</div>
+  <table class="meta">
+    <tr><td>For</td><td>Josh</td></tr>
+    <tr><td>Repository</td><td>millerajosh1899/peakHEALTHv2</td></tr>
+    <tr><td>Branch</td><td>v4-planner</td></tr>
+    <tr><td>Server folder</td><td>/srv/peakhealth (the app repo is usually /srv/peakhealth/app)</td></tr>
+    <tr><td>Date</td><td>27 December 2026</td></tr>
+    <tr><td>Guide file</td><td>docs/v3/peakhealth-planner-setup-guide.pdf</td></tr>
+  </table>
+  <div class="note" style="margin-top:12mm">
+    <strong>Good news first:</strong> all the server code is already written and tested. There are 135 server tests and they all pass. You do <strong>not</strong> need to write any code by hand. You only need to copy and paste the steps in this guide.
+  </div>
+</div>
+
+<div class="page-break"></div>
+
+<h2 id="toc">Contents</h2>
+<div class="toc">
+<ol>
+  <li><a href="#p0">Read this first (plain words)</a></li>
+  <li><a href="#p1">Part 1 — Send the new code to GitHub</a></li>
+  <li><a href="#p2">Part 2 — Log in to your server</a></li>
+  <li><a href="#p3">Part 3 — Download the new code on the server</a></li>
+  <li><a href="#p4">Part 4 — Add the planner settings to .env</a></li>
+  <li><a href="#p5">Part 5 — Rebuild and restart the API</a></li>
+  <li><a href="#p6">Part 6 — Check that the server works</a></li>
+  <li><a href="#p7">Part 7 — Try it in the phone app</a></li>
+  <li><a href="#p8">Part 8 — Turn on the AI coach (n8n)</a></li>
+  <li><a href="#p9">Part 9 — Final checklist and fixes</a></li>
+</ol>
+</div>
+
+<h2 id="p0">1. Read this first (plain words)</h2>
+
+<h3>What is already done</h3>
+<p>All planner server code is in the project folder on the computer you use with Freebuff. It is tested and it compiles. The server code adds:</p>
+<ul>
+  <li>The planner endpoints the app asks for (build a plan, swap exercises, list plans, plan status, busy status).</li>
+  <li>A planning engine that chooses every number: reps, weight, rest time and plan length.</li>
+  <li>One shared "AI busy" lock so Coach chat and the Planner never run at the same time for one user.</li>
+  <li>The planner tools that the n8n AI workflow can read (read-only).</li>
+  <li>Database changes: a new <code>workout_plans</code> table and three new columns that sync to your phone.</li>
+  <li>Removal of the old morning check-in endpoint.</li>
+</ul>
+
+<h3>What YOU need to do</h3>
+<ol>
+  <li>Push the new code to GitHub (Part 1).</li>
+  <li>Log in to your server and download the new code (Parts 2 and 3).</li>
+  <li>Add five settings to the server <code>.env</code> file (Part 4).</li>
+  <li>Rebuild and restart the API container (Part 5).</li>
+  <li>Check the server and test on your phone (Parts 6 and 7).</li>
+  <li>Later, when you want AI plans: build the n8n workflow, then turn AI on (Part 8).</li>
+</ol>
+
+<h3>Words used in this guide</h3>
+<table>
+  <tr><th>Word</th><th>What it means here</th></tr>
+  <tr><td><strong>Terminal / shell</strong></td><td>The black text window where you paste commands and press Enter.</td></tr>
+  <tr><td><strong>SSH</strong></td><td>The way to open a terminal on your server from your own computer.</td></tr>
+  <tr><td><strong>Repo / repository</strong></td><td>The project folder that contains the code. It is linked to GitHub.</td></tr>
+  <tr><td><strong>Docker container</strong></td><td>A small box that runs one part of the server. Restarting it means "stop the old box and start a new one".</td></tr>
+  <tr><td><strong>Image</strong></td><td>The saved copy of the server program that a container is made from. A code change needs a new image (build).</td></tr>
+  <tr><td><strong>.env file</strong></td><td>A plain text file of settings (passwords, URLs, on/off switches) that the containers read at start.</td></tr>
+  <tr><td><strong>Migration</strong></td><td>Code that runs at server start and adds new database tables and columns. It is safe to run again.</td></tr>
+  <tr><td><strong>Webhook</strong></td><td>A URL that another program (n8n) answers. The API sends the plan request there and gets the answer back.</td></tr>
+  <tr><td><strong>n8n</strong></td><td>The automation tool that runs the AI (Gemini) workflow. You edit it in a web page.</td></tr>
+  <tr><td><strong>Container name <code>api</code></strong></td><td>The API service in your compose file. The next steps use <code>api</code> as the service name.</td></tr>
+</table>
+
+<h3>How to use the code blocks</h3>
+<div class="note">
+  Every grey box is a command or text to copy. Paste it into the terminal that the step tells you to use. Then press Enter. Replace any text in <strong>CAPITAL LETTERS</strong> before you press Enter (for example <code>YOUR_SERVER_IP</code>). Do not type the backticks or quotes that surround a box.
+</div>
+
+<div class="page-break"></div>
+
+<h2 id="p1">2. Part 1 — Send the new code to GitHub</h2>
+<p>Do this on the computer that has the project folder from Freebuff. This sends the new code to GitHub so your server can download it.</p>
+
+<h3>Step 1.1 — Go to the project folder</h3>
+<pre><code>cd /path/to/peakHEALTHv2
+git status --short
+git branch --show-current</code></pre>
+<p><strong>What is happening:</strong> <code>cd</code> moves your terminal into the project folder. Replace <code>/path/to/peakHEALTHv2</code> with the real path on your computer (the folder that contains <code>package.json</code>). <code>git status</code> shows what changed. <code>git branch --show-current</code> shows the branch name.</p>
+<p><strong>You should see:</strong> the branch name <code>v4-planner</code>. If it shows a different name, run this first:</p>
+<pre><code>git switch v4-planner</code></pre>
+
+<h3>Step 1.2 — Stage, commit and push the server code and this guide</h3>
+<pre><code>git add server docs/v3/planner-setup-guide.html docs/v3/peakhealth-planner-setup-guide.pdf docs/v3/PLANNER_PROGRESS.md docs/v3/API_CONTRACT.md
+git commit -m "planner server: engine, endpoints, MCP tools, lock and tests"
+git push origin v4-planner</code></pre>
+<p><strong>What is happening:</strong> <code>git add</code> selects only the server code and the guide document (your other app changes stay untracked and are not sent). <code>git commit</code> saves the change with a short note. <code>git push</code> uploads the commit to GitHub on the <code>v4-planner</code> branch.</p>
+<p><strong>You should see:</strong> a line like <code>branch 'v4-planner' set up to track ...</code> or <code>Everything up-to-date</code>. No red error text.</p>
+<div class="note">
+  <strong>Note:</strong> <code>git add server</code> also includes a few earlier server changes that were already in your folder (the duplicate-row cleanup and the PR columns). They are safe and needed by the planner.
+</div>
+
+<h2 id="p2">3. Part 2 — Log in to your server</h2>
+<p>Now open a terminal on your own computer. This connects you to your home server.</p>
+
+<h3>Step 2.1 — Connect with SSH</h3>
+<pre><code>ssh YOUR_USER@YOUR_SERVER_IP</code></pre>
+<p><strong>What is happening:</strong> SSH opens a terminal inside your server. Replace <code>YOUR_USER</code> with your server login name (for example <code>josh</code>) and <code>YOUR_SERVER_IP</code> with the server address (for example <code>192.168.1.50</code> or a domain name). Type your password when asked. The letters do not show while you type; that is normal.</p>
+<p><strong>You should see:</strong> a prompt that ends with your server name, and you can type commands. If you were already logged in to the server, skip this step.</p>
+
+<h3>Step 2.2 — Go to the server folder and look around</h3>
+<pre><code>cd /srv/peakhealth
+ls -la</code></pre>
+<p><strong>What is happening:</strong> <code>cd</code> opens the folder <code>/srv/peakhealth</code>, where your server settings live. <code>ls -la</code> lists the files in it.</p>
+<p><strong>You should see:</strong> <code>compose.yaml</code> and <code>.env</code> in the list, and likely a folder called <code>app</code>. The <code>app</code> folder is the project repo on the server.</p>
+
+<h3>Step 2.3 — Confirm the app folder</h3>
+<pre><code>ls /srv/peakhealth/app/package.json</code></pre>
+<p><strong>What is happening:</strong> this checks that the project repo really is in <code>/srv/peakhealth/app</code>.</p>
+<p><strong>You should see:</strong> the path <code>/srv/peakhealth/app/package.json</code>. If you see "No such file or directory", find the real folder with this command:</p>
+<pre><code>find /srv/peakhealth -maxdepth 3 -name package.json</code></pre>
+<p>If the path is different, use your real path instead of <code>/srv/peakhealth/app</code> in all the next steps.</p>
+
+<h2 id="p3">4. Part 3 — Download the new code on the server</h2>
+
+<h3>Step 3.1 — Pull the new code from GitHub</h3>
+<pre><code>cd /srv/peakhealth/app
+git status --short
+git pull origin v4-planner</code></pre>
+<p><strong>What is happening:</strong> <code>git pull</code> downloads the commit you pushed in Part 1 into the server's copy of the repo.</p>
+<p><strong>You should see:</strong> a line with <code>Fast-forward</code> and a list of changed files under <code>server/</code>. If <code>git status --short</code> printed nothing before the pull, the tree was clean, which is best. If the pull stops with an error about local changes, stop here and read Part 9 ("Fixes") before you continue.</p>
+
+<h3>Step 3.2 — Confirm the new files arrived</h3>
+<pre><code>ls server/src/planner
+ls server/src/routes/planner.ts</code></pre>
+<p><strong>What is happening:</strong> this checks that the new planner code is now in the server's project folder.</p>
+<p><strong>You should see:</strong> a list that includes <code>ai.ts</code>, <code>config.ts</code>, <code>context.ts</code>, <code>defaultTags.ts</code>, <code>mcpTools.ts</code>, <code>types.ts</code>, <code>validate.ts</code>, <code>vocab.ts</code>, and folders <code>engine</code> and <code>__fixtures__</code>. The second command should print <code>server/src/routes/planner.ts</code>.</p>
+
+<div class="page-break"></div>
+
+<h2 id="p4">5. Part 4 — Add the planner settings to .env</h2>
+<p>The server reads its settings from the file <code>/srv/peakhealth/.env</code>. We will back up the file first, then add five planner lines.</p>
+
+<h3>Step 4.1 — Back up .env and add the five planner settings</h3>
+<pre><code>cd /srv/peakhealth
+cp .env .env.backup-before-planner
+sed -i '/^PLANNER_/d' .env
+cat &gt;&gt; .env &lt;&lt;'EOF'
+PLANNER_ENABLED=true
+PLANNER_AI_ENABLED=false
+N8N_PLANNER_WEBHOOK_URL=http://n8n:5678/webhook/peakhealth-planner
+PLANNER_DAILY_LIMIT=5
+PLANNER_AI_TIMEOUT_MS=45000
+EOF
+grep PLANNER .env</code></pre>
+<p><strong>What is happening:</strong></p>
+<ul>
+  <li><code>cp</code> makes a safe copy of your current settings in <code>.env.backup-before-planner</code>.</li>
+  <li><code>sed -i '/^PLANNER_/d' .env</code> removes any old planner lines, so you never get duplicates if you run this twice.</li>
+  <li><code>cat &gt;&gt; .env &lt;&lt;'EOF'</code> adds the five new lines at the end of the file.</li>
+  <li><code>grep PLANNER .env</code> prints the new lines so you can check them.</li>
+</ul>
+<p><strong>You should see exactly these five lines:</strong></p>
+<pre><code>PLANNER_ENABLED=true
+PLANNER_AI_ENABLED=false
+N8N_PLANNER_WEBHOOK_URL=http://n8n:5678/webhook/peakhealth-planner
+PLANNER_DAILY_LIMIT=5
+PLANNER_AI_TIMEOUT_MS=45000</code></pre>
+
+<h3>What the five settings mean</h3>
+<table>
+  <tr><th>Setting</th><th>Value now</th><th>What it does</th></tr>
+  <tr><td><code>PLANNER_ENABLED</code></td><td><code>true</code></td><td>The master switch. If it is not <code>true</code>, every planner URL answers "planner_disabled" (403).</td></tr>
+  <tr><td><code>PLANNER_AI_ENABLED</code></td><td><code>false</code></td><td>While <code>false</code>, the server builds every plan with its own engine and never calls n8n. We turn this on in Part 8.</td></tr>
+  <tr><td><code>N8N_PLANNER_WEBHOOK_URL</code></td><td><code>http://n8n:5678/webhook/peakhealth-planner</code></td><td>The address of the n8n workflow. <code>n8n</code> is the n8n container name inside Docker and <code>peakhealth-planner</code> is the webhook path you will create in Part 8.</td></tr>
+  <tr><td><code>PLANNER_DAILY_LIMIT</code></td><td><code>5</code></td><td>How many plans one user can build per local day (day boundary uses <code>APP_TIMEZONE</code>).</td></tr>
+  <tr><td><code>PLANNER_AI_TIMEOUT_MS</code></td><td><code>45000</code></td><td>How long to wait for n8n before giving up and using the engine plan instead (45 seconds).</td></tr>
+</table>
+<div class="note">
+  <strong>If your n8n service has a different name</strong> in <code>compose.yaml</code> (not <code>n8n</code>), change the host part of <code>N8N_PLANNER_WEBHOOK_URL</code> to that name. You can check with: <code>grep -n "n8n" /srv/peakhealth/compose.yaml</code>
+</div>
+
+<h2 id="p5">6. Part 5 — Rebuild and restart the API</h2>
+<p>The API container is still running the old program. We must build a new image from the new code and replace the container.</p>
+
+<h3>Step 5.1 — Build the new API image</h3>
+<pre><code>cd /srv/peakhealth
+docker compose build api</code></pre>
+<p><strong>What is happening:</strong> Docker compiles the new server code and packs it into a new image. This can take 1 to 3 minutes. Wait until the command finishes and you see the shell prompt again.</p>
+<p><strong>You should see:</strong> lines like <code>npm run build</code> and finally a line with <code>naming to ... api</code> or <code>DONE</code>. No red error text.</p>
+
+<h3>Step 5.2 — Replace the running API container</h3>
+<pre><code>docker compose up -d api</code></pre>
+<p><strong>What is happening:</strong> <code>up -d</code> stops the old API container and starts a new one from the new image. <code>-d</code> means "run it in the background". When the new API starts, it runs the database migration by itself.</p>
+<p><strong>You should see:</strong> lines like <code>Container ... Recreated</code> and <code>Started</code>.</p>
+
+<h3>Step 5.3 — Read the API start-up log</h3>
+<pre><code>docker compose logs --tail=80 api</code></pre>
+<p><strong>What is happening:</strong> this prints the last 80 log lines from the new API container. Wait 5 seconds and run it again if the database migration line is not there yet.</p>
+<p><strong>You should see:</strong></p>
+<pre><code>[migrate] schema is up to date
+[api] REST listening on :8080
+[mcp] coach MCP listening on :8081/mcp</code></pre>
+<p>There must be no <code>failed to start</code> line and no repeated <code>[migrate] failed</code> line. The migration creates the <code>workout_plans</code> table and adds the new sync columns. It is safe if it runs on every start.</p>
+<div class="ok">
+  <strong>Good sign:</strong> if you see the three lines above, the old daily check-in route is gone and the planner routes are live (they are switched on by <code>PLANNER_ENABLED=true</code>).
+</div>
+
+<div class="page-break"></div>
+
+<h2 id="p6">7. Part 6 — Check that the server works</h2>
+
+<h3>Step 6.1 — Health check</h3>
+<pre><code>curl -s http://localhost:8080/healthz</code></pre>
+<p><strong>What is happening:</strong> the server is asked for its health. The answer shows if it is running and if the database is reachable.</p>
+<p><strong>You should see:</strong> <code>{"ok":true,"db":true,"version":"1.0.0"}</code></p>
+
+<h3>Step 6.2 — Find your secrets (needed for the next check)</h3>
+<pre><code>grep '^INTERNAL_SECRET=' /srv/peakhealth/.env
+grep '^MCP_BEARER_TOKEN=' /srv/peakhealth/.env</code></pre>
+<p><strong>What is happening:</strong> these two lines from <code>.env</code> are the shared secrets the server checks. Copy each value (the text after <code>=</code>) to use below and in Part 8. Do not put them in messages or in this guide.</p>
+
+<h3>Step 6.3 — Test the planner on the server without the app</h3>
+<p>This asks the server to build a test plan for your user from your real history. It does not save anything to the database and it does not call AI.</p>
+<pre><code>curl -s -X POST http://localhost:8081/internal/planner/debug \
+  -H "Content-Type: application/json" \
+  -H "X-Internal-Secret: YOUR_INTERNAL_SECRET" \
+  -d '{"username":"YOUR_USERNAME","minutes":30}'</code></pre>
+<p><strong>What is happening:</strong> replace <code>YOUR_INTERNAL_SECRET</code> with the value you copied in Step 6.3, and <code>YOUR_USERNAME</code> with the app username of the account that has logged workouts. The request goes to the MCP port (8081), which carries this internal debug route. The server looks up the user, loads their history, runs the engine and returns the data plus the plan.</p>
+<p><strong>You should see:</strong> a long line of JSON with two main parts: <code>"context"</code> (catalog, balance, habits) and <code>"enginePlan"</code> (title, blocks, exercises with <code>sets</code>, <code>repMin</code>, <code>repMax</code>, <code>weight</code>, <code>loadReason</code>).</p>
+<p>If you get something else, use this table:</p>
+<table>
+  <tr><th>Answer</th><th>Meaning</th><th>Fix</th></tr>
+  <tr><td><code>401 unauthorized</code></td><td>The secret in the header is wrong.</td><td>Copy <code>INTERNAL_SECRET</code> again from <code>.env</code> and repeat.</td></tr>
+  <tr><td><code>403 planner_disabled</code></td><td>The API does not see <code>PLANNER_ENABLED=true</code>.</td><td>Check Part 4 and run <code>docker compose up -d api</code> again.</td></tr>
+  <tr><td><code>404 not_found</code></td><td>No user with that username.</td><td>Check the username. List users with the CLI in Part 9 if unsure.</td></tr>
+  <tr><td><code>500 server_error</code></td><td>The database or engine failed.</td><td>Run <code>docker compose logs --tail=80 api</code> and look for the error line.</td></tr>
+  <tr><td>Empty answer or "connection refused"</td><td>The API container is not running.</td><td>Run <code>docker compose ps</code> and <code>docker compose logs api</code>.</td></tr>
+</table>
+
+<h3>Step 6.4 — Check that the old daily check-in route is gone</h3>
+<pre><code>curl -s -o /dev/null -w "%{http_code}\n" -X POST http://localhost:8080/internal/daily-summary/run</code></pre>
+<p><strong>What is happening:</strong> this calls the old morning check-in URL. It should no longer exist.</p>
+<p><strong>You should see:</strong> <code>404</code>.</p>
+
+<div class="page-break"></div>
+
+<h2 id="p7">8. Part 7 — Try it in the phone app</h2>
+
+<h3>Step 7.1 — Build a plan in the app</h3>
+<ol>
+  <li>Open the peakHEALTH app and sign in.</li>
+  <li>Open the <strong>Coach</strong> tab.</li>
+  <li>Tap the <strong>Planner</strong> sub-tab.</li>
+  <li>Choose <strong>45</strong> minutes, keep <strong>Auto</strong> focus and <strong>Normal</strong> energy.</li>
+  <li>Tap <strong>Build plan</strong>.</li>
+</ol>
+<p><strong>What is happening:</strong> the phone sends <code>POST /api/v1/coach/plan</code> to your server. The server checks your login and daily count, loads your last weeks of completed workouts, builds the plan with the engine (AI is still off), saves it as a draft in <code>workout_plans</code>, and sends the plan back.</p>
+<p><strong>You should see:</strong> a plan preview with a title, something like "44 of 45 min", the badge <strong>Standard plan</strong> (this means <code>source: engine</code>), exercise rows with sets x reps, weights or "Pick weight", and the "Why this plan" section.</p>
+
+<h3>Step 7.2 — Start and finish the planned workout</h3>
+<ol>
+  <li>Tap <strong>Start workout</strong>. The workout opens with planned sets. Each set shows the target reps and the planned weight, and none are ticked yet.</li>
+  <li>Tick each set as you do it, the same as a normal workout.</li>
+  <li>Finish the workout. The app sends the plan status <code>completed</code> and the workout syncs to the server.</li>
+  <li>Open History and check the workout is there. Planned sets that you did not tick must not count in totals or PRs.</li>
+</ol>
+<p><strong>What is happening:</strong> starting the workout sends <code>POST /api/v1/coach/plans/:id/status</code> with <code>started</code> and the new workout id. Finishing sends <code>completed</code>. The planned sets are normal rows in the <code>sets</code> table with <code>completed = false</code> until you tick them, so the server ignores them as training history.</p>
+
+<h3>Step 7.3 — Check that the plan was saved on the server</h3>
+<pre><code>docker compose exec -T api node -e "import('pg').then(async ({default:p})={const c=new p.Client({connectionString:process.env.DATABASE_URL_ADMIN});await c.connect();const r=await c.query(\"SELECT status, source, plan->>'title' AS title, created_at FROM workout_plans ORDER BY created_at DESC LIMIT 5\");console.table(r.rows);await c.end();})"</code></pre>
+<p><strong>What is happening:</strong> this runs a tiny read-only Node script inside the API container. It uses the same admin database address the API uses, selects the newest planner rows, and prints a table. No extra tools are needed.</p>
+<p><strong>You should see:</strong> a table with your new plans: <code>status</code> = <code>started</code> or <code>completed</code>, <code>source</code> = <code>engine</code>, the plan title, and the created time.</p>
+
+<h3>Step 7.4 — Things you may see (this is normal)</h3>
+<table>
+  <tr><th>Message in the app</th><th>Meaning</th></tr>
+  <tr><td>"Log a few workouts first and I can build a plan from your history."</td><td>The server found no completed workouts for this user (422). Log one or two workouts first.</td></tr>
+  <tr><td>Planner says the daily limit is reached</td><td>You built 5 plans today (429). Wait until the next day, or raise <code>PLANNER_DAILY_LIMIT</code> in <code>.env</code> and run <code>docker compose up -d api</code>.</td></tr>
+  <tr><td>"AI is busy" notice</td><td>Coach chat or another planner request is still running for this user (409). Wait a few seconds; the app checks again by itself.</td></tr>
+  <tr><td>Swap an exercise shows "Pick weight"</td><td>That exercise has no recent history, so the server correctly asks you to choose a weight.</td></tr>
+</table>
+
+<div class="page-break"></div>
+
+<h2 id="p8">9. Part 8 — Turn on the AI coach (n8n)</h2>
+<p>This part is optional for now. While AI stays off, every plan is a valid engine plan. Do this part when you want the AI to choose exercises and write the "why" text. The AI never sets reps, weights, rest or minutes; the server still fills every number.</p>
+<p>Open n8n in your web browser (the same address you use for the Coach workflow). Click <strong>Create workflow</strong> and name it <strong>peakHEALTH Planner</strong>.</p>
+
+<h3>Step 8.1 — Add the Webhook node</h3>
+<p>Click the <strong>+</strong> button, search for <strong>Webhook</strong>, and add it. Set these fields:</p>
+<table>
+  <tr><th>Field</th><th>Value</th></tr>
+  <tr><td>HTTP Method</td><td><code>POST</code></td></tr>
+  <tr><td>Path</td><td><code>peakhealth-planner</code></td></tr>
+  <tr><td>Authentication</td><td><code>None</code></td></tr>
+  <tr><td>Respond</td><td><code>Using 'Respond to Webhook' node</code></td></tr>
+</table>
+<p><strong>What is happening:</strong> this makes a URL inside your Docker network: <code>http://n8n:5678/webhook/peakhealth-planner</code>. The API will POST the athlete data to this URL and wait for the node at Step 8.5 to answer.</p>
+
+<h3>Step 8.2 — Add the AI Agent node</h3>
+<p>Click <strong>+</strong> after the Webhook node, search for <strong>AI Agent</strong>, and add it.</p>
+<ul>
+  <li><strong>Chat Model:</strong> connect the same <strong>Google Gemini</strong> model and credential you use in the Coach workflow.</li>
+  <li><strong>Prompt:</strong> choose <strong>Define below</strong>.</li>
+  <li><strong>System Message:</strong> paste this block exactly:</li>
+</ul>
+<pre><code>You are the peakHEALTH workout plan selector.
+You choose exercises only. The server fills every number: reps, weight, rest time and minutes. Never write reps, weights, rest times or minutes in your answer.
+
+Rules:
+- Use only exercise_id values that appear in the context catalog or in tool results.
+- Respect request.minutes, request.focus, request.energy, request.avoid and request.note.
+- request.avoid may hold exercise ids or these words: push, pull, squat, hinge, lunge, carry, core, cardio. Never pick an exercise that matches them.
+- Use 2 to 8 exercises in total. A superset block has exactly 2 exercises.
+- role is primary, accessory or isolation. Only compound, tagged exercises may be primary. Never make an exercise with tagSource "unknown" primary.
+- sets: primary 2-5, accessory 2-4, isolation 2-4. Use fewer sets when the time is short.
+- The athlete's session_token is in the user message. Pass it as session_token to every tool call.
+- You may call get_exercise_catalog, get_exercise_recency, get_training_balance, get_habits, get_load_suggestions, estimate_duration and get_exercise_history when you need data.
+- Numbers returned by tools are authoritative. Use them only to explain your choices.
+- Answer with JSON only. No markdown and no code fence.
+
+Output JSON shape:
+{
+  "title": "short title, max 60 characters",
+  "focus_summary": "one sentence, max 140 characters",
+  "rationale": "why this plan fits the athlete, max 900 characters",
+  "blocks": [
+    {
+      "kind": "single",
+      "exercises": [
+        { "exercise_id": "ex-id", "role": "primary", "sets": 4, "why": "short reason, max 160 characters" }
+      ]
+    }
+  ],
+  "next_step": "one sentence, max 200 characters"
+}</code></pre>
+  <ul>
+    <li><strong>User Message:</strong> paste this expression (it passes the whole webhook body to the agent):</li>
+  </ul>
+<pre><code>{{ JSON.stringify($json.body ?? $json) }}</code></pre>
+<p><strong>What is happening:</strong> the agent receives the request fields (<code>sessionToken</code>, <code>displayName</code>, <code>today</code>, <code>weightUnit</code>, <code>request</code>, <code>context</code>) and the system rules. It must answer with the JSON shape above. If n8n shows an error on the expression, try <code>{{ JSON.stringify($json) }}</code> instead.</p>
+
+<h3>Step 8.3 — Connect the MCP Client Tool</h3>
+<p>In the AI Agent node, open the <strong>Tools</strong> connector (the <strong>+</strong> under the Agent) and add <strong>MCP Client Tool</strong>. Set:</p>
+<table>
+  <tr><th>Field</th><th>Value</th></tr>
+  <tr><td>MCP Server URL (Endpoint)</td><td><code>http://api:8081/mcp</code></td></tr>
+  <tr><td>Authentication</td><td><code>Bearer Auth</code> (or <code>Header Auth</code>)</td></tr>
+  <tr><td>Token / credential value</td><td>the value of <code>MCP_BEARER_TOKEN</code> from <code>/srv/peakhealth/.env</code> (from Step 6.2)</td></tr>
+</table>
+<p>If you picked <strong>Header Auth</strong>: create a Header Auth credential with <strong>Name</strong> <code>Authorization</code> and <strong>Value</strong> <code>Bearer YOUR_MCP_BEARER_TOKEN</code> (replace with the real token).</p>
+<p>If n8n asks which tools to enable, enable these seven: <code>get_exercise_catalog</code>, <code>get_exercise_recency</code>, <code>get_training_balance</code>, <code>get_habits</code>, <code>get_load_suggestions</code>, <code>estimate_duration</code>, <code>get_exercise_history</code>. "All tools" also works; the planner tools are read-only.</p>
+<p><strong>What is happening:</strong> the agent can now call your server on port 8081 to read the athlete's exercise catalog, balance, habits, load suggestions, durations and history. Each call passes the athlete's <code>session_token</code>, so the server only returns that athlete's data. The tools never write to the database.</p>
+
+<h3>Step 8.4 — Add the Respond to Webhook node</h3>
+<p>Click <strong>+</strong> after the AI Agent, search for <strong>Respond to Webhook</strong>, and add it. Set:</p>
+<table>
+  <tr><th>Field</th><th>Value</th></tr>
+  <tr><td>Respond With</td><td><code>JSON</code></td></tr>
+  <tr><td>Response Body</td><td><code>{{ JSON.stringify({ plan: $json.output }) }}</code></td></tr>
+</table>
+<p><strong>What is happening:</strong> the AI Agent puts its answer text in <code>output</code>. This node wraps it as <code>{"plan": "..."}</code>, which is exactly what the API waits for. The API removes any code fence and validates the draft. If the draft is broken, the API retries once; if it still fails, the API uses the engine plan and shows a warning.</p>
+
+<h3>Step 8.5 — Save and activate the workflow</h3>
+<ol>
+  <li>Click <strong>Save</strong> (top right).</li>
+  <li>Turn the <strong>Active</strong> switch on (top right). The workflow must be active, or the webhook will not answer.</li>
+</ol>
+<p><strong>What is happening:</strong> when the workflow is active, n8n answers at its production URL: <code>http://n8n:5678/webhook/peakhealth-planner</code>. That is the same URL you put in <code>N8N_PLANNER_WEBHOOK_URL</code>.</p>
+
+<h3>Step 8.6 — Turn AI on in .env and restart the API</h3>
+<pre><code>cd /srv/peakhealth
+sed -i 's/^PLANNER_AI_ENABLED=false/PLANNER_AI_ENABLED=true/' .env
+grep PLANNER_AI_ENABLED .env
+docker compose up -d api
+docker compose logs --tail=40 api</code></pre>
+<p><strong>What is happening:</strong> <code>sed</code> changes one line in <code>.env</code> from <code>false</code> to <code>true</code>. <code>docker compose up -d api</code> recreates the container so it reads the new setting. No rebuild is needed because only a setting changed.</p>
+<p><strong>You should see:</strong> <code>PLANNER_AI_ENABLED=true</code> from grep, and no planner warning in the log. If you see <code>[planner] PLANNER_AI_ENABLED is true but N8N_PLANNER_WEBHOOK_URL is not set</code>, check Part 4 and run <code>docker compose up -d api</code> again.</p>
+
+<h3>Step 8.7 — Test an AI plan in the app</h3>
+<ol>
+  <li>Open Coach → Planner and tap <strong>Build plan</strong> again.</li>
+  <li>Wait. This can take up to about 45 seconds while the AI works.</li>
+</ol>
+<p><strong>You should see:</strong> the badge <strong>Coach plan</strong> (<code>source: ai</code>) and the AI's rationale and "why" text. The sets, reps and weights still come from the server engine.</p>
+<p>If you see <strong>Standard plan</strong> plus the warning "The AI coach was unavailable, so this plan was built from your history by the standard planner." then the fallback worked as designed. Check why with:</p>
+<pre><code>docker compose logs --tail=120 api | grep planner</code></pre>
+<p>Common causes: the workflow is not <strong>Active</strong>; the path is not <code>peakhealth-planner</code>; the URL in <code>.env</code> uses the wrong n8n host name; the MCP token is wrong. Look at the n8n workflow's own execution log too: open the workflow, click <strong>Executions</strong>, and open the last run to see which node failed.</p>
+<p>To confirm the saved source, run the table command from Step 7.3 again: the newest row should show <code>source</code> = <code>ai</code>.</p>
+
+<h3>Step 8.8 — Try the busy lock (optional)</h3>
+<p>Ask a Coach question, then quickly tap Build plan. The second request should show the "busy" notice instead of running both AI calls. A few seconds later it becomes free again. The same happens the other way around. One AI request per user at a time is enforced by the server, and a "busy" answer does not count against the daily limit.</p>
+
+<div class="page-break"></div>
+
+<h2 id="p9">10. Part 9 — Final checklist and fixes</h2>
+
+<h3>Checklist</h3>
+<ul class="checklist">
+  <li>Server tests pass (135 tests) and the server build passes. <span class="small">(Guide writer ran: <code>npm --prefix server run typecheck</code>, <code>test</code>, <code>run build</code>.)</span></li>
+  <li>The new code is pushed to GitHub on <code>v4-planner</code> and pulled on the server.</li>
+  <li><code>.env</code> has the five <code>PLANNER_*</code> lines (AI on or off).</li>
+  <li><code>docker compose build api</code> and <code>docker compose up -d api</code> ran with no errors.</li>
+  <li>API logs show <code>schema is up to date</code> and both listeners.</li>
+  <li><code>/healthz</code> shows <code>{"ok":true,"db":true,"version":"1.0.0"}</code>.</li>
+  <li>The debug command in Step 6.3 returns <code>context</code> and <code>enginePlan</code>.</li>
+  <li>The old <code>/internal/daily-summary/run</code> returns 404.</li>
+  <li>Phone: a plan builds with the Standard plan badge, starts, finishes, and appears in history.</li>
+  <li>If AI is on: a plan builds with the Coach plan badge, and a forced failure shows the fallback warning.</li>
+  <li>Planned sets that were not ticked did not count in totals or PRs.</li>
+</ul>
+
+<h3>Fixes for common problems</h3>
+
+<h4>git pull on the server says "local changes would be overwritten"</h4>
+<p>This means someone edited a file on the server directly. Do this to save those edits, pull, then put them back:</p>
+<pre><code>cd /srv/peakhealth/app
+git stash
+git pull origin v4-planner
+git stash pop</code></pre>
+<p>If <code>git stash pop</code> prints a conflict, stop and send the screen to the guide author. Do not force anything.</p>
+
+<h4>docker compose build api fails</h4>
+<pre><code>cd /srv/peakhealth
+docker compose logs --tail=120 api</code></pre>
+<p>Also run the build again to see the full error on screen: <code>docker compose build api</code>. Check that the pull in Part 3 finished and that <code>server/src/planner</code> exists. The existing running container is not touched by a failed build.</p>
+
+<h4>The app says the planner is disabled (403) or the planner does not appear</h4>
+<pre><code>grep PLANNER /srv/peakhealth/.env
+cd /srv/peakhealth
+docker compose up -d api
+docker compose logs --tail=40 api</code></pre>
+<p>Check that <code>PLANNER_ENABLED=true</code> and that both lines are not inside quotes or a comment. Then recreate the container again.</p>
+
+<h4>I want to undo everything (rollback)</h4>
+<pre><code>cd /srv/peakhealth
+cp .env.backup-before-planner .env
+docker compose up -d api</code></pre>
+<p><strong>What is happening:</strong> this puts back your old settings and recreates the container, but the container still runs the newest built image. To also go back to the old code, look up the previous commit and rebuild:</p>
+<pre><code>cd /srv/peakhealth/app
+git log --oneline -5
+git checkout THE_PREVIOUS_COMMIT_HASH
+cd /srv/peakhealth
+docker compose build api
+docker compose up -d api</code></pre>
+<p>Replace <code>THE_PREVIOUS_COMMIT_HASH</code> with the short hash shown in the log (for example <code>dfd32bf</code>). To come back later: <code>git checkout v4-planner</code> and rebuild.</p>
+
+<h4>Useful day-to-day commands</h4>
+<table>
+  <tr><th>Goal</th><th>Command (run from <code>/srv/peakhealth</code>)</th></tr>
+  <tr><td>See the API log</td><td><code>docker compose logs --tail=100 api</code></td></tr>
+  <tr><td>See what is running</td><td><code>docker compose ps</code></td></tr>
+  <tr><td>Restart the API after an .env change</td><td><code>docker compose up -d api</code></td></tr>
+  <tr><td>Rebuild after a code change</td><td><code>docker compose build api &amp;&amp; docker compose up -d api</code></td></tr>
+  <tr><td>List app users</td><td><code>docker compose exec -T api node dist/cli.js user:list</code></td></tr>
+  <tr><td>List exercises with no movement tag</td><td><code>docker compose exec -T api node dist/cli.js planner:untagged YOUR_USERNAME</code></td></tr>
+  <tr><td>Check server tests on the server (optional)</td><td><code>cd /srv/peakhealth/app &amp;&amp; npm --prefix server install &amp;&amp; npm --prefix server test</code></td></tr>
+</table>
+<p><strong>About <code>planner:untagged</code>:</strong> it prints exercises whose name is not in the default tag map. These exercises still appear in plans only when the athlete has done them before, and they are never chosen as the main lift. If you want one to get a proper tag later, its name can be added to <code>server/src/planner/defaultTags.ts</code>.</p>
+
+<h3>What was added in the code (for your records)</h3>
+<table>
+  <tr><th>Area</th><th>Files</th></tr>
+  <tr><td>Database + sync</td><td><code>server/src/schema.ts</code> (<code>workouts.plan_id</code>, <code>sets.target_reps_min/max</code>), <code>server/src/migrate.ts</code> (<code>workout_plans</code> table, index, <code>ph_api</code> grant)</td></tr>
+  <tr><td>Settings + routing</td><td><code>server/src/env.ts</code>, <code>server/src/server.ts</code>, <code>server/src/http.ts</code>, <code>server/src/rest.ts</code>, <code>server/src/mcp.ts</code></td></tr>
+  <tr><td>Planner engine</td><td><code>server/src/planner/</code> (config, vocabulary, tag map, types, context, validate, ai, engine files, fixtures)</td></tr>
+  <tr><td>Planner routes + lock</td><td><code>server/src/routes/planner.ts</code>, <code>server/src/ai/aiLock.ts</code>, <code>server/src/routes/coach.ts</code> (removed check-in, shared lock, 409 busy)</td></tr>
+  <tr><td>MCP tools + CLI</td><td><code>server/src/planner/mcpTools.ts</code>, <code>server/src/tools.ts</code>, <code>server/src/cli.ts</code></td></tr>
+  <tr><td>Tests</td><td><code>server/test/planner-engine.test.ts</code>, <code>planner-validate.test.ts</code>, <code>planner-routes.test.ts</code>, <code>ai-lock.test.ts</code>, <code>planner-tools.test.ts</code>, <code>planner-migrate.test.ts</code> (135 tests total, all pass)</td></tr>
+</table>
+
+<p class="small" style="margin-top:8mm">End of guide. Generated for the peakHEALTH repo on 27 December 2026. Branch: <code>v4-planner</code>. This guide covers only the server, Docker, .env, phone test and n8n steps. The app side was already complete.</p>
+
+</body>
+</html>

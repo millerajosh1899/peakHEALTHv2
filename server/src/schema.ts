@@ -122,6 +122,7 @@ const TABLE_COLUMNS: Record<SyncTable, readonly ColumnDef[]> = {
     { name: "split_day_id", sql: "TEXT" },
     { name: "focus_label", sql: "TEXT NOT NULL DEFAULT ''" },
     { name: "notes", sql: "TEXT NOT NULL DEFAULT ''" },
+    { name: "plan_id", sql: "TEXT" },
   ],
   workout_exercises: [
     { name: "workout_id", sql: "TEXT NOT NULL" },
@@ -142,6 +143,11 @@ const TABLE_COLUMNS: Record<SyncTable, readonly ColumnDef[]> = {
     { name: "completed", sql: "BOOLEAN NOT NULL DEFAULT TRUE" },
     { name: "completed_at", sql: "TIMESTAMPTZ", timestamp: true },
     { name: "plate_config", sql: "JSONB", json: true },
+    { name: "is_pr", sql: "BOOLEAN NOT NULL DEFAULT FALSE" },
+    { name: "is_active_pr", sql: "BOOLEAN NOT NULL DEFAULT FALSE" },
+    { name: "pr_type", sql: "TEXT" },
+    { name: "target_reps_min", sql: "INTEGER" },
+    { name: "target_reps_max", sql: "INTEGER" },
   ],
   body_weights: [
     { name: "measured_at", sql: "TIMESTAMPTZ NOT NULL", timestamp: true },

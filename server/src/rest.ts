@@ -6,11 +6,15 @@ import { SERVER_VERSION } from "./env.ts";
 import { handleLogin, handleLogout, handleMe } from "./routes/auth.ts";
 import { handlePush, handlePull } from "./routes/sync.ts";
 import { handleAvatar } from "./routes/avatar.ts";
+import { handleCoach, handleCoachMessages } from "./routes/coach.ts";
 import {
-  handleCoach,
-  handleCoachMessages,
-  handleDailySummary,
-} from "./routes/coach.ts";
+  handleAiStatus,
+  handleCreatePlan,
+  handleGetPlan,
+  handleListPlans,
+  handlePlanLoad,
+  handlePlanStatus,
+} from "./routes/planner.ts";
 
 /** The app-facing REST API. Every path here is in `docs/v3/API_CONTRACT.md`. */
 export function createRestServer(app: App): Server {
@@ -69,8 +73,30 @@ export function createRestServer(app: App): Server {
         return;
       }
 
-      if (method === "POST" && url.pathname === "/internal/daily-summary/run") {
-        await handleDailySummary(app, req, res);
+      if (method === "POST" && url.pathname === "/api/v1/coach/plan") {
+        await handleCreatePlan(app, req, res);
+        return;
+      }
+      if (method === "POST" && url.pathname === "/api/v1/coach/plan/load") {
+        await handlePlanLoad(app, req, res);
+        return;
+      }
+      if (method === "GET" && url.pathname === "/api/v1/coach/ai-status") {
+        await handleAiStatus(app, req, res);
+        return;
+      }
+      if (method === "GET" && url.pathname === "/api/v1/coach/plans") {
+        await handleListPlans(app, req, res, url);
+        return;
+      }
+      const planStatusMatch = /^\/api\/v1\/coach\/plans\/([^/]+)\/status$/.exec(url.pathname);
+      if (method === "POST" && planStatusMatch) {
+        await handlePlanStatus(app, req, res, decodeURIComponent(planStatusMatch[1] ?? ""));
+        return;
+      }
+      const planMatch = /^\/api\/v1\/coach\/plans\/([^/]+)$/.exec(url.pathname);
+      if (method === "GET" && planMatch) {
+        await handleGetPlan(app, req, res, decodeURIComponent(planMatch[1] ?? ""));
         return;
       }
 

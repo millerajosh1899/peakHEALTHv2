@@ -19,12 +19,15 @@ export interface App {
 export class HttpError extends Error {
   readonly status: number;
   readonly code: string;
+  /** Extra JSON fields sent beside `error` (for example `activeKind` on 409). */
+  readonly extra: Record<string, unknown> | undefined;
 
-  constructor(status: number, code: string, message?: string) {
+  constructor(status: number, code: string, message?: string, extra?: Record<string, unknown>) {
     super(message ?? code);
     this.name = "HttpError";
     this.status = status;
     this.code = code;
+    this.extra = extra;
   }
 }
 
@@ -135,7 +138,7 @@ export async function runRoute(
     await handler();
   } catch (error) {
     if (error instanceof HttpError) {
-      sendError(req, res, error.status, error.code);
+      sendJson(req, res, error.status, { error: error.code, ...(error.extra ?? {}) });
       return;
     }
     console.error("[api] unhandled error:", error);

@@ -12,6 +12,31 @@ interface RejectedChange {
   reason: string;
 }
 
+/** A `23505` message per table, so a duplicate reads as a duplicate. */
+function duplicateReason(
+  table: SyncTable,
+  row: Record<string, unknown>,
+  error: unknown,
+): string {
+  const name = String(row.name ?? "");
+  switch (table) {
+    case "gyms":
+      return `A gym named "${name}" already exists.`;
+    case "muscle_groups":
+      return `A muscle group named "${name}" already exists.`;
+    case "set_types":
+      return `A rep type named "${name}" already exists.`;
+    case "equipment":
+      return `Equipment named "${name}" already exists.`;
+    case "plates":
+      return `A plate of ${String(row.weight ?? "")} ${String(row.unit ?? "")} already exists.`;
+    case "profiles":
+      return "This account already has a profile.";
+    default:
+      return rejectionReason(error);
+  }
+}
+
 export async function handlePush(
   app: App,
   req: IncomingMessage,
@@ -78,8 +103,8 @@ export async function handlePush(
       accepted.push(id);
     } catch (error) {
       const reason =
-        table === "gyms" && (error as { code?: string }).code === "23505"
-          ? `A gym named "${String(change.row.name ?? "")}" already exists.`
+        (error as { code?: string }).code === "23505"
+          ? duplicateReason(table, change.row, error)
           : rejectionReason(error);
       rejected.push({ id, table, reason });
     }

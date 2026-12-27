@@ -5,6 +5,7 @@ import { loadAdminDatabaseUrl } from "./env.ts";
 import { createPool } from "./db.ts";
 import { migrate } from "./migrate.ts";
 import { hashPassword } from "./passwords.ts";
+import { resolveTags } from "./planner/defaultTags.ts";
 
 /**
  * Admin CLI. Runs with `DATABASE_URL_ADMIN`, so it can insert users and their
@@ -21,6 +22,9 @@ const USAGE = `peakHEALTH server CLI
 
   node dist/cli.js user:list
       Prints id, username, display name and creation time.
+
+  node dist/cli.js planner:untagged <username>
+      Prints name and id of the user's exercises that have no movement tag.
 
 Environment: DATABASE_URL_ADMIN (required). Run migrations automatically.`;
 
@@ -169,6 +173,54 @@ async function listUsers(pool: Pool): Promise<void> {
   for (const row of table) console.log(line(row));
 }
 
+async function untaggedExercises(pool: Pool, args: readonly string[]): Promise<void> {
+  const username = args[0];
+  if (!username || username.startsWith("--")) {
+    fail("Usage: planner:untagged <username>");
+  }
+  const { rows: users } = await pool.query<{ id: string; display_name: string }>(
+    "SELECT id, display_name FROM users WHERE LOWER(username) = LOWER($1) LIMIT 1",
+    [username],
+  );
+  const user = users[0];
+  if (!user) fail(`User "${username}" not found.`);
+
+  const { rows: exercises } = await pool.query<{
+    id: string;
+    name: string;
+    equipment_id: string | null;
+  }>(
+    `SELECT id, name, equipment_id FROM exercises
+      WHERE user_id = $1 AND deleted_at IS NULL
+      ORDER BY name, id`,
+    [user.id],
+  );
+  const { rows: equipment } = await pool.query<{ id: string; name: string }>(
+    "SELECT id, name FROM equipment WHERE user_id = $1 AND deleted_at IS NULL",
+    [user.id],
+  );
+  const equipmentNames = new Map(equipment.map((row) => [row.id, row.name]));
+
+  const untagged: Array<{ id: string; name: string }> = [];
+  for (const exercise of exercises) {
+    const equipmentName = exercise.equipment_id
+      ? equipmentNames.get(exercise.equipment_id) ?? null
+      : null;
+    if (resolveTags(exercise.name, equipmentName).tagSource === "unknown") {
+      untagged.push({ id: exercise.id, name: exercise.name });
+    }
+  }
+
+  if (untagged.length === 0) {
+    console.log(`All ${exercises.length} exercise(s) for ${user.display_name} have a known movement tag.`);
+    return;
+  }
+  console.log(`${untagged.length} of ${exercises.length} exercise(s) have no movement tag:`);
+  for (const exercise of untagged) {
+    console.log(`  ${exercise.name}  ${exercise.id}`);
+  }
+}
+
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
   if (!command || command === "--help" || command === "-h") {
@@ -186,6 +238,8 @@ async function main(): Promise<void> {
       await createUser(pool, args);
     } else if (command === "user:list") {
       await listUsers(pool);
+    } else if (command === "planner:untagged") {
+      await untaggedExercises(pool, args);
     } else {
       console.error(`Unknown command "${command}".\n\n${USAGE}`);
       process.exitCode = 1;
